@@ -23,6 +23,8 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
   a namespace in `strings.RAIL_NAMESPACES`, such as `projects:*`, `forums:*`, `showcases:*` or `reports:*`, is its item; `reports:create`,
   reporting content, belongs to none); `rail_key`
   makes every account tab the Account settings item. Later phases add items to `strings.RAIL_HUB`.
+- **Bell** (`.app-bell`): before the account menu, to `/notifications/`, with the unread
+  count ([moderation.md](moderation.md)).
 - **Standing banner**: below the messages, a restricted or recently warned member sees
   `.mod-notice` linking to their standing ([moderation.md](moderation.md)).
 - **Column** (`.app-column`): every page, the messages included, sits in one column centred

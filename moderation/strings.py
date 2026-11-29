@@ -22,6 +22,20 @@ RESTRICTED_INDEFINITELY = (
 )
 WARNED_RECENTLY = "A moderator warned you on {when}."
 
+# The automatic rules' reasons (moderation.automatic).
+AUTO_MASS_REPORTS = "Automatic: filed {count} reports within an hour."
+AUTO_MANY_REPORTERS = "Automatic: reported by {count} different members within 24 hours."
+AUTO_REPEAT = "Automatic: {count} of their posts, comments or showcases were hidden within 7 days."
+
+# What reporters are told (notifications), never whether the author was warned or restricted.
+TOLD = {
+    "hide": "A moderator reviewed the {label} you reported, “{title}”, and hid it while they look into it.",
+    "remove": "A moderator reviewed the {label} you reported, “{title}”, and removed it for breaking the rules.",
+    "restore": "A moderator reviewed the {label} you reported, “{title}”, and found it doesn't break the rules, so it stays up.",
+    "dismiss": "A moderator reviewed the {label} you reported, “{title}”, and found it doesn't break the rules, so it stays up.",
+    "automatic": "The {label} you reported, “{title}”, was hidden automatically after several members reported it. A moderator will review it.",
+}
+
 # Shared words.
 MODERATION = "Moderation"
 REASON_LABEL = "Reason"
@@ -73,11 +87,12 @@ ACT_TITLE = "Act on this {label}"
 ACT_LABEL = "Action"
 ACT_SUBMIT = "Record action"
 ACT_NOTHING = "There's nothing to do: the {label} is visible and no reports are waiting."
+# Each content action: its tile's title, description and icon.
 ACTIONS = {
-    "hide": ("Hide", "Take it down while you look into it. Only admins see it."),
-    "remove": ("Remove", "Take it down for breaking the rules. Only admins see it."),
-    "restore": ("Restore", "Show it again to everyone."),
-    "dismiss": ("Dismiss reports", "Leave it as it is: the reports need no action."),
+    "hide": ("Hide", "Take it down while you look into it. Only admins see it.", "eye-off"),
+    "remove": ("Remove", "Take it down for breaking the rules. Only admins see it.", "trash"),
+    "restore": ("Restore", "Show it again to everyone.", "restore"),
+    "dismiss": ("Dismiss reports", "Leave it as it is: the reports need no action.", "check"),
 }
 ACTED = {
     "hide": "Hid the {label}.",
@@ -87,8 +102,18 @@ ACTED = {
 }
 HISTORY_TITLE = "History"
 HISTORY_NONE = "No moderation actions yet."
-WARN_AUTHOR_TITLE = "Warn the author"
+WARN_TOGGLE = "Also warn the author"
 WARN_AUTHOR_HELP = "The warning names this {label} on {name}'s standing."
+WARN_REASON_LABEL = "Warning reason"
+WARN_REASON_CHOOSE = "Choose a reason"
+WARN_REASON_REQUIRED = "Choose what the warning is for."
+WARN_NOTE_LABEL = "Note to the author"
+WARN_NOTE_HELP = "Optional, unless you chose “Something else”. They see it on their standing."
+WARN_NOTE_REQUIRED = "Say what the warning is for, since you chose “Something else”."
+WARN_NOTE_TOO_LONG = "Keep the note to %(limit_value)d characters (it has %(show_value)d)."
+WARNING_TEXT = "{reason}: {note}"
+ACT_CHOOSE = "Choose an action, warn the author, or both."
+ACT_REASON_LABEL = "Reason for the action"
 
 # A member.
 MEMBER_TITLE = "{name}"
@@ -170,6 +195,8 @@ STANDING_ENTRIES = {
     "warn_about": "A moderator warned you about your {label} “{target}”.",
     "restrict": "A moderator restricted your account {until}.",
     "lift": "A moderator lifted your restriction.",
+    "hide_automatic": "Your {label} “{target}” was hidden automatically after several members reported it. A moderator will review it.",
+    "restrict_automatic": "Your account was restricted automatically {until}.",
 }
 
 # Content pages.

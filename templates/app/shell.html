@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static app_shell django_htmx moderation_tags %}
+{% load static app_shell django_htmx moderation_tags notification_tags %}
 {# The app shell: the editor-style frame for signed-in pages (docs/frontend/app-shell.md). #}
 {# A top bar, a rail of sections like the editor's Explorer, and the page in 1px panels.  #}
 {# allauth's account pages use it too (templates/allauth/layouts/manage.html).            #}
@@ -16,6 +16,8 @@
   <span class="app-bar-place micro">{{ copy.APP_PLACE }}</span>
   <div class="ml-auto flex items-center gap-2">
     {% include "partials/theme_switch.html" %}
+    {% notification_bell as bell %}
+    {% if bell %}<a class="app-bell" href="{% url 'notifications:list' %}" aria-label="{{ bell.label }}" data-bell>{% include "partials/icon.html" with name="bell" size=18 %}{% if bell.count %}<span class="app-bell-count" data-bell-count>{{ bell.count }}</span>{% endif %}</a>{% endif %}
     {% member as me %}
     {% if me %}
     <details class="app-user">

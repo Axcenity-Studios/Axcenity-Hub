@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "showcases",
     "reports",
     "moderation",
+    "notifications",
 ]
 
 MIDDLEWARE = [

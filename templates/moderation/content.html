@@ -59,28 +59,48 @@
 
   <section class="app-panel panel rp-manage" aria-labelledby="act-title" data-act>
     <h2 id="act-title" class="app-heading">{{ acting_title }}</h2>
-    {% if actions %}
+    {% if actions or author_actable %}
     <form method="post" action="{% url 'moderation:act' kind content.pk %}" class="app-form" novalidate data-act-form>
       {% csrf_token %}
-      {% include "partials/form_fields.html" with form=act_form %}
-      <div class="app-actions"><button type="submit" class="btn btn-primary btn-sm">{{ text.ACT_SUBMIT }}</button></div>
+      {% if act_form.non_field_errors %}<div class="app-form-errors" role="alert">{{ act_form.non_field_errors }}</div>{% endif %}
+      {% if tiles %}
+      <fieldset class="mod-choices"{% if tiles_invalid %} aria-describedby="act-action-errors"{% endif %}>
+        <legend class="mod-legend">{{ text.ACT_LABEL }}</legend>
+        <div class="mod-choice-grid">
+          {% for tile in tiles %}
+          <label class="mod-choice" data-choice="{{ tile.value }}">
+            <input type="radio" name="action" value="{{ tile.value }}"{% if tile.checked %} checked{% endif %}{% if tiles_invalid and forloop.first %} autofocus{% endif %}{% if tiles_invalid %} aria-invalid="true"{% endif %}>
+            <span class="mod-choice-icon">{% include "partials/icon.html" with name=tile.icon size=20 %}</span>
+            <span class="mod-choice-title">{{ tile.title }}</span>
+            <span class="mod-choice-text">{{ tile.text }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if act_form.action.errors %}<div id="act-action-errors" class="app-field-errors" role="alert">{{ act_form.action.errors }}</div>{% endif %}
+      </fieldset>
+      {% include "partials/form_field.html" with field=act_form.reason %}
+      {% else %}
+      <p class="app-help" data-nothing>{{ nothing }}</p>
+      {% endif %}
+      {% if author_actable %}
+      <div class="mod-warn" data-warn>
+        <label class="mod-toggle">
+          <input type="checkbox" name="warn" value="on"{% if warn_checked %} checked{% endif %} data-warn-toggle>
+          <span class="mod-toggle-icon">{% include "partials/icon.html" with name="alert" size=18 %}</span>
+          <span><span class="mod-choice-title">{{ text.WARN_TOGGLE }}</span><span class="mod-choice-text">{{ warn_help }}</span></span>
+        </label>
+        <div class="mod-warn-fields" data-warn-fields>
+          {% include "partials/form_field.html" with field=act_form.warn_reason %}
+          {% include "partials/form_field.html" with field=act_form.warn_note %}
+        </div>
+      </div>
+      {% endif %}
+      <div class="app-actions"><button type="submit" class="btn btn-primary btn-sm">{{ text.ACT_SUBMIT }}</button>{% if author_actable %}<a class="btn btn-quiet btn-sm" href="{{ author_url }}">{% fill text.MODERATE_MEMBER name=author_name %}</a>{% endif %}</div>
     </form>
     {% else %}
     <p class="app-help" data-nothing>{{ nothing }}</p>
     {% endif %}
   </section>
-
-  {% if author_actable %}
-  <section class="app-panel panel rp-manage" aria-labelledby="warn-title" data-warn>
-    <h2 id="warn-title" class="app-heading">{{ text.WARN_AUTHOR_TITLE }}</h2>
-    <p class="app-help">{{ warn_help }}</p>
-    <form method="post" action="{% url 'moderation:content_warn' kind content.pk %}" class="app-form" novalidate data-warn-form>
-      {% csrf_token %}
-      {% include "partials/form_fields.html" with form=warn_form %}
-      <div class="app-actions"><button type="submit" class="btn btn-quiet btn-sm">{{ text.WARN_TITLE }}</button><a class="btn btn-quiet btn-sm" href="{{ author_url }}">{% fill text.MODERATE_MEMBER name=author_name %}</a></div>
-    </form>
-  </section>
-  {% endif %}
 
   <section class="panel pj-panel fm-comments" aria-labelledby="history-title">
     <div class="pj-bar"><h2 id="history-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="history" size=14 %}{{ text.HISTORY_TITLE }}</h2><span class="pj-tag micro">{{ history|length }}</span></div>

@@ -630,6 +630,39 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 ---
 
+## Phase 15B: Automatic moderation, reporter notifications and the action panel
+
+**User stories**: 60, 64–65
+
+### What to build
+
+Added on 2026-11-29 at the user's request, after Phase 15. Automatic rules run after every
+content report: a member filing 10 reports within an hour is restricted for a day; content
+3 different members report within 24 hours is hidden and stays on the queue for a
+moderator; a member with 3 items auto-hidden within 7 days (not counting any restored) is
+restricted for 7 days. Each is logged as an Automatic action that moderators can reverse;
+admins are never restricted automatically. Reporters get in-app notifications (a bell with
+an unread count, and a notifications page) when their report arrives and when the content is
+hidden, removed, restored or found fine, never about the author's warnings or restrictions.
+The review page's action panel becomes tiles with icons, and warning the author joins it as
+"Also warn the author", revealing a reason menu and a note, in the same submit.
+
+### TDD behaviors
+
+Built test-first with the `tdd` skill; the rest of the phase is built and tested normally.
+
+1. Mass reporting: the 10th report within an hour restricts the reporter for a day; admins are exempt.
+2. Many reporters: content 3 members report within 24 hours (since a moderator's last decision) is hidden and stays on the queue.
+3. Repeat offenders: 3 automatic hides within 7 days, not counting restored ones, restrict the author for 7 days.
+
+### Acceptance criteria
+
+- [x] Tests: each rule's threshold, window and exemptions; automatic actions are logged as Automatic, keep the item on the queue, and can be reversed
+- [x] Reporters are told when their report arrives and what happened to the content, never what happened to its author; the bell counts unread notifications and the list marks them read
+- [x] The action panel shows an icon tile per action; "Also warn the author" reveals the reason menu, and the action and warning are recorded together or not at all
+
+---
+
 ## Phase 16: REST API
 
 **User stories**: 67 (projects)

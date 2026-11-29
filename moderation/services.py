@@ -114,11 +114,17 @@ def find_content(kind: str, pk: int) -> Model:
     return found.get(pk=pk)
 
 
+# How the log names the Hub's automatic rules (moderation.automatic) as an actor.
+AUTOMATIC = "Automatic"
+
+
 def _record(actor, kind: str, *, member, reason: str, content=None, now=None, **fields):
+    """Write one log entry. `actor` None is the Hub's automatic rules."""
     return ModerationAction.objects.create(
         kind=kind,
         actor=actor,
-        actor_name=actor.get_username(),
+        actor_name=actor.get_username() if actor else AUTOMATIC,
+        automatic=actor is None,
         member=member,
         member_name=member.get_username() if member else "",
         content_type=ContentType.objects.get_for_model(type(content)) if content else None,
@@ -130,9 +136,15 @@ def _record(actor, kind: str, *, member, reason: str, content=None, now=None, **
     )
 
 
+def record_automatic(kind: str, *, member, reason: str, content=None, now=None, **fields):
+    """Write a log entry for the Hub's automatic rules (moderation.automatic): no actor."""
+    return _record(None, kind, member=member, reason=reason, content=content, now=now, **fields)
+
+
 def pending_reports(content: Model) -> QuerySet:
-    """The abuse reports on `content` made since the last content action on it: those
-    still waiting for a moderator."""
+    """The abuse reports on `content` made since a moderator's last content action on it:
+    those still waiting for a moderator. Automatic actions (moderation.automatic) aren't a
+    moderator's decision, so they leave the reports waiting."""
     reports = Report.objects.filter(
         kind=Report.Kind.ABUSE,
         content_type=ContentType.objects.get_for_model(type(content)),
@@ -140,12 +152,57 @@ def pending_reports(content: Model) -> QuerySet:
     )
     last = (
         ModerationAction.objects.about_content(content)
-        .filter(kind__in=ModerationAction.CONTENT_KINDS)
+        .filter(kind__in=ModerationAction.CONTENT_KINDS, automatic=False)
         .order_by("-created", "-pk")
         .values_list("created", flat=True)
         .first()
     )
     return reports.filter(created__gt=last) if last else reports
+
+
+# Decisions that settle a report: after one, earlier reporters have had their outcome.
+FINAL = frozenset({Kind.REMOVE, Kind.RESTORE, Kind.DISMISS})
+
+
+def reporters_awaiting_outcome(content: Model) -> list:
+    """The members whose abuse reports on `content` haven't had a final decision yet (made
+    since a moderator last removed, restored or dismissed it), each once. Deleted reporters
+    are left out."""
+    reports = Report.objects.filter(
+        kind=Report.Kind.ABUSE,
+        content_type=ContentType.objects.get_for_model(type(content)),
+        object_id=content.pk,
+        reporter__isnull=False,
+    )
+    last = (
+        ModerationAction.objects.about_content(content)
+        .filter(kind__in=FINAL, automatic=False)
+        .order_by("-created", "-pk")
+        .values_list("created", flat=True)
+        .first()
+    )
+    if last:
+        reports = reports.filter(created__gt=last)
+    seen, people = set(), []
+    for report in reports.select_related("reporter").order_by("created", "pk"):
+        if report.reporter_id not in seen:
+            seen.add(report.reporter_id)
+            people.append(report.reporter)
+    return people
+
+
+def tell_reporters(content: Model, outcome: str, reporters, *, now=None) -> None:
+    """Notify each of `reporters` what happened to `content` (`outcome`: a content action, or
+    "automatic"). Reporters learn only what happened to the content, never whether its author
+    was warned or restricted. The link is to the content while it's visible."""
+    from notifications.models import Notification
+    from notifications.services import notify
+
+    kind = target_kind(content)
+    text = strings.TOLD[outcome].format(label=TARGETS[kind].label, title=label_of(content))
+    url = content.get_absolute_url() if content.state == Visibility.VISIBLE else ""
+    for reporter in reporters:
+        notify(reporter, text, kind=Notification.Kind.REPORT_UPDATE, url=url, now=now)
 
 
 def act_on_content(
@@ -171,6 +228,7 @@ def act_on_content(
         # Re-read under its row lock, so two moderators can't both change it.
         content = type(content).objects.select_for_update().get(pk=content.pk)
         before = content.state
+        reporters = reporters_awaiting_outcome(content)
         if action == Kind.DISMISS:
             if not pending_reports(content).exists():
                 raise ModerationRefused(strings.REFUSED_NOTHING_TO_DISMISS.format(label=label))
@@ -185,7 +243,7 @@ def act_on_content(
                 )
             content.state = after
             content.save(update_fields=["state"])
-        return _record(
+        entry = _record(
             moderator,
             action,
             member=content.author,
@@ -195,6 +253,8 @@ def act_on_content(
             from_state=before,
             to_state=after,
         )
+        tell_reporters(content, action, reporters, now=now)
+        return entry
 
 
 def _ensure_may_act_on(moderator, member) -> None:
@@ -315,13 +375,14 @@ def available_actions(content: Model) -> list[str]:
 
 
 def waiting_reports() -> QuerySet:
-    """Every abuse report still waiting for a moderator: made since the last content action
-    on its target (or with none yet)."""
+    """Every abuse report still waiting for a moderator: made since a moderator's last
+    content action on its target (or with none yet). Automatic actions don't count."""
     last = (
         ModerationAction.objects.filter(
             content_type=OuterRef("content_type"),
             object_id=OuterRef("object_id"),
             kind__in=ModerationAction.CONTENT_KINDS,
+            automatic=False,
         )
         .order_by("-created", "-pk")
         .values("created")[:1]

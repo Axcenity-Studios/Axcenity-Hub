@@ -38,6 +38,7 @@ with their handling. The forum's side: [forums.md](forums.md). The bug pages:
 |---|---|
 | Members only, verified | `VerifiedEmailRequiredMixin`; `report_content` calls `ensure_can_contribute` |
 | Someone else's published post, comment or showcase; otherwise **404** (an unknown kind, a missing, hidden or own item) | `Target.find`, before sign-in or verification run; `report_content` raises `PermissionDenied` for your own |
+| Received, then the automatic rules | `report_content` takes the reporter's lock, saves, notifies them it arrived, and runs `moderation.automatic.after_report` in the same transaction ([moderation.md](moderation.md#automatic-rules)) |
 | Once per member per item | The database: a unique constraint on (reporter, content type, object id) for abuse reports (`one_abuse_report_per_member_per_target`). `report_content` saves inside a savepoint and turns the `IntegrityError` into `AlreadyReported`, so simultaneous duplicates give one report and no error page. Feedback (Phase 14) isn't limited |
 | A reason; details required for "Something else" | `ReportForm` |
 | Deleted with its target; kept (reporter emptied) when the reporter's account is deleted | `GenericRelation` on the target; `SET_NULL` |

@@ -1,0 +1,48 @@
+{% extends "app/shell.html" %}
+{% block head_title %}{{ text.TITLE }}{% endblock %}
+{% block content %}
+{# The member's notifications, newest first, 20 a page; unread ones marked New until    #}
+{# Mark all as read (a POST). docs/frontend/moderation.md#notifications                  #}
+<div class="app-page">
+  <div class="pj-head">
+    <header class="app-page-head">
+      <h1 class="headline app-title">{{ text.TITLE }}</h1>
+      <p class="app-lede">{{ text.LEDE }}</p>
+    </header>
+    {% if unread %}
+    <form method="post" action="{% url 'notifications:read' %}" class="app-actions" data-mark-read>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-quiet btn-sm">{% include "partials/icon.html" with name="check" size=14 %}{{ text.MARK_READ }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if page.object_list %}
+  <section class="panel pj-panel fm-comments" aria-labelledby="notifications-title">
+    <div class="pj-bar"><h2 id="notifications-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="bell" size=14 %}{{ text.LABEL }}</h2><span class="pj-tag micro" data-unread>{{ unread }}</span></div>
+    <ol class="app-list fm-comment-list" data-notifications>
+      {% for note in page %}
+      <li><article class="fm-comment nt-item" data-notification="{{ note.kind }}"{% if note.unread %} data-unread-item{% endif %}>
+        <p class="fm-meta">
+          {% if note.unread %}<span class="pj-tag micro nt-new">{{ text.NEW }}</span>{% endif %}
+          <time datetime="{{ note.created|date:'c' }}">{{ note.created|date:"j M Y, H:i" }}</time>
+        </p>
+        <p class="nt-text">{{ note.text }}</p>
+        {% if note.url %}<p class="fm-meta"><a class="app-link" href="{{ note.url }}" data-notification-link>{{ text.OPEN }}</a></p>{% endif %}
+      </article></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% if pager.total > 1 %}
+  <nav class="ls-pager" aria-label="{{ text.PAGES }}" data-pager>
+    {% if pager.previous %}<a class="ls-page-link" href="{{ pager.previous }}" rel="prev">{{ text.PREVIOUS }}</a>{% endif %}
+    <span class="ls-page-label">{{ pager.label }}</span>
+    {% if pager.next %}<a class="ls-page-link" href="{{ pager.next }}" rel="next">{{ text.NEXT }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <section class="panel pj-panel" aria-labelledby="notifications-empty" data-empty>
+    <div class="pj-empty"><h2 id="notifications-empty" class="app-heading">{{ text.EMPTY_TITLE }}</h2><p class="app-lede">{{ text.EMPTY_TEXT }}</p></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

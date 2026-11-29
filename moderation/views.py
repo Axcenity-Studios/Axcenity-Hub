@@ -13,6 +13,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -199,7 +200,12 @@ class ContentMixin(ModeratorRequiredMixin):
         except model.DoesNotExist:
             raise Http404 from None
 
-    def page(self, *, act_form=None, warn_form=None, status: int = 200):
+    def can_warn(self) -> bool:
+        """Whether the moderator may warn this content's author (not an admin, not them)."""
+        author = self.content.author
+        return not (author.is_staff or author.is_superuser or author.pk == self.request.user.pk)
+
+    def page(self, *, act_form=None, status: int = 200):
         content, kind = self.content, self.kind
         label = kind_label(kind)
         actions = services.available_actions(content)
@@ -226,16 +232,11 @@ class ContentMixin(ModeratorRequiredMixin):
             "author_name": content.author.get_username(),
             "author_url": reverse("moderation:member", args=[content.author.get_username()]),
             "author_restricted": restriction is not None,
-            "author_actable": not (
-                content.author.is_staff
-                or content.author.is_superuser
-                or content.author.pk == self.request.user.pk
-            ),
+            "author_actable": self.can_warn(),
             "public_url": content.get_absolute_url(),
             "reports": reports,
             "actions": actions,
-            "act_form": act_form or ContentActionForm(actions=actions),
-            "warn_form": warn_form or WarnForm(),
+            "act_form": act_form or ContentActionForm(actions=actions, can_warn=self.can_warn()),
             "history": history(ModerationAction.objects.about_content(content)),
             "heading": strings.CONTENT_TITLE.format(label=label),
             "acting_title": strings.ACT_TITLE.format(label=label),
@@ -247,9 +248,26 @@ class ContentMixin(ModeratorRequiredMixin):
             ),
             "visible": content.state == Visibility.VISIBLE,
         }
-        for form in (act_form, warn_form):
-            if form is not None:
-                mark_invalid(form)
+        form = context["act_form"]
+        if act_form is not None:
+            mark_invalid(act_form)
+        chosen = form["action"].value() if form.is_bound else ""
+        context["tiles"] = [
+            {
+                "value": action,
+                "title": strings.ACTIONS[action][0],
+                "text": strings.ACTIONS[action][1],
+                "icon": strings.ACTIONS[action][2],
+                "checked": action == chosen,
+            }
+            for action in actions
+        ]
+        context["tiles_invalid"] = form.is_bound and bool(
+            form.errors.get("action") or form.non_field_errors()
+        )
+        context["warn_checked"] = (
+            form.is_bound and form["warn"].value() if "warn" in form.fields else False
+        )
         return render(self.request, "moderation/content.html", context, status=status)
 
     def back(self):
@@ -266,46 +284,39 @@ class ContentView(ContentMixin, View):
 
 
 class ContentActView(ContentMixin, View):
-    """POST: hide, remove, restore or dismiss, with a reason."""
+    """POST: hide, remove, restore or dismiss with a reason, and/or warn the author about it
+    with a reason from the menu: one transaction, so both happen or neither does."""
 
     http_method_names = ["post"]
 
     def post(self, request, kind, pk):
-        form = ContentActionForm(request.POST, actions=services.available_actions(self.content))
+        form = ContentActionForm(
+            request.POST,
+            actions=services.available_actions(self.content),
+            can_warn=self.can_warn(),
+        )
         if not form.is_valid():
             return self.page(act_form=form)
-        action = form.cleaned_data["action"]
+        action, warning = form.cleaned_data.get("action"), form.cleaned_data.get("warning")
+        author, label = self.content.author, kind_label(self.kind)
+        done = []
         try:
-            services.act_on_content(request.user, self.content, action, form.cleaned_data["reason"])
+            with transaction.atomic():
+                if action:
+                    services.act_on_content(
+                        request.user, self.content, action, form.cleaned_data["reason"]
+                    )
+                    done.append(strings.ACTED[action].format(label=label))
+                if warning:
+                    services.warn(request.user, author, warning, content=self.content)
+                    done.append(strings.WARNED.format(name=author.get_username()))
         except services.ModerationRefused as error:
             form.add_error(None, str(error))
             return self.page(act_form=form)
         except ValidationError as error:
             form.add_error("reason", error.messages)
             return self.page(act_form=form)
-        messages.success(request, strings.ACTED[action].format(label=kind_label(self.kind)))
-        return self.back()
-
-
-class ContentWarnView(ContentMixin, View):
-    """POST: warn the content's author about it."""
-
-    http_method_names = ["post"]
-
-    def post(self, request, kind, pk):
-        form = WarnForm(request.POST)
-        if not form.is_valid():
-            return self.page(warn_form=form)
-        author = self.content.author
-        try:
-            services.warn(request.user, author, form.cleaned_data["reason"], content=self.content)
-        except services.ModerationRefused as error:
-            form.add_error(None, str(error))
-            return self.page(warn_form=form)
-        except ValidationError as error:
-            form.add_error("reason", error.messages)
-            return self.page(warn_form=form)
-        messages.success(request, strings.WARNED.format(name=author.get_username()))
+        messages.success(request, " ".join(done))
         return self.back()
 
 
@@ -367,7 +378,7 @@ class MemberMixin(ModeratorRequiredMixin):
             form.add_error(None, str(error))
             return self.page(**{form_name: form})
         except ValidationError as error:
-            form.add_error("reason", error.messages)
+            form.add_error("reason" if "reason" in form.fields else None, error.messages)
             return self.page(**{form_name: form})
         until = until_words(action)
         messages.success(
@@ -390,7 +401,7 @@ class WarnView(MemberMixin, View):
         return self.run(
             "warn_form",
             WarnForm(request.POST),
-            lambda data: services.warn(request.user, self.member, data["reason"]),
+            lambda data: services.warn(request.user, self.member, data["warning"]),
             strings.WARNED,
         )
 
@@ -460,6 +471,8 @@ def standing_row(action: ModerationAction) -> dict:
     and never that someone reported them (dismissals aren't shown)."""
     kind = kind_of(action)
     key = "warn_about" if action.kind == Kind.WARN and kind else action.kind
+    if action.automatic and f"{key}_automatic" in strings.STANDING_ENTRIES:
+        key = f"{key}_automatic"
     return {
         "action": action,
         "line": strings.STANDING_ENTRIES[key].format(

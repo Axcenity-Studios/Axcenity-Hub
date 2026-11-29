@@ -11,6 +11,7 @@ from django.contrib.auth.models import Permission
 
 from forums.models import ForumPost
 from moderation.models import ModerationAction
+from reports import services as reporting
 from reports.models import Report
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
@@ -38,9 +39,9 @@ def fill() -> ForumPost:
         body="Click the link.",
     )
     other = ForumPost.objects.create(author=spammer, title="Door scripts", body="Off topic.")
-    Report.objects.create(reporter=rita, reason=Report.Reason.SPAM, target=post)
-    Report.objects.create(reporter=ola, reason=Report.Reason.ABUSE, target=post)
-    Report.objects.create(reporter=rita, reason=Report.Reason.OFF_TOPIC, target=other)
+    reporting.report_content(rita, post, reason=Report.Reason.SPAM)
+    reporting.report_content(ola, post, reason=Report.Reason.ABUSE)
+    reporting.report_content(rita, other, reason=Report.Reason.OFF_TOPIC)
     return post
 
 
@@ -79,11 +80,19 @@ def test_a_moderator_hides_a_post_and_restricts_its_author_who_sees_their_standi
     page.screenshot(path=shots.format("review"), full_page=True)
     page.click("[data-act-form] button[type=submit]")  # no action, no reason
     page.wait_for_selector("[data-act-form] [aria-invalid=true]")
-    page.check("input[name=action][value=hide]")
+    assert page.locator(".mod-choice-icon svg").count() == 3
+    assert not page.is_visible("[data-warn-fields]")  # the menu waits for the toggle
+    page.click(".mod-choice[data-choice=hide]")
     page.fill("[data-act-form] textarea[name=reason]", "Spam links to a scam site.")
+    page.click("[data-warn] .mod-toggle")
+    page.wait_for_selector("[data-warn-fields]", state="visible")
+    page.select_option("select[name=warn_reason]", "spam")
+    fits(page, width)
+    page.screenshot(path=shots.format("act"), full_page=True)
     page.click("[data-act-form] button[type=submit]")
-    page.wait_for_selector("text=Hid the post.")
+    page.wait_for_selector("text=Hid the post. Warned spammer.")
     assert page.locator("[data-history] [data-action=hide]").count() == 1
+    assert page.locator("[data-history] [data-action=warn]").count() == 1
 
     page.click("[data-author]")
     page.wait_for_selector("[data-restrict-form]")
@@ -95,6 +104,7 @@ def test_a_moderator_hides_a_post_and_restricts_its_author_who_sees_their_standi
     page.screenshot(path=shots.format("member"), full_page=True)
     assert list(ModerationAction.objects.values_list("kind", flat=True).order_by("pk")) == [
         "hide",
+        "warn",
         "restrict",
     ]
     page.goto(page.url.split("/moderation/")[0] + "/moderation/")
@@ -114,3 +124,28 @@ def test_a_moderator_hides_a_post_and_restricts_its_author_who_sees_their_standi
     author.wait_for_selector("[data-standing-notice=restricted]")
     fits(author, width)
     assert author_errors == []
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_reporter_sees_the_bell_and_what_happened(open_home, width, scheme):
+    post = fill()
+    moderator = get_user_model().objects.get(username="mo")
+    from moderation import services
+
+    services.act_on_content(moderator, post, "remove", "Scam")
+    page, errors = open_home(path="/accounts/login/?next=/projects/", width=width, scheme=scheme)
+    sign_in(page, "rita")
+    page.wait_for_url("**/projects/")
+    assert page.inner_text("[data-bell-count]") == "3"
+    page.click("[data-bell]")
+    page.wait_for_url("**/notifications/")
+    page.wait_for_selector("text=and removed it for breaking the rules.")
+    fits(page, width)
+    page.screenshot(
+        path=f"screenshots/moderation/notifications-{width}-{scheme}.png", full_page=True
+    )
+    page.click("[data-mark-read] button")
+    page.wait_for_selector("text=Marked all as read.")
+    assert page.locator("[data-bell-count]").count() == 0
+    assert errors == []

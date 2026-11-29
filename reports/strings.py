@@ -22,6 +22,12 @@ SUBMIT = "Send report"
 CANCEL = "Cancel"
 REPORTING = "Reporting"
 
+# The reporter's notification that their report arrived.
+RECEIVED_NOTICE = (
+    "Thanks for reporting the {label} “{title}”. A moderator will review it, and you'll hear "
+    "here what they decide."
+)
+
 # Answers.
 THANKS = "Thanks for the report. A moderator will look at this {label}."
 ALREADY_TITLE = "Already reported"

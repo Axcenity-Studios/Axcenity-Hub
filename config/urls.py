@@ -25,6 +25,7 @@ urlpatterns = [
     path("showcases/", include("showcases.urls")),
     path("reports/", include("reports.urls")),
     path("moderation/", include("moderation.urls")),
+    path("notifications/", include("notifications.urls")),
     # A development server's preview of each error page (a 404 when DEBUG is off).
     path(
         "errors/",

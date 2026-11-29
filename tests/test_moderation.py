@@ -223,7 +223,6 @@ def moderation_urls(scene) -> list[tuple[str, str]]:
         pk = scene[kind].pk
         urls.append(("get", reverse("moderation:content", args=[kind, pk])))
         urls.append(("post", reverse("moderation:act", args=[kind, pk])))
-        urls.append(("post", reverse("moderation:content_warn", args=[kind, pk])))
     return urls
 
 
@@ -541,12 +540,16 @@ def test_warning_from_the_review_page_names_the_content(scene):
     from django.urls import reverse
 
     client, showcase = signed_in(scene["moderator"]), scene["showcase"]
-    url = reverse("moderation:content_warn", args=["showcase", showcase.pk])
-    response = client.post(url, {"reason": "Please post your own work"}, follow=True)
+    url = reverse("moderation:act", args=["showcase", showcase.pk])
+    data = {"warn": "on", "warn_reason": "other", "warn_note": "Please post your own work"}
+    response = client.post(url, data, follow=True)
     assert "Warned spammer." in response.content.decode()
     entry = ModerationAction.objects.get()
     assert (entry.kind, entry.object_id, entry.member_name) == ("warn", showcase.pk, "spammer")
-    assert client.post(url, {"reason": " "}).status_code == 200
+    assert entry.reason == "Something else: Please post your own work"
+    showcase.refresh_from_db()
+    assert showcase.state == "visible"  # a warning alone leaves the content as it is
+    assert client.post(url, {"warn": "on", "warn_reason": "other"}).status_code == 200
     assert ModerationAction.objects.count() == 1
 
 
@@ -559,7 +562,7 @@ def test_an_admins_content_has_no_warn_form(scene):
         .get(reverse("moderation:content", args=["post", admin_post.pk]))
         .content.decode()
     )
-    assert "data-warn-form" not in body and "data-act-form" in body
+    assert "data-warn-toggle" not in body and "data-act-form" in body
 
 
 # ---------- A member's page ----------
@@ -569,7 +572,11 @@ def test_the_member_page_warns_restricts_and_lifts(scene):
     client, author = signed_in(scene["moderator"]), scene["author"]
     body = client.get("/moderation/members/SPAMMER/").content.decode()  # any case
     assert "In good standing" in body and "data-lift-form" not in body
-    response = client.post("/moderation/members/spammer/warn/", {"reason": "Stop"}, follow=True)
+    response = client.post(
+        "/moderation/members/spammer/warn/",
+        {"warn_reason": "abuse", "warn_note": "Stop"},
+        follow=True,
+    )
     assert "Warned spammer." in response.content.decode()
     response = client.post(
         "/moderation/members/spammer/restrict/",
@@ -774,3 +781,86 @@ def test_the_demo_seed_fills_the_queue_once_and_makes_nobody_a_moderator(db, set
     settings.DEBUG = False
     with pytest.raises(CommandError):
         call_command("seed_moderation_demo")
+
+
+# ---------- The action tiles and "Also warn the author" (Phase 15B) ----------
+
+
+def test_the_action_panel_offers_tiles_with_icons_and_a_warn_toggle_with_a_reason_menu(scene):
+    from django.urls import reverse
+
+    body = (
+        signed_in(scene["moderator"])
+        .get(reverse("moderation:content", args=["post", scene["post"].pk]))
+        .content.decode()
+    )
+    for value in ("hide", "remove", "dismiss"):
+        assert f'data-choice="{value}"' in body
+    assert body.count('class="mod-choice-icon"') == 3
+    assert "data-warn-toggle" in body and 'name="warn_reason"' in body
+    for label in ("Spam or advertising", "Harassment or abuse", "Off-topic", "Something else"):
+        assert label in body
+    assert "data-warn-form" not in body  # one form now
+
+
+def test_one_submit_acts_and_warns(scene):
+    from django.urls import reverse
+
+    client, post = signed_in(scene["moderator"]), scene["post"]
+    response = client.post(
+        reverse("moderation:act", args=["post", post.pk]),
+        {"action": "remove", "reason": "Scam link", "warn": "on", "warn_reason": "spam"},
+        follow=True,
+    )
+    assert "Removed the post. Warned spammer." in response.content.decode()
+    kinds = list(ModerationAction.objects.order_by("pk").values_list("kind", "reason"))
+    assert kinds == [("remove", "Scam link"), ("warn", "Spam or advertising")]
+
+
+@pytest.mark.parametrize(
+    ("data", "error"),
+    [
+        ({}, "Choose an action, warn the author, or both."),
+        ({"reason": "Spam"}, "Choose an action, warn the author, or both."),
+        ({"warn": "on"}, "Choose what the warning is for."),
+        ({"warn": "on", "warn_reason": "nonsense"}, "Choose what the warning is for."),
+        ({"warn": "on", "warn_reason": "other"}, "Say what the warning is for"),
+        ({"action": "hide", "warn": "on", "warn_reason": "spam"}, "Give a reason"),
+    ],
+)
+def test_an_incomplete_action_or_warning_shows_its_error_and_records_nothing(scene, data, error):
+    from django.urls import reverse
+
+    response = signed_in(scene["moderator"]).post(
+        reverse("moderation:act", args=["post", scene["post"].pk]), data
+    )
+    body = response.content.decode()
+    assert response.status_code == 200 and error in body.replace("&#x27;", "'")
+    assert not ModerationAction.objects.exists()
+    if data.get("warn"):
+        assert 'name="warn" value="on" checked' in body  # kept open with its error
+
+
+def test_the_action_and_the_warning_happen_together_or_not_at_all(scene, monkeypatch):
+    from django.urls import reverse
+
+    def refuse(*args, **kwargs):
+        raise services.ModerationRefused("No")
+
+    monkeypatch.setattr(services, "warn", refuse)
+    post = scene["post"]
+    response = signed_in(scene["moderator"]).post(
+        reverse("moderation:act", args=["post", post.pk]),
+        {"action": "hide", "reason": "Spam", "warn": "on", "warn_reason": "spam"},
+    )
+    assert response.status_code == 200
+    post.refresh_from_db()
+    assert post.state == "visible" and not ModerationAction.objects.exists()
+
+
+def test_a_member_page_warning_uses_the_reason_menu(scene):
+    client = signed_in(scene["moderator"])
+    body = client.get("/moderation/members/spammer/").content.decode()
+    assert 'name="warn_reason"' in body and 'name="warn_note"' in body
+    client.post("/moderation/members/spammer/warn/", {"warn_reason": "off_topic"})
+    assert ModerationAction.objects.get().reason == "Off-topic"

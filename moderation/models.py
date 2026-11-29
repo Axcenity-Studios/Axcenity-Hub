@@ -1,6 +1,6 @@
 """The moderation log: every action a moderator takes, append-only.
 
-A ModerationAction records who acted (`actor`), on what (content: a post, comment or
+A ModerationAction records who acted (`actor`, or `automatic` for the Hub's own rules), on what (content: a post, comment or
 showcase; or a member's account), the member it concerns (`member`: the content's author,
 or the account warned or restricted), why (`reason`) and when (`created`). The log is the
 only record of warnings and restrictions: a member is restricted while their latest
@@ -76,6 +76,8 @@ class ModerationAction(models.Model):
         related_name="+",
     )
     actor_name = models.CharField(max_length=150)
+    # Taken by the Hub's automatic rules (moderation.automatic), not a moderator: no actor.
+    automatic = models.BooleanField(default=False)
     member = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.DO_NOTHING,
