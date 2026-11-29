@@ -14,6 +14,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/showcases.md](architecture/showcases.md) | showcases, tags and likes: who may do what, the one-a-day limit, image uploads (the checks, processing, storage and files), slugs, tags |
 | [architecture/lists.md](architecture/lists.md) | search, filters, sorting and pages on any list: the query string, `config/listing.py`, how each bad parameter falls back, stable ordering, query counts, adding a list |
 | [architecture/reports.md](architecture/reports.md) | the moderation states (`visible_to`, `published`, `can_see_moderated`) for any members' content; reporting a post or comment (the targets, the 404s, one report each in the database); bug reports and feedback (who sees and handles them, the transition table, assignees, the timeline, the daily limit) |
+| [architecture/moderation.md](architecture/moderation.md) | moderating: who moderates (the permission), the append-only log, hiding, removing, restoring and dismissing, the queue, warnings, restrictions and what they block, a member's standing |
 
 ## Layout
 
@@ -28,6 +29,7 @@ index:** the rules below apply everywhere; topic files under
 | `forums/` | Forum posts, comments and ratings: `models.py` (`ForumPost`, `Comment`, `Rating`), `services.py` (writes and the posting limits), `listing.py` (the list's search, filters and sorts), `seed_forum_demo` (demo posts, development only), views answering HTMX with partials ([architecture/forums.md](architecture/forums.md)) |
 | `showcases/` | Showcases, tags and likes: `models.py` (`Tag`, `Showcase`, `Like`), `images.py` (checking and remaking uploads), `services.py` (writes and the one-a-day limit), `listing.py` (search, tag and published filters, sorts), `seed_showcase_demo` (demo showcases, development only) ([architecture/showcases.md](architecture/showcases.md)) |
 | `reports/` | `moderation.py` (content states and who sees them), `Report` and its services, `targets.py` (what can be reported), the report page; `BugReport` and `BugActivity`, `bugs.py` (sending, the transition table, assigning, comments, the daily limit), `listing.py`, `seed_report_demo` (development only) ([architecture/reports.md](architecture/reports.md)) |
+| `moderation/` | `ModerationAction` (the append-only log), `services.py` (who moderates, every action, restrictions, the queue), the moderators' pages and the member's standing, `moderation_tags` (the shell's banner, Moderate links), `seed_moderation_demo` (development only) ([architecture/moderation.md](architecture/moderation.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
 | `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads, and `toolbox-capture.json`, the Toolbox screenshots' capture record |
 | `templates/` | `base.html` (shared by every shell), `marketing/` (the marketing shell and its pages), `documentation/` (the docs layout and pages), `app/` (the app shell and the entrance), `allauth/` (allauth's layouts and elements), `accounts/`, `projects/`, `forums/` (pages and `partials/`, the HTMX answers), `showcases/`, `reports/`, `partials/` |
@@ -35,7 +37,7 @@ index:** the rules below apply everywhere; topic files under
 | `static/` | `js/`, `reel/` (the canvas kit and `reel/loops/`, the Home's animated recreations), `fonts/`, `brand/`, `marketing/media/` (the captures' derivatives, written by `make_media`, and the hero's film in `homestead/`) |
 | `tests/` | Every test (see [TESTING.md](TESTING.md)) |
 
-Later phases add `moderation` and `api` (see the plan's architectural decisions).
+A later phase adds `api` (see the plan's architectural decisions).
 
 ## Rules
 
@@ -50,7 +52,8 @@ Later phases add `moderation` and `api` (see the plan's architectural decisions)
   Nothing is `csrf_exempt` except the repository webhook (`projects:webhook`), which
   authenticates each delivery by its signature instead.
   Views that post, create or report use `accounts.access.VerifiedEmailRequiredMixin`,
-  and their services call `ensure_can_contribute(user)`.
+  and their services call `ensure_can_contribute(user)`: unverified and restricted members
+  are refused ([architecture/moderation.md](architecture/moderation.md#restrictions)).
 - **HTMX** (django-htmx, `request.htmx`): a view answers an HTMX request with a partial and
   anything else with the page or a redirect, so every action works without JavaScript; it
   sends `Vary: HX-Request` and turns redirects into `HX-Redirect`. Writes are forms with
@@ -126,6 +129,13 @@ Later phases add `moderation` and `api` (see the plan's architectural decisions)
 | `/reports/bugs/<pk>/status/`, `/assign/` | `reports:bug_status`, `reports:bug_assign` | POST, those who handle the report (others 404): a status along the transition table; an assignee who handles it, or nobody |
 | `/reports/bugs/<pk>/comment/` | `reports:bug_comment` | POST, anyone who may see the report, verified |
 | `/reports/<kind>/<pk>/` | `reports:create` | `ReportCreateView`: report someone else's published `post`, `comment` or `showcase` (verified members; anything else 404) ([architecture/reports.md](architecture/reports.md)) |
+| `/moderation/` | `moderation:queue` | `QueueView`: reported content waiting for a moderator, longest waiting first, 20 a page (`?page=`); moderators only (others 404) ([architecture/moderation.md](architecture/moderation.md)) |
+| `/moderation/<kind>/<pk>/` | `moderation:content` | `ContentView`: a post, comment or showcase whatever its state, its reports, history and actions; moderators only |
+| `/moderation/<kind>/<pk>/act/`, `/warn/` | `moderation:act`, `moderation:content_warn` | POST, moderators: hide, remove, restore or dismiss (`action`, `reason`); warn its author about it |
+| `/moderation/members/<username>/` | `moderation:member` | `MemberView`: a member's standing and history (any case); moderators only |
+| `/moderation/members/<username>/warn/`, `/restrict/`, `/lift/` | `moderation:warn`, `moderation:restrict`, `moderation:lift` | POST, moderators: warn; restrict (`duration`: `day`, `week`, `month`, `indefinite`); lift |
+| `/moderation/log/` | `moderation:log` | `LogView`: every action, 20 a page; `?q=`, `&kind=`, `&sort=`, `&page=`; an HTMX request gets the list's part; moderators only |
+| `/moderation/standing/` | `moderation:standing` | `StandingView`: the member's own restriction, warnings and content taken down, with reasons; members only |
 | `/errors/<kind>/` | `errors:preview` | A development server's preview of an error page (`400`, `403`, `csrf`, `404`, `405`, `429`, `500`); a 404 when `DEBUG` is off |
 | `/media/<path>` | `media` | `config.media.development_media`: members' uploads (profile photos, showcase images) from `MEDIA_ROOT` on a development server; a 404 when `DEBUG` is off (production's web server serves the folder) |
 | `/theme/` | `marketing:theme` | `ThemeView`: POST only, the no-JavaScript fallback for the theme switch |

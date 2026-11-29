@@ -1,0 +1,64 @@
+{% extends "app/shell.html" %}
+{% load app_shell %}
+{% block head_title %}{% fill text.MODERATE_MEMBER name=name %}{% endblock %}
+{% block content %}
+{# A member's standing for moderators: restriction, warnings, history, and the forms to   #}
+{# warn, restrict and lift (docs/frontend/moderation.md).                                 #}
+<div class="app-page" data-member="{{ name }}"{% if restriction %} data-restricted{% endif %}>
+  <a class="app-link fm-back" href="{% url 'moderation:queue' %}">{{ text.BACK_TO_QUEUE }}</a>
+  <header class="app-page-head mod-member-head">
+    {% include "partials/avatar.html" with person=person size=48 %}
+    <div class="min-w-0">
+      <h1 class="headline app-title">{{ person.name }}</h1>
+      <p class="app-lede">{% fill text.MEMBER_LEDE username=name date=since %}</p>
+    </div>
+  </header>
+  <section class="app-panel panel" aria-labelledby="standing-title" data-standing>
+    <h2 id="standing-title" class="app-heading">{{ text.MEMBER_STANDING }}</h2>
+    <dl class="pj-fields">
+      <div><dt>{{ text.MEMBER_STANDING }}</dt><dd data-restriction>{% if restriction %}{{ restricted_words }}{% else %}{{ text.MEMBER_GOOD }}{% endif %}</dd></div>
+      <div><dt>{{ text.MEMBER_WARNINGS }}</dt><dd data-warnings>{{ warnings }}</dd></div>
+    </dl>
+    {% if restriction %}<div class="fm-comment-text" data-restriction-reason>{{ restriction.reason|linebreaks }}</div>{% endif %}
+  </section>
+
+  {% if is_self %}
+  <p class="app-notice" data-self>{{ text.MEMBER_SELF }}</p>
+  {% elif is_admin %}
+  <p class="app-notice" data-admin>{{ text.MEMBER_ADMIN }}</p>
+  {% else %}
+  <section class="app-panel panel rp-manage" aria-labelledby="warn-title" data-warn>
+    <h2 id="warn-title" class="app-heading">{{ text.WARN_TITLE }}</h2>
+    <form method="post" action="{% url 'moderation:warn' name %}" class="app-form" novalidate data-warn-form>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=warn_form %}
+      <div class="app-actions"><button type="submit" class="btn btn-quiet btn-sm">{{ warn_submit }}</button></div>
+    </form>
+  </section>
+  <section class="app-panel panel rp-manage" aria-labelledby="restrict-title" data-restrict>
+    <h2 id="restrict-title" class="app-heading">{{ text.RESTRICT_TITLE }}</h2>
+    <p class="app-help">{{ text.RESTRICT_HELP }}</p>
+    <form method="post" action="{% url 'moderation:restrict' name %}" class="app-form" novalidate data-restrict-form>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=restrict_form %}
+      <div class="app-actions"><button type="submit" class="btn btn-primary btn-sm">{{ restrict_submit }}</button></div>
+    </form>
+  </section>
+  {% if restriction or lift_form.errors %}
+  <section class="app-panel panel rp-manage" aria-labelledby="lift-title" data-lift>
+    <h2 id="lift-title" class="app-heading">{{ text.LIFT_TITLE }}</h2>
+    <form method="post" action="{% url 'moderation:lift' name %}" class="app-form" novalidate data-lift-form>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=lift_form %}
+      <div class="app-actions"><button type="submit" class="btn btn-quiet btn-sm">{{ text.LIFT_SUBMIT }}</button></div>
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <section class="panel pj-panel fm-comments" aria-labelledby="history-title">
+    <div class="pj-bar"><h2 id="history-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="history" size=14 %}{{ text.HISTORY_TITLE }}</h2><span class="pj-tag micro">{{ history|length }}</span></div>
+    {% include "moderation/partials/history.html" %}
+  </section>
+</div>
+{% endblock %}

@@ -1,5 +1,5 @@
 """Admin: forum posts and comments, for looking up. Changing others' content, and its
-moderation state, is moderation's (Phase 15, which records every action), so the admin is
+moderation state, is moderation's (moderation.services, which records every action), so the admin is
 read-only here."""
 
 from django.contrib import admin

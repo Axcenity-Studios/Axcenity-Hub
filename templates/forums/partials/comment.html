@@ -1,3 +1,4 @@
+{% load moderation_tags %}
 {# One comment (#comment-<pk>): author, time, text; Delete for its author, Report for other members. #}
 {# `focus`: an HTMX answer focuses it (just posted, or kept after Delete).                       #}
 <article id="comment-{{ comment.pk }}" class="fm-comment" aria-label="{{ author.name }}" tabindex="-1"{% if focus %} autofocus{% endif %} data-comment="{{ comment.pk }}">
@@ -20,4 +21,5 @@
   {% elif can_report %}
   <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{% url 'reports:create' 'comment' comment.pk %}" data-report>{% include "partials/icon.html" with name="flag" size=14 %}{{ text.REPORT }}</a></div>
   {% endif %}
+  {% moderate_url comment as moderate_link %}{% if moderate_link %}{% moderation_copy as mod %}<div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ moderate_link }}" data-moderate-link>{% include "partials/icon.html" with name="shield" size=14 %}{{ mod.MODERATE }}</a></div>{% endif %}
 </article>

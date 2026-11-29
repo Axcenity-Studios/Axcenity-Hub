@@ -1,7 +1,7 @@
 """The hooks moderation uses: content states, and who may see content that isn't visible.
 
-Members' content (forum posts and comments now; showcases later) carries a `state`:
-visible, hidden or removed. Phase 15's moderation actions set it; nothing else does. Content
+Members' content (forum posts, comments and showcases) carries a `state`: visible, hidden
+or removed. Moderation's actions set it (moderation.services); nothing else does. Content
 that isn't visible is shown only to those `can_see_moderated` allows, and is missing for
 everyone else (its author included) from every list, count and page, its URL a 404.
 

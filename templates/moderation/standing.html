@@ -1,0 +1,38 @@
+{% extends "app/shell.html" %}
+{% block head_title %}{{ text.STANDING_TITLE }}{% endblock %}
+{% block content %}
+{# The member's own standing: a restriction, warnings and content taken down, each with  #}
+{# its reason. Never who the moderator was, and never that someone reported them.         #}
+<div class="app-page"{% if restriction %} data-restricted{% endif %}>
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ text.STANDING_TITLE }}</h1>
+    <p class="app-lede">{{ text.STANDING_LEDE }}</p>
+  </header>
+  <section class="app-panel panel" aria-labelledby="standing-now" data-standing-now>
+    {% if restriction %}
+    <h2 id="standing-now" class="app-heading">{{ text.STANDING_RESTRICTED_TITLE }}</h2>
+    <p data-restriction-message>{{ restriction_message }}</p>
+    <p class="micro">{{ text.STANDING_WHY }}</p>
+    <div class="fm-comment-text" data-restriction-reason>{{ restriction.reason|linebreaks }}</div>
+    {% else %}
+    <h2 id="standing-now" class="app-heading">{{ text.STANDING_GOOD_TITLE }}</h2>
+    <p>{{ text.STANDING_GOOD }}</p>
+    {% endif %}
+  </section>
+  <section class="panel pj-panel fm-comments" aria-labelledby="standing-history">
+    <div class="pj-bar"><h2 id="standing-history" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="history" size=14 %}{{ text.STANDING_HISTORY }}</h2><span class="pj-tag micro">{{ rows|length }}</span></div>
+    {% if rows %}
+    <ol class="app-list fm-comment-list" data-standing-history>
+      {% for row in rows %}
+      <li><article class="fm-comment" data-action="{{ row.action.kind }}">
+        <p class="fm-meta"><span>{{ row.line }}</span><span aria-hidden="true">·</span><time datetime="{{ row.action.created|date:'c' }}">{{ row.action.created|date:"j M Y, H:i" }}</time></p>
+        <div class="fm-comment-text">{{ row.action.reason|linebreaks }}</div>
+      </article></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="fm-comments-empty" data-no-history>{{ text.STANDING_NONE }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

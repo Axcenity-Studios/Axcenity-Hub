@@ -13,7 +13,7 @@ Hub's policy around it:
 | `models.py` | `Profile` (display name, bio, photo; one per user, made by `signals.create_profile`), `AuthAttempt` (the rate-limit backstop's rows) |
 | `avatars.py` | Profile photos: `check` (an upload's rules) and `process` (the one image the Hub keeps) |
 | `stages.py`, `adapter.py` | The verification policy (below); `AccountAdapter`, `MFAAdapter` (QR code with its own white paper) |
-| `access.py` | The contribution gate: `has_verified_email`, `ensure_can_contribute`, `VerifiedEmailRequiredMixin` |
+| `access.py` | The contribution gate: `has_verified_email`, `ensure_can_contribute`, `VerifiedEmailRequiredMixin`; with moderation's restrictions, `restriction_message`, `AccountRestricted`, `restricted_redirect` |
 | `integrity.py` | Case-insensitive unique indexes and the duplicate check migration 0002 runs first |
 | `forms.py` | allauth's forms plus the backstop, Turnstile and the reset honeypot; `ProfileForm` |
 | `throttle.py`, `turnstile.py` | The database rate-limit backstop; the Cloudflare Turnstile client |
@@ -57,6 +57,11 @@ until their email is verified.**
 - The gate: views that contribute mix in `VerifiedEmailRequiredMixin` (anonymous → sign
   in; unverified → `accounts:verify_email`, the link re-sent, the view never runs);
   services call `ensure_can_contribute(user)` (raises `EmailNotVerified`).
+- The same gate refuses a **restricted** member (a moderator's restriction in force,
+  [moderation.md](moderation.md#restrictions)): `ensure_can_contribute` raises
+  `AccountRestricted` after the email check, and the mixin sends them to
+  `moderation:standing` with the reason, before the view runs or when a service refuses
+  them mid-request. An unverified, restricted member is asked to verify first.
 - allauth's verification-email cooldown is per address (`confirm_email`: 1 per 3 min).
   Within it nothing is sent, so allauth's "Confirmation email sent" message would appear
   only for unused addresses; `AccountAdapter.add_message` drops it at signup.

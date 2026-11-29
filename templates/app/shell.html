@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static app_shell django_htmx %}
+{% load static app_shell django_htmx moderation_tags %}
 {# The app shell: the editor-style frame for signed-in pages (docs/frontend/app-shell.md). #}
 {# A top bar, a rail of sections like the editor's Explorer, and the page in 1px panels.  #}
 {# allauth's account pages use it too (templates/allauth/layouts/manage.html).            #}
@@ -50,7 +50,7 @@
       <p class="app-rail-heading micro">{{ section.heading }}</p>
       <ul class="app-rail-list">
         {% for item in section.items %}
-        <li><a href="{{ item.href }}" class="app-rail-link"{% if item.current %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=item.icon size=16 %}{{ item.label }}</a></li>
+        <li><a href="{{ item.href }}" class="app-rail-link"{% if item.current %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=item.icon size=16 %}{{ item.label }}{% if item.count %}<span class="pj-tag micro app-rail-count" data-rail-count>{{ item.count }}</span>{% endif %}</a></li>
         {% endfor %}
       </ul>
       {% endfor %}
@@ -61,6 +61,8 @@
     {# One centred column for every page (and allauth's, which put their parts straight in it). #}
     <div class="app-column">
       {% include "partials/messages.html" %}
+      {% standing_notice as standing_banner %}
+      {% if standing_banner %}<p class="app-notice mod-notice" data-standing-notice="{{ standing_banner.kind }}">{% include "partials/icon.html" with name="shield" size=16 %}<span>{{ standing_banner.text }} <a class="app-link" href="{{ standing_banner.url }}">{{ copy.SEE_STANDING }}</a></span></p>{% endif %}
       {% block before_content %}{% endblock %}
       {% block content %}{% endblock %}
     </div>

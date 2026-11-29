@@ -1,0 +1,20 @@
+{% extends "app/shell.html" %}
+{% load static shell_tags %}
+{% block head_title %}{{ text.LOG_TITLE }}{% endblock %}
+{% block app_head %}<script src="{% versioned_static 'js/forums.js' %}" defer></script>{% endblock %}
+{% block content %}
+{# The moderation log: every action, newest first, with the shared list controls; htmx   #}
+{# swaps the list's part (docs/frontend/lists.md). Moderators only.                      #}
+<div class="app-page">
+  <div class="pj-head">
+    <header class="app-page-head">
+      <h1 class="headline app-title">{{ text.LOG_TITLE }}</h1>
+      <p class="app-lede">{{ text.LOG_LEDE }}</p>
+    </header>
+    <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{% url 'moderation:queue' %}">{{ text.BACK_TO_QUEUE }}</a></div>
+  </div>
+  {% if not empty %}{% include "partials/list_controls.html" %}{% endif %}
+  <div id="mod-log-status" class="sr-only" role="status" aria-live="polite"></div>
+  {% include "moderation/partials/log.html" %}
+</div>
+{% endblock %}

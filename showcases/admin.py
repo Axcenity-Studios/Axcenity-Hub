@@ -1,5 +1,6 @@
 """Admin: showcases and tags, for looking up. Changing others' content, and its moderation
-state, is moderation's (Phase 15, which records every action), so the admin is read-only."""
+state, is moderation's (moderation.services, which records every action), so the admin is
+read-only."""
 
 from django.contrib import admin
 

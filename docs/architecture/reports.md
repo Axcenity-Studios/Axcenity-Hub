@@ -15,12 +15,13 @@ with their handling. The forum's side: [forums.md](forums.md). The bug pages:
 | `listing.py` | The reports list: `for_member(user, visible)` (search, status, kind, about, assigned, sorts) |
 | `forms.py`, `views.py`, `strings.py` | The report page (`ReportForm`, `ReportCreateView`); the bug pages (`BugReportForm`, `BugStatusForm`, `BugAssignForm`, `BugCommentForm`; `BugListView`, `BugCreateView`, `BugDetailView`, `BugStatusView`, `BugAssignView`, `BugCommentView`) and their words |
 | `management/commands/seed_report_demo.py` | 24 demo reports in every status, with timelines (development only, idempotent) |
-| `admin.py` | Read-only: looking up reports and bug reports with their timelines. Acting on reported content is Phase 15's; bug reports change only through `bugs.py` |
+| `admin.py` | Read-only: looking up reports and bug reports with their timelines. Acting on reported content is moderation's ([moderation.md](moderation.md)); bug reports change only through `bugs.py` |
 
 ## Moderation states
 
-- Content with a `state` uses a `ModeratedQuerySet`. Only moderation (Phase 15) sets the
-  state; nothing in the app or the admin changes it yet (in development, the shell does).
+- Content with a `state` uses a `ModeratedQuerySet`. Only moderation sets the state
+  (`moderation.services.act_on_content`, which records each change,
+  [moderation.md](moderation.md)); the admin never changes it.
 - **`visible_to(user)`** is every read: everything for staff, and otherwise visible content
   whose `parent` (a comment's post) is visible too. Hidden and removed content is missing from
   lists, counts and pages, and its URLs are a 404, for its author too.
@@ -44,8 +45,9 @@ with their handling. The forum's side: [forums.md](forums.md). The bug pages:
 The page (`/reports/<kind>/<pk>/`, `templates/reports/form.html`) names the content, offers
 the reasons as radio buttons, and says so instead when the member has already reported it.
 After sending, the member goes back to the content with "Thanks for the report", and the
-content shows "Reported" in place of its Report link. Abuse reports have no status: Phase 15
-acts on them.
+content shows "Reported" in place of its Report link. Abuse reports have no status and are never
+changed: an item waits on the moderation queue while it has reports newer than the last
+moderation action on it ([moderation.md](moderation.md#the-queue)).
 
 ## Bug reports
 

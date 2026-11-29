@@ -5,7 +5,8 @@ now; more kinds later, see reports.targets). A member reports a given target onc
 database refuses a second abuse report by the same member on the same target, so two
 requests at once can't both get in. Reports are deleted with their target, and kept (with
 no reporter) when the reporter's account is deleted, so moderation can still act on them.
-Phase 15's moderation acts on them.
+Moderation acts on them (moderation.services): an item waits on its queue while it has
+reports newer than the last moderation action on it.
 
 A BugReport is a bug report or feedback about a member's project or the Axcenity Engine,
 with a status that changes only along `TRANSITIONS`, an assignee, and a timeline of

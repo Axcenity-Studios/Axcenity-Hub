@@ -1,5 +1,5 @@
 {% extends "app/shell.html" %}
-{% load static shell_tags app_shell %}
+{% load static shell_tags app_shell moderation_tags %}
 {% block head_title %}{{ showcase.title }}{% endblock %}
 {% block app_head %}<script src="{% versioned_static 'js/forums.js' %}" defer></script>{% endblock %}
 {% block content %}
@@ -44,6 +44,7 @@
       {% elif can_report %}
       <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{% url 'reports:create' 'showcase' showcase.pk %}" data-report>{% include "partials/icon.html" with name="flag" size=14 %}{{ text.REPORT }}</a></div>
       {% endif %}
+      {% moderate_url showcase as moderate_link %}{% if moderate_link %}{% moderation_copy as mod %}<div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ moderate_link }}" data-moderate-link>{% include "partials/icon.html" with name="shield" size=14 %}{{ mod.MODERATE }}</a></div>{% endif %}
     </div>
   </article>
 </div>

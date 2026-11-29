@@ -3,7 +3,7 @@
 - Anyone may read a post; only its author may edit or delete it. Everyone else (another
   member, a staff member or superuser who isn't the author, or a signed-out visitor) is shown
   a 404, never a 403: `ForumPost.objects.authored_by(user)` is the only way the edit and
-  delete views find a post. Admins act on others' posts through moderation (a later phase).
+  delete views find a post. Moderators act on others' posts through moderation (moderation.services).
 - Posting, editing, commenting and rating need a verified email (forums.services,
   accounts.access).
 - Posts and comments carry a moderation state (reports.moderation): hidden and removed

@@ -625,8 +625,8 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 ### Acceptance criteria
 
-- [ ] Tests: only authorised admins can act; every action is recorded with actor, target, reason and time; records can't be edited or deleted through the app
-- [ ] Restricted accounts can't post, comment, rate, publish showcases, create projects or submit reports while restricted
+- [x] Tests: only authorised admins can act; every action is recorded with actor, target, reason and time; records can't be edited or deleted through the app
+- [x] Restricted accounts can't post, comment, rate, publish showcases, create projects or submit reports while restricted
 
 ---
 

@@ -1,0 +1,8 @@
+{# Previous, "Page 2 of 5", Next, for a list paged by ?page= alone (moderation.views.simple_pager). #}
+{% if pager.total > 1 %}
+<nav class="ls-pager" aria-label="{{ text.PAGES }}" data-pager>
+  {% if pager.previous %}<a class="ls-page-link" href="{{ pager.previous }}" rel="prev">{{ text.PREVIOUS }}</a>{% endif %}
+  <span class="ls-page-label">{{ pager.label }}</span>
+  {% if pager.next %}<a class="ls-page-link" href="{{ pager.next }}" rel="next">{{ text.NEXT }}</a>{% endif %}
+</nav>
+{% endif %}

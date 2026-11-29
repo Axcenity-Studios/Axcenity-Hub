@@ -1,0 +1,90 @@
+{% extends "app/shell.html" %}
+{% load app_shell %}
+{% block head_title %}{{ heading }}{% endblock %}
+{% block content %}
+{# Reviewing one post, comment or showcase: the content (whatever its state), its reports, #}
+{# the actions open to it, warning its author, and its history (docs/frontend/moderation.md). #}
+<div class="app-page" data-moderate="{{ kind }}-{{ content.pk }}" data-state="{{ content.state }}">
+  <a class="app-link fm-back" href="{% url 'moderation:queue' %}">{{ text.BACK_TO_QUEUE }}</a>
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ heading }}</h1>
+  </header>
+  <article class="panel pj-panel fm-post" aria-labelledby="content-title" data-content>
+    <div class="pj-bar">
+      <span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="shield" size=14 %}{{ kind_label }}</span>
+      <span class="pj-tag micro fm-state" data-state="{{ content.state }}">{{ content.get_state_display }}</span>
+    </div>
+    <div class="fm-post-body">
+      <header class="fm-post-head">
+        <h2 id="content-title" class="app-heading">{% if kind == "comment" %}{% fill text.QUEUE_ON title=content.post.title %}{% else %}{{ content.title }}{% endif %}</h2>
+        <p class="fm-meta">
+          {% include "partials/avatar.html" with person=author size=24 %}
+          <a class="app-link fm-author" href="{{ author_url }}" data-author>{{ author.name }} (@{{ author_name }})</a>
+          {% if author_restricted %}<span class="pj-tag micro" data-author-restricted>{{ text.STANDING_RESTRICTED_TITLE }}</span>{% endif %}
+          <span aria-hidden="true">·</span>
+          <time datetime="{{ content.created|date:'c' }}">{{ content.created|date:"j M Y, H:i" }}</time>
+        </p>
+      </header>
+      {% if kind == "showcase" %}
+      {% if content.card %}<img class="mod-image" src="{{ content.card.url }}" alt="{{ content.image_alt }}" width="{{ content.card_width }}" height="{{ content.card_height }}" loading="lazy">{% endif %}
+      <div class="fm-text">{{ content.description|linebreaks }}</div>
+      {% else %}
+      <div class="fm-text">{{ content.body|linebreaks }}</div>
+      {% endif %}
+      {% if visible %}<div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ public_url }}" data-public-link>{{ view_public }}</a></div>{% endif %}
+    </div>
+  </article>
+
+  <section class="panel pj-panel fm-comments" aria-labelledby="reports-title" data-reports>
+    <div class="pj-bar"><h2 id="reports-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="flag" size=14 %}{{ text.REPORTS_TITLE }}</h2><span class="pj-tag micro">{{ reports|length }}</span></div>
+    {% if reports %}
+    <ol class="app-list fm-comment-list">
+      {% for row in reports %}
+      <li><article class="fm-comment" data-report="{{ row.report.pk }}"{% if row.waiting %} data-waiting{% endif %}>
+        <p class="fm-meta">
+          <span class="pj-tag micro">{% if row.waiting %}{{ text.REPORT_WAITING }}{% else %}{{ text.REPORT_REVIEWED }}{% endif %}</span>
+          <span class="mod-reason">{{ row.report.get_reason_display }}</span>
+          {% if row.reporter %}{% include "partials/avatar.html" with person=row.reporter size=20 %}<span>{{ row.reporter.name }}</span>{% else %}<span>{{ text.REPORTER_DELETED }}</span>{% endif %}
+          <span aria-hidden="true">·</span>
+          <time datetime="{{ row.report.created|date:'c' }}">{{ row.report.created|date:"j M Y, H:i" }}</time>
+        </p>
+        {% if row.report.details %}<div class="fm-comment-text">{{ row.report.details|linebreaks }}</div>{% endif %}
+      </article></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="fm-comments-empty">{{ no_reports }}</p>
+    {% endif %}
+  </section>
+
+  <section class="app-panel panel rp-manage" aria-labelledby="act-title" data-act>
+    <h2 id="act-title" class="app-heading">{{ acting_title }}</h2>
+    {% if actions %}
+    <form method="post" action="{% url 'moderation:act' kind content.pk %}" class="app-form" novalidate data-act-form>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=act_form %}
+      <div class="app-actions"><button type="submit" class="btn btn-primary btn-sm">{{ text.ACT_SUBMIT }}</button></div>
+    </form>
+    {% else %}
+    <p class="app-help" data-nothing>{{ nothing }}</p>
+    {% endif %}
+  </section>
+
+  {% if author_actable %}
+  <section class="app-panel panel rp-manage" aria-labelledby="warn-title" data-warn>
+    <h2 id="warn-title" class="app-heading">{{ text.WARN_AUTHOR_TITLE }}</h2>
+    <p class="app-help">{{ warn_help }}</p>
+    <form method="post" action="{% url 'moderation:content_warn' kind content.pk %}" class="app-form" novalidate data-warn-form>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=warn_form %}
+      <div class="app-actions"><button type="submit" class="btn btn-quiet btn-sm">{{ text.WARN_TITLE }}</button><a class="btn btn-quiet btn-sm" href="{{ author_url }}">{% fill text.MODERATE_MEMBER name=author_name %}</a></div>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="panel pj-panel fm-comments" aria-labelledby="history-title">
+    <div class="pj-bar"><h2 id="history-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="history" size=14 %}{{ text.HISTORY_TITLE }}</h2><span class="pj-tag micro">{{ history|length }}</span></div>
+    {% include "moderation/partials/history.html" %}
+  </section>
+</div>
+{% endblock %}

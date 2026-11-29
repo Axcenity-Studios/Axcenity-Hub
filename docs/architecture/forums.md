@@ -13,7 +13,7 @@ the posting limits, and the services every write goes through. The pages and the
 | `forms.py` | `PostForm`, `CommentForm`: trimmed, blank refused, lengths in plain words (`strings.py`) |
 | `views.py` | Thin views; `PostListView` (`config.listing.ListingMixin`), `AuthorPostMixin` and `AuthorCommentMixin` (the 404s), `PostedPostMixin` (only a published post takes comments and ratings), `HtmxAwareMixin` (redirects and `Vary`) |
 | `management/commands/seed_forum_demo.py` | 45 backdated demo posts with comments and ratings, for trying the list (development only, idempotent) |
-| `admin.py` | Read-only: looking up posts and comments, with their state. Changing others' content, or its state, is moderation's (Phase 15) |
+| `admin.py` | Read-only: looking up posts and comments, with their state. Changing others' content, or its state, is moderation's ([moderation.md](moderation.md)) |
 | `strings.py` | Every word on the pages, as data |
 
 ## Who may do what

@@ -1,5 +1,5 @@
 """Admin: reports and bug reports, for looking up. Acting on reported content is moderation's
-(Phase 15); bug reports are handled on the Hub's own pages (reports.bugs), so that every
+(moderation.services); bug reports are handled on the Hub's own pages (reports.bugs), so that every
 change follows the transition table and writes the timeline. The admin is read-only."""
 
 from django.contrib import admin

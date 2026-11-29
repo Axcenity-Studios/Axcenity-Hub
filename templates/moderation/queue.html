@@ -1,0 +1,51 @@
+{% extends "app/shell.html" %}
+{% load app_shell %}
+{% block head_title %}{{ text.QUEUE_TITLE }}{% endblock %}
+{% block content %}
+{# The moderation queue: items with reports waiting, longest waiting first, 20 a page.     #}
+{# Moderators only (docs/frontend/moderation.md).                                          #}
+<div class="app-page">
+  <div class="pj-head">
+    <header class="app-page-head">
+      <h1 class="headline app-title">{{ text.QUEUE_TITLE }}</h1>
+      <p class="app-lede">{{ text.QUEUE_LEDE }}</p>
+    </header>
+    <div class="app-actions">
+      <a class="btn btn-quiet btn-sm" href="{% url 'moderation:log' %}" data-log-link>{% include "partials/icon.html" with name="history" size=14 %}{{ text.LOG_LINK }}</a>
+    </div>
+  </div>
+  {% if rows %}
+  <section class="panel pj-panel" aria-labelledby="queue-title" data-queue>
+    <div class="pj-bar"><h2 id="queue-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="shield" size=14 %}{{ text.QUEUE_LABEL }}</h2><span class="pj-tag micro" data-queue-count>{{ count }}</span></div>
+    <ul class="app-list fm-rows">
+      {% for row in rows %}
+      <li class="fm-row" data-item="{{ row.item.kind }}-{{ row.item.content.pk }}" data-state="{{ row.item.content.state }}">
+        <h3 class="fm-row-title"><a href="{{ row.url }}" data-review aria-label="{{ text.QUEUE_REVIEW }}: {{ row.title|truncatechars:120 }}">{{ row.title|truncatechars:120 }}</a></h3>
+        <p class="fm-meta">
+          <span class="pj-tag micro" data-kind="{{ row.item.kind }}">{{ row.kind_label }}</span>
+          {% if row.item.content.state != "visible" %}<span class="pj-tag micro fm-state" data-state="{{ row.item.content.state }}">{{ row.item.content.get_state_display }}</span>{% endif %}
+          {% include "partials/avatar.html" with person=row.author size=20 %}<span>{{ row.author.name }} (@{{ row.author_name }})</span>
+          {% if row.on %}<span>{{ row.on|truncatechars:80 }}</span>{% endif %}
+        </p>
+        <p class="fm-meta">
+          <span class="pj-tag micro" data-report-count>{{ row.count }}</span>
+          {% for reason, n in row.item.reasons %}<span class="mod-reason" data-reason>{{ reason }}{% if n > 1 %} ×{{ n }}{% endif %}</span>{% endfor %}
+          <span aria-hidden="true">·</span>
+          <time datetime="{{ row.item.first|date:'c' }}">{% fill text.QUEUE_FIRST when=row.item.first|date:"j M Y, H:i" %}</time>
+        </p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% include "moderation/partials/pager.html" %}
+  {% else %}
+  <section class="panel pj-panel" aria-labelledby="queue-empty-title" data-empty>
+    <div class="pj-bar"><span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="shield" size=14 %}{{ text.QUEUE_LABEL }}</span></div>
+    <div class="pj-empty">
+      <h2 id="queue-empty-title" class="app-heading">{{ text.QUEUE_EMPTY_TITLE }}</h2>
+      <p class="app-lede">{{ text.QUEUE_EMPTY_TEXT }}</p>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{# Moderation log entries (moderation.views.history): who did what, when, why; links to the #}
+{# content and member while they exist.                                                    #}
+{% if history %}
+<ol class="app-list fm-comment-list" data-history>
+  {% for row in history %}
+  <li><article id="action-{{ row.action.pk }}" class="fm-comment" data-action="{{ row.action.kind }}">
+    <p class="fm-meta">
+      <span class="pj-tag micro" data-kind="{{ row.action.kind }}">{{ row.action.get_kind_display }}</span>
+      <span class="mod-line">{{ row.line }}{% if row.until %} {{ row.until }}{% endif %}</span>
+      {% if row.deleted %}<span>{{ text.DELETED_CONTENT }}</span>{% endif %}
+      <span aria-hidden="true">·</span>
+      <time datetime="{{ row.action.created|date:'c' }}">{{ row.action.created|date:"j M Y, H:i" }}</time>
+    </p>
+    <div class="fm-comment-text">{{ row.action.reason|linebreaks }}</div>
+    {% if row.content_url or row.member_url %}
+    <p class="fm-meta">
+      {% if row.content_url %}<a class="app-link" href="{{ row.content_url }}" data-content-link>{{ text.QUEUE_REVIEW }}</a>{% endif %}
+      {% if row.member_url %}<a class="app-link" href="{{ row.member_url }}" data-member-link>@{{ row.action.member_name }}</a>{% endif %}
+    </p>
+    {% endif %}
+  </article></li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="fm-comments-empty" data-no-history>{{ text.HISTORY_NONE }}</p>
+{% endif %}

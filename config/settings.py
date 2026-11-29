@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     "forums",
     "showcases",
     "reports",
+    "moderation",
 ]
 
 MIDDLEWARE = [

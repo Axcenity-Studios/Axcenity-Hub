@@ -24,6 +24,12 @@ RAIL_HUB = [
     ("showcases", "Showcases", "showcases:list", "image"),
     ("reports", "Reports", "reports:bug_list", "flag"),
 ]
+# Moderators only (moderation.services.can_moderate).
+RAIL_MODERATION_HEADING = "Moderation"
+RAIL_MODERATION = [
+    ("moderation", "Queue", "moderation:queue", "shield"),
+    ("moderation_log", "Log", "moderation:log", "history"),
+]
 RAIL_ACCOUNT = [
     ("account", "Account settings", "accounts:profile", "user"),
 ]
@@ -46,6 +52,9 @@ PAGES = {
     "socialaccount_connections": "connections",
     # Reporting someone's post, comment or showcase belongs to no rail item.
     "reports:create": "",
+    "moderation:log": "moderation_log",
+    # A member's own standing belongs to no rail item.
+    "moderation:standing": "",
 }
 # Every page of these URL namespaces belongs to a rail item.
 RAIL_NAMESPACES = {
@@ -53,8 +62,10 @@ RAIL_NAMESPACES = {
     "forums": "forums",
     "showcases": "showcases",
     "reports": "reports",
+    "moderation": "moderation",
 }
 RAIL_LABEL = "Menu"
+SEE_STANDING = "See your standing"
 SIGN_OUT = "Sign out"
 SIGN_IN = "Sign in"
 APP_PLACE = "Account center"

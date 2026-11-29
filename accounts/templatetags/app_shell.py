@@ -48,13 +48,21 @@ def items(entries, current: str) -> list[dict]:
 
 @register.simple_tag(takes_context=True)
 def app_rail(context) -> list[dict]:
-    """The rail's sections (Workspace, then Account for a signed-in member): each a heading
-    and its items, each item with its URL and whether it's the current page."""
+    """The rail's sections (Workspace; Moderation for moderators, its Queue item with the
+    queue's length as `count`; then Account for a signed-in member): each a heading and its
+    items, each item with its URL and whether it's the current page."""
+    from moderation.services import can_moderate, waiting_count  # moderation needs accounts
+
     current = rail_key(current_view(context))
-    sections = [(strings.RAIL_HUB_HEADING, strings.RAIL_HUB)]
-    if getattr(context.get("user"), "is_authenticated", False):
-        sections.append((strings.RAIL_HEADING, strings.RAIL_ACCOUNT))
-    return [{"heading": heading, "items": items(entries, current)} for heading, entries in sections]
+    user = context.get("user")
+    sections = [(strings.RAIL_HUB_HEADING, items(strings.RAIL_HUB, current))]
+    if can_moderate(user):
+        moderation = items(strings.RAIL_MODERATION, current)
+        moderation[0]["count"] = waiting_count()  # the queue's length
+        sections.append((strings.RAIL_MODERATION_HEADING, moderation))
+    if getattr(user, "is_authenticated", False):
+        sections.append((strings.RAIL_HEADING, items(strings.RAIL_ACCOUNT, current)))
+    return [{"heading": heading, "items": entries} for heading, entries in sections]
 
 
 @register.simple_tag(takes_context=True)

@@ -15,7 +15,7 @@ Reporting and the moderation states: [reports.md](reports.md).
 | `views.py` | Thin views; `AuthorShowcaseMixin` (the 404s), `PublishedShowcaseMixin` (only a published showcase takes likes); reuses the forum's `HtmxAwareMixin`, `person`, `count_words`, `mark_invalid` |
 | `signals.py` | A deleted showcase (or its author's account) takes its image files with it |
 | `management/commands/seed_showcase_demo.py` | 30 backdated demo showcases with placeholder images, tags and likes (development only, idempotent) |
-| `admin.py` | Read-only: looking up showcases and tags. Acting on them is moderation's (Phase 15) |
+| `admin.py` | Read-only: looking up showcases and tags. Acting on them is moderation's ([moderation.md](moderation.md)) |
 | `strings.py` | Every word on the pages, as data |
 
 ## Who may do what

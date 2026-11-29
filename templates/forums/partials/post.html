@@ -1,4 +1,4 @@
-{% load app_shell %}
+{% load app_shell moderation_tags %}
 {# The post's part of its page (#post). `swapped`: this is an HTMX answer, so its heading takes #}
 {# focus; `status` fills the page's live region out of band.                                     #}
 {% if status %}<div hx-swap-oob="innerHTML:#post-status"><p class="app-message">{{ status }}</p></div>{% endif %}
@@ -32,5 +32,6 @@
     {% elif can_report %}
     <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{% url 'reports:create' 'post' post.pk %}" data-report>{% include "partials/icon.html" with name="flag" size=14 %}{{ text.REPORT }}</a></div>
     {% endif %}
+    {% moderate_url post as moderate_link %}{% if moderate_link %}{% moderation_copy as mod %}<div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ moderate_link }}" data-moderate-link>{% include "partials/icon.html" with name="shield" size=14 %}{{ mod.MODERATE }}</a></div>{% endif %}
   </div>
 </article>

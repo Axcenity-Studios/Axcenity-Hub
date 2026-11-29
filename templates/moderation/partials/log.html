@@ -1,0 +1,24 @@
+{# The list's part of /moderation/log/ (#mod-log): this page's entries and the pager. An HTMX #}
+{# answer swaps it whole; `swapped` fills the live region with the count out of band.      #}
+{% if swapped %}<div hx-swap-oob="innerHTML:#mod-log-status"><p>{% if count %}{{ count_words }}{% else %}{{ text.LOG_NO_MATCH_TITLE }}{% endif %}</p></div>{% endif %}
+<div id="mod-log" class="ls-list">
+  {% if rows %}
+  <section class="panel pj-panel fm-comments" aria-labelledby="log-title">
+    <div class="pj-bar"><h2 id="log-title" class="tb-chip tb-chip-current" tabindex="-1"{% if focus_list %} autofocus{% endif %}>{% include "partials/icon.html" with name="history" size=14 %}{{ text.LOG_LABEL }}</h2><span class="pj-tag micro" data-log-count>{{ count }}</span></div>
+    {% include "moderation/partials/history.html" with history=rows %}
+  </section>
+  {% include "partials/list_pager.html" %}
+  {% elif empty %}
+  <section class="panel pj-panel" aria-labelledby="log-empty-title" data-empty>
+    <div class="pj-empty"><h2 id="log-empty-title" class="app-heading">{{ text.LOG_EMPTY_TITLE }}</h2><p class="app-lede">{{ text.LOG_EMPTY_TEXT }}</p></div>
+  </section>
+  {% else %}
+  <section class="panel pj-panel" aria-labelledby="log-no-match-title" data-no-match>
+    <div class="pj-empty">
+      <h2 id="log-no-match-title" class="app-heading">{{ text.LOG_NO_MATCH_TITLE }}</h2>
+      <p class="app-lede">{{ text.LOG_NO_MATCH_TEXT }}</p>
+      <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ list_url }}" data-clear>{{ controls.words.clear }}</a></div>
+    </div>
+  </section>
+  {% endif %}
+</div>

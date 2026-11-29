@@ -28,6 +28,75 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-29 — Axcenity Hub: Phase 15/17, Moderation
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 15`.
+2. "Looks good move to TDD only stopping at RED" (approving the brief and both TDD behaviors).
+3. "Looks good move to next red phase" (after the append-only test's RED).
+4. "Looks good move to development" (after the restriction test's RED).
+
+### Summary
+
+- **Outcome:** A `moderation` app. Moderators (active admins with the new
+  `moderation.moderate` permission; superusers have it) review a queue of reported posts,
+  comments and showcases, hide, remove, restore or dismiss them, warn members, and restrict
+  accounts for 1, 7 or 30 days or until lifted. Every action writes an append-only
+  `ModerationAction` with its actor, target, reason and time. A restricted member is refused
+  every contribution through the existing gate and sent to their own standing page; the app
+  shell shows them a banner. 1873 tests pass (1738 fast, 135 browser); Ruff is clean.
+- **Changes:**
+  - `moderation/models.py` (new): `ModerationAction` (accounts and content by id with their
+    names copied in, nothing cascading into it; refuses saving over, deleting, bulk updates
+    and deletes), the `moderate` permission. Migration `0001_initial`.
+  - `moderation/services.py` (new): `can_moderate`, `act_on_content`, `warn`, `restrict`,
+    `lift`, `active_restriction` and `restriction_message` (read from the log), the queue
+    (`waiting_reports`, `waiting_count`, `queue`, `pending_reports`).
+  - `moderation/views.py`, `forms.py`, `urls.py`, `listing.py`, `strings.py`, `admin.py`,
+    `templatetags/moderation_tags.py` (new): the queue, review, member, log and standing
+    pages; a read-only admin; the banner and Moderate-link tags.
+  - `moderation/management/commands/seed_moderation_demo.py` (new): 13 demo abuse reports;
+    no moderator made.
+  - `accounts/access.py`: `AccountRestricted`, `restriction_message`, `restricted_redirect`;
+    `ensure_can_contribute` and `VerifiedEmailRequiredMixin` refuse restricted members.
+  - `accounts/strings.py`, `accounts/templatetags/app_shell.py`, `templates/app/shell.html`:
+    the Moderation rail section with the queue's length, and the standing banner.
+  - `templates/moderation/*` (new); `templates/forums/partials/post.html`, `comment.html`,
+    `templates/showcases/detail.html`: the Moderate link for moderators;
+    `styles/source.css`: the `.mod-*` classes.
+  - `config/settings.py`, `config/urls.py`: the app and `/moderation/`.
+  - Docstrings in `forums/`, `reports/` and `showcases/` that said "Phase 15" or "nothing
+    sets the state yet".
+  - Tests: `tests/test_moderation.py`, `tests/test_moderation_restrictions.py`,
+    `tests/test_moderation_browser.py` (new).
+  - Docs: `docs/architecture/moderation.md` and `docs/frontend/moderation.md` (new);
+    ARCHITECTURE, FRONTEND and TESTING indexes, `architecture/accounts.md`, `forums.md`,
+    `reports.md`, `showcases.md`, `frontend/app-shell.md`.
+  - `plans/axcenity-hub.md`: both Phase 15 criteria ticked.
+- **TDD:** (1) the log is append-only, every action recorded with actor, target, reason
+  and time, surviving the deletion of its accounts and content (RED: `DID NOT RAISE
+  AppendOnlyError` on saving over a row); (2) a restricted member creates nothing through
+  any of 8 services or pages, and can again once lifted or run out (RED: `DID NOT RAISE
+  AccountRestricted`).
+- **Decisions:** moderators need the new permission, not just staff; references kept by
+  id plus copied names (`DO_NOTHING`, no database constraint) so nothing rewrites the log;
+  restrictions read from the log, with no flag on the account; a restriction blocks everything
+  the verification gate blocks; any content action, Dismiss included, takes an item off
+  the queue and a new report brings it back; no warning or restricting yourself or admins;
+  Hide and Remove both reversible through Restore; the member's standing never names the
+  moderator or shows dismissals; the seed makes nobody a moderator.
+- **Deviations:** none from the user. One from the brief: it said restricted members could
+  still take back a rating or like, but the rate and like pages are gated whole (as for
+  unverified members), so only the services allow it; left consistent with the existing gate
+  and documented.
+- **Sideways:** the shell's `{% standing_notice as notice %}` overwrote the project page's
+  own `notice`, failing 5 GitHub-notice tests (renamed `standing_banner`). A refused Lift
+  rendered without its form, hiding the error; a moderator's own member page said "admin"
+  instead of "you"; the forum rows' whole-row title link covered the queue's Review button
+  (found by the browser test; the title is now the link). A test helper reused a username.
+  I first read `db.sqlite3` as tracked; it's git-ignored.
+
 ## 2026-11-27 — Axcenity Hub: Phase 14/17, Bug reports and report management
 
 ### Prompts
