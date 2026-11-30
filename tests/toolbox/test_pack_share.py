@@ -62,11 +62,13 @@ def _share_urls(pack):
 
 
 def _owner_urls(pack):
-    """Every address by slug: the owner's alone while the pack is unlisted. (The API's
-    addresses by id arrive with the asset API, Phase 17C, with their own tests.)"""
+    """Every address by slug or id: the owner's alone while the pack is unlisted. The
+    first two are the website's (by session), the rest the API's (by token)."""
     return [
         reverse("packs:public", args=[pack.slug]),
         reverse("packs:export", args=[pack.slug]),
+        reverse("api:pack_detail", args=[pack.pk]),
+        reverse("api:pack_export", args=[pack.pk]),
     ]
 
 
@@ -170,14 +172,32 @@ def test_the_share_link_opens_the_page_and_the_download_for_anyone(unlisted, mem
 @pytest.mark.parametrize("who", ["visitor", "other_session"])
 def test_an_unlisted_pack_is_404_by_slug_to_anyone_else(unlisted, other, who):
     client = {"visitor": Client(), "other_session": _signed_in(other)}[who]
-    for url in _owner_urls(unlisted):
+    for url in _owner_urls(unlisted)[:2]:
         assert client.get(url).status_code == 404, f"{who}: {url}"
 
 
-def test_the_owner_still_reads_their_unlisted_pack_by_slug(unlisted, member):
-    client = _signed_in(member)
-    for url in _owner_urls(unlisted):
-        assert client.get(url).status_code == 200, url
+def test_an_unlisted_pack_is_404_by_id_to_another_members_token(unlisted, other, api_client_for):
+    client = api_client_for(other)
+    for url in _owner_urls(unlisted)[2:]:
+        assert client.get(url).status_code == 404, url
+
+
+def test_the_owner_still_reads_their_unlisted_pack_by_slug_and_id(unlisted, member, api_client_for):
+    website, api = _owner_urls(unlisted)[:2], _owner_urls(unlisted)[2:]
+    for client, urls in ((_signed_in(member), website), (api_client_for(member), api)):
+        for url in urls:
+            assert client.get(url).status_code == 200, url
+
+
+def test_the_api_list_holds_an_unlisted_pack_for_its_owner_only(
+    unlisted, member, other, api_client_for
+):
+    url = reverse("api:pack_list")
+    assert api_client_for(other).get(url).json()["results"] == []
+
+    mine = api_client_for(member).get(url).json()["results"]
+    assert [pack["visibility"] for pack in mine] == ["unlisted"]
+    assert mine[0]["page_url"] == f"http://testserver{unlisted.get_share_url()}"
 
 
 def test_a_replaced_link_is_404_and_the_new_one_works(unlisted):

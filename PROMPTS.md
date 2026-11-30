@@ -28,6 +28,72 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-30 — Axcenity Hub: Phase 17C/17, Asset API and the entry point
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 17c`.
+2. (Approving the brief, with additions) "Looks good just include these 3 reccomendations:"
+   (pasted)
+   1. Ownership and authorization: every library detail, update and delete enforces
+      ownership at the queryset level; knowing another member's entry id never exposes or
+      changes their data; 404 rather than 403.
+   2. Status history integrity: API status changes use the website's history mechanism;
+      verify `via="api"` is recorded, an unchanged status makes no duplicate, the
+      `status_reason` is kept correctly, and API writes can't change another member's
+      history.
+   3. Pack export consistency: the API export uses the same export logic as the website
+      download, not a second implementation that could drift.
+
+### Summary
+
+- **Outcome:** The Toolbox's library and pack endpoints are on `/api/v1/` behind the Hub's
+  hashed API tokens, throttles and 404 rule: `library/` (list with the library page's
+  filters, save) and `library/<pk>/` (read, PATCH, PUT, DELETE), and read-only `packs/`,
+  `packs/<pk>/` and `packs/<pk>/export/`. The `/toolbox/` entry point was already done after
+  17A. Tests: 3002 fast passed (4 skipped: the engine checkout), 122 browser passed. Ruff
+  clean.
+- **Changes:**
+  - `catalog/api.py`, `catalog/serializers.py`, `packs/api.py`, `packs/serializers.py`
+    (new): ported from the Toolbox, on the Hub's token sign-in with `RefusalThrottleMixin`;
+    `catalog.api.entries_for` is the entry endpoint's only queryset; the pack export is
+    `packs.views.manifest_for`.
+  - `api/urls.py`: the five routes (`api:library_list`, `library_entry`, `pack_list`,
+    `pack_detail`, `pack_export`).
+  - `tests/toolbox/test_api_library.py`, `tests/toolbox/test_api_packs.py` (new, ported and
+    extended); the API halves restored in `test_status_history.py` (plus the history
+    checks asked for), `test_pack_share.py`, `test_pack_public.py`, `test_pack_copy.py`;
+    `tests/toolbox/conftest.py` gains `api_client_for` and `member_api`;
+    `tests/test_api.py`'s 401 test covers every new endpoint.
+  - Docs: `docs/architecture/api.md` (the endpoints, a section on the Toolbox's library
+    and packs), `docs/architecture/toolbox.md`, `docs/ARCHITECTURE.md`'s URL table,
+    `docs/TESTING.md`; the plan's last 17C criterion ticked with a note.
+- **TDD:** skipped. The plan sets no TDD behaviors for 17C: the Toolbox's ported API tests
+  are the specification and Phase 16's visibility rule is already tested. The ownership
+  tests were checked by breaking the queryset on purpose (12 failures), then restoring it.
+- **Decisions:** every endpoint needs a token, public packs included (the Toolbox let
+  visitors and sessions read them; visitors still read them on the website); library writes
+  kept and packs read-only; the Toolbox's response shapes and 12-a-page paging kept rather
+  than the Hub's `HubPagination`, so its scripts need only the new address; the code stays
+  in the Toolbox's own apps and only the routes live in `api/urls.py`; imported members
+  still adding an email use the API by token, writes included (as decided in 17B).
+- **Deviations:** the user added the three recommendations above. Tests added for them:
+  another member's entry and a missing id get the same 404 and body for every method, the
+  view's queryset holds only the caller's rows, a create can't reach another member's entry;
+  `via="api"` on create and update, no duplicate record for PATCH or PUT of the same status,
+  reasons kept across later edits and whitespace tidied, a website change then an API change
+  each recorded with its own `via`, another member's history untouched by PATCH, PUT or
+  DELETE; the export is the same function (`is`) and equal to the website download for
+  public, private and unlisted packs with reordered items, custom import paths and mixed
+  licenses, and to the share-link download.
+- **Sideways:**
+  - The first website-then-API history test sent the status and its reason in one website
+    post. The drawer sends the reason from its own form, so the site recorded a reason for
+    the old status. The test now posts the two separately, as the drawer does.
+  - A test in `test_pack_public.py` read the API with session clients, which the Hub's API
+    refuses. Its API half now uses token clients with the same privacy checks.
+  - `pytest -n auto` isn't available here (no xdist); the suite ran serially.
+
 ## 2026-11-30 — Axcenity Hub: Phase 17B/17, Data migration and accounts
 
 ### Prompts

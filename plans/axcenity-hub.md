@@ -784,7 +784,17 @@ Carried over from 17A: the Toolbox's `catalog/api.py`, `packs/api.py` and serial
 
 ### Acceptance criteria
 
-- [ ] **API:** `/api/v1/` gains asset endpoints (library and packs) under Phase 16's token auth and permission rules, with tests
+- [x] **API:** `/api/v1/` gains asset endpoints (library and packs) under Phase 16's token auth and permission rules, with tests
 - [x] The marketing `/toolbox/` overview page becomes the entry point to the live tool (done after 17A at the
   user's request: the overview and its "run it locally" section are gone, and `/toolbox/` is the Toolbox's
   own main page, `packs:home`, which the nav, footer and Home banner lead to)
+
+Built 2026-11-30 (`catalog/api.py`, `packs/api.py`, routed in `api/urls.py`). Decided while
+building: every endpoint needs a token, public packs included (visitors read them on the
+website); the library keeps its writes and packs stay read-only; the Toolbox's response
+shapes and paging (12 a page) are kept, so its scripts need only the new address. At the
+user's request: entries are looked up through the caller's own queryset (another member's id
+is the same 404 as a missing one); API status changes use the drawer's history methods
+(`via="api"`, no duplicate for an unchanged status, reasons kept, nobody else's history
+touched); the API export is `manifest_for`, the website download's own function, and a test
+compares the two for public, private and unlisted packs.

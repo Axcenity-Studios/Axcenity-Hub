@@ -180,10 +180,10 @@ def _keys(data):
     return set()
 
 
-def test_the_owners_review_never_shows_through_a_pack(member, other, golden_pack):
+def test_the_owners_review_never_shows_through_a_pack(member, other, golden_pack, api_client_for):
     """Known notes, a rating and a status on the owner's entry (and another
-    member's rating of the same asset) never reach the pack page or its export,
-    whoever is reading. (The API's half arrives with the asset API, Phase 17C.)"""
+    member's rating of the same asset) never reach the pack page, the API
+    detail, the API list or either export, whoever is reading."""
     entry = SavedAsset.objects.get(user=member, asset__external_id="red_brick_03")
     entry.notes, entry.rating, entry.status = SENTINEL, 4, SavedAsset.Status.REJECTED
     entry.save()
@@ -199,6 +199,19 @@ def test_the_owners_review_never_shows_through_a_pack(member, other, golden_pack
     documents = [
         reverse("packs:export", args=[golden_pack.slug]),
     ]
+    api_documents = [
+        reverse("api:pack_list"),
+        reverse("api:pack_detail", args=[golden_pack.pk]),
+        reverse("api:pack_export", args=[golden_pack.pk]),
+    ]
+    for who in (api_client_for(member), api_client_for(other)):
+        for url in api_documents:
+            response = who.get(url)
+            assert response.status_code == 200, url
+            body = response.content.decode()
+            assert SENTINEL not in body, url
+            assert "rejected" not in body.lower(), url
+            assert not _keys(json.loads(body)) & PRIVATE_KEYS, url
     for who in (visitor, owner, reader_session):
         for url in pages:
             response = who.get(url)

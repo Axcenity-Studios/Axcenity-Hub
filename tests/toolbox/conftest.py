@@ -2,7 +2,8 @@
 
 The Hub's own conftest (tests/conftest.py) still runs for every test here: the cache
 is cleared and the network guard is on. These add what the Toolbox's suite expects:
-a member, a signed-in client, `responses` that must all be used, and stored Assets.
+a member, a signed-in client, an API client by token (`api_client_for`,
+`member_api`), `responses` that must all be used, and stored Assets.
 
 A member here is a Hub account: a username, an email and a verified address, so the
 contribution gate (accounts.access) lets them publish a pack as well as save assets.
@@ -11,6 +12,7 @@ contribution gate (accounts.access) lets them publish a pack as well as save ass
 import pytest
 import responses
 from allauth.account.models import EmailAddress
+from django.test import Client
 
 
 @pytest.fixture
@@ -48,6 +50,24 @@ def member(make_member):
 def member_client(client, member):
     client.force_login(member)
     return client
+
+
+@pytest.fixture
+def api_client_for(db):
+    """A client signed in to `/api/v1/` with a new API token of `user`'s (no cookies)."""
+    from api.tokens import create_token
+
+    def make(user, **client_options) -> Client:
+        _, key = create_token(user, "Tests")
+        return Client(HTTP_AUTHORIZATION=f"Token {key}", **client_options)
+
+    return make
+
+
+@pytest.fixture
+def member_api(api_client_for, member):
+    """The member's API client, by token."""
+    return api_client_for(member)
 
 
 @pytest.fixture

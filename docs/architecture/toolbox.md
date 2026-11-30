@@ -80,9 +80,14 @@ already has the name keeps its password, email and rights. No migration makes th
 they get no staff, superuser, group or permission. Running it again adds nothing and
 puts the demo packs back.
 
+## The API
+
+The Toolbox's library and pack endpoints are on the Hub's `/api/v1/` (`catalog/api.py`,
+`catalog/serializers.py`, `packs/api.py`, `packs/serializers.py`), signed in by the Hub's
+API token like every endpoint there, imported Toolbox tokens included. Their fields,
+paging and rules: [api.md](api.md#the-toolboxs-library-and-packs).
+
 ## Not here yet
 
-The Toolbox's REST API (library and packs) arrives in Phase 17C on the Hub's `/api/v1/`;
-the `via="api"` status changes are recorded then. Imported Toolbox tokens already sign in
-there, hashed into `ApiToken`; members manage them on the Hub's token page.
-Its console scripts (`asset_search.py`, `library_client.py`) stay in its repository.
+The Toolbox's console scripts (`asset_search.py`, `library_client.py`) stay in its
+repository; pointed at `/api/v1/` with a Hub token, they read the same shapes.

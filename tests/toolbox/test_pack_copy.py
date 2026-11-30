@@ -298,6 +298,14 @@ def test_copy_and_save_are_post_only(source_pack, copier_client):
     assert not Pack.objects.exclude(pk=source_pack.pk).exists()
 
 
+def test_the_api_has_no_copy_url(source_pack, copier, api_client_for):
+    api = api_client_for(copier)
+    assert api.post(f"/api/v1/packs/{source_pack.pk}/copy/").status_code == 404
+    assert api.post(reverse("api:pack_detail", args=[source_pack.pk])).status_code == 405
+    assert api.post(reverse("api:pack_list"), {"copy": source_pack.pk}).status_code == 405
+    assert Pack.objects.count() == 1
+
+
 # ---------------------------------------------------------------- Save to library, one item
 
 

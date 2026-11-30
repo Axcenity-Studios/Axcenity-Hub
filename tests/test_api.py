@@ -115,11 +115,30 @@ def test_the_api_shows_a_member_exactly_the_projects_the_web_app_shows_them(proj
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("name", ["api:project_list", "api:project_detail"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "api:project_list", "api:project_detail", "api:library_list", "api:library_entry",
+        "api:pack_list", "api:pack_detail", "api:pack_export",
+    ],
+)  # fmt: skip
 def test_requests_without_a_valid_token_are_refused_with_a_401(name):
+    from catalog.models import Asset, SavedAsset
+    from packs.models import Pack
+
     member = make_member()
     Project.objects.create_with_owner(member, name="Alpha")
-    path = reverse(name, kwargs={"slug": "alpha"} if name.endswith("detail") else {})
+    asset = Asset.objects.create(provider="polyhaven", external_id="red_brick_03", title="Brick")
+    entry = SavedAsset.objects.create(user=member, asset=asset)
+    pack = Pack.objects.create_pack(member, "Kit")
+    pack.set_visibility("public")
+    kwargs = {
+        "api:project_detail": {"slug": "alpha"},
+        "api:library_entry": {"pk": entry.pk},
+        "api:pack_detail": {"pk": pack.pk},
+        "api:pack_export": {"pk": pack.pk},
+    }.get(name, {})
+    path = reverse(name, kwargs=kwargs)
     for key in [None, "axh_not-a-real-key", ""]:
         response = api_get(path, key)
         assert response.status_code == 401, key

@@ -151,6 +151,8 @@ index:** the rules below apply everywhere; topic files under
 | `/notifications/` | `notifications:list` | `NotificationListView`: the member's own notifications, newest first, 20 a page; members only |
 | `/api/v1/projects/` | `api:project_list` | `ProjectListAPI`: the caller's projects by token, 20 a page (`page_size` up to 100) ([architecture/api.md](architecture/api.md)) |
 | `/api/v1/projects/<slug>/` | `api:project_detail` | `ProjectDetailAPI`: one of them with its repository and team; anyone else's 404 |
+| `/api/v1/library/`, `/library/<pk>/` | `api:library_list`, `api:library_entry` | The Toolbox's library API (`catalog/api.py`): list (the library page's filters, 12 a page) and save; read, change or remove one of your entries (anyone else's 404) |
+| `/api/v1/packs/`, `/packs/<pk>/`, `/packs/<pk>/export/` | `api:pack_list`, `api:pack_detail`, `api:pack_export` | The Toolbox's pack API (`packs/api.py`), read-only: public packs plus your own, one pack with its items, its manifest |
 | `/notifications/read/` | `notifications:read` | POST: mark all of the member's notifications read |
 | `/errors/<kind>/` | `errors:preview` | A development server's preview of an error page (`400`, `403`, `csrf`, `404`, `405`, `429`, `500`); a 404 when `DEBUG` is off |
 | `/media/<path>` | `media` | `config.media.development_media`: members' uploads (profile photos, showcase images) from `MEDIA_ROOT` on a development server; a 404 when `DEBUG` is off (production's web server serves the folder) |

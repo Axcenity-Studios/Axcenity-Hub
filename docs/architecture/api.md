@@ -1,8 +1,9 @@
 # The REST API
 
-`/api/v1/`, namespace `api`: a read-only, versioned API for the engine
-(and members' scripts), built on Django REST Framework. Phase 17 adds the
-Toolbox's asset endpoints under the same rules.
+`/api/v1/`, namespace `api`: a versioned API for the engine (and members'
+scripts), built on Django REST Framework. Projects and packs are read-only;
+a member's Toolbox library can also be written to.
+The Toolbox's endpoints follow the same rules: [below](#the-toolboxs-library-and-packs).
 
 | Module | Holds |
 |---|---|
@@ -10,8 +11,11 @@ Toolbox's asset endpoints under the same rules.
 | `api/tokens.py` | `create_token` (the limit), `rotate_token`, `revoke_token`, `authenticate_key` (the one place a key is checked), `digest`, `new_key` |
 | `api/authentication.py` | `HashedTokenAuthentication`: the `Authorization: Token <key>` header |
 | `api/reauth.py` | The fresh check before a token is made |
-| `api/views.py` | The endpoints, and `RefusalThrottleMixin` |
+| `api/views.py` | The project endpoints, and `RefusalThrottleMixin` |
 | `api/serializers.py`, `api/pagination.py` | What a project says; pages |
+| `api/urls.py` | Every route, the Toolbox's included |
+| `catalog/api.py`, `catalog/serializers.py` | The library endpoints and what an entry and an asset say |
+| `packs/api.py`, `packs/serializers.py` | The pack endpoints and what a pack and its items say |
 
 ## Endpoints
 
@@ -20,11 +24,17 @@ Toolbox's asset endpoints under the same rules.
 | `GET /api/v1/projects/` | `api:project_list` | The caller's projects (any role), by name then id: `count`, `next`, `previous`, `results` (each `name`, `slug`, `description`, `role`, `created`, `updated`, `url`, `web_url`) |
 | `GET /api/v1/projects/<slug>/` | `api:project_detail` | One of them, plus `repository` (or `null`: `full_name`, `html_url`, `description`, `default_branch`, `private`, `archived`, `pushed_at`, `deleted_on_github`, `fetched_at`) and `members` (`username`, `role`, `created`, in joining order) |
 
+| `GET`, `POST /api/v1/library/` | `api:library_list` | Your library ([below](#the-toolboxs-library-and-packs)) |
+| `GET`, `PATCH`, `PUT`, `DELETE /api/v1/library/<pk>/` | `api:library_entry` | One of your entries |
+| `GET /api/v1/packs/` | `api:pack_list` | Public packs plus your own |
+| `GET /api/v1/packs/<pk>/`, `/export/` | `api:pack_detail`, `api:pack_export` | One pack with its items; its manifest |
+
 Anything else a caller sends:
 - **No token, or a wrong one:** 401 with `WWW-Authenticate: Token`.
-- **A project the caller isn't in:** 404 (an invitation doesn't count).
-- **A write:** 405.
-- **A page past the end:** 404.
+- **A project the caller isn't in, or anyone else's entry or private pack:** 404 (an
+  invitation doesn't count).
+- **A write to projects or packs:** 405.
+- **A project page past the end:** 404.
 
 Replies are JSON only. DRF's browsable API is off, because its colours sit outside the theme.
 
@@ -108,6 +118,47 @@ and the replayed request creates the token and shows the key.
   - Keys are 256-bit, so guessing one is out of reach anyway.
 - **Pages** (`HubPagination`) hold 20 results. `?page_size=` asks for up
   to 100; a bad value gives 20. Order is stable: name, then id.
+
+## The Toolbox's library and packs
+
+Ported from the Toolbox's own API with its shapes, so its scripts only need the new
+address and a Hub token. Unlike projects, both page by 12 with `count`, `page`,
+`num_pages`, `next`, `previous` and `results`; a bad `page` is the first, one past the end
+the last.
+
+**Library** (`catalog/api.py`):
+- **Lookup:** every entry is read through `entries_for(user)`
+  (`SavedAsset.objects.for_user`), so another member's id is the same 404 as a missing one,
+  for every method, and nothing changes.
+- **The list** is `filter_library()`, the library page's own: the same parameters (`q`,
+  `type`, `provider`, `status`, `tag`, `min_rating`, `sort`, `page`) give the same entries
+  in the same order.
+- **POST** takes `provider` and `external_id` (checked before any provider is called) and
+  an optional review. It answers 201, a 400 for an asset you already have, or a 502 with
+  the provider's safe message.
+- **PATCH and PUT** change only `notes`, `rating`, `status` and the write-only
+  `status_reason`; asset fields are ignored.
+- **DELETE** removes the entry from your library and your packs; the shared Asset stays.
+- **Status history** goes through the drawer's own `SavedAsset.save_review` and
+  `explain_status`, marked `via="api"`. Sending the status it already has records
+  nothing. A reason goes on the change it came with, or alone explains the current
+  status. The drawer then says "via the API".
+- **Fields:** an entry is `id`, `asset`, `notes`, `rating`, `status`, `status_change`,
+  `saved_at` and `community`; an asset holds only the shared Asset's fields.
+
+**Packs** (`packs/api.py`), read-only:
+- **Lookup:** `Pack.objects.visible_to(user)`, as the pack pages: public packs plus your
+  own (private and unlisted). `?mine=1` lists only yours, newest change first.
+- **A pack** lists its items in position order, each with this pack's variant, import
+  path and the Asset. Never the owner's notes, rating or status.
+- **The export** is `packs.views.manifest_for`, the very function behind the website's
+  download, so the two documents can't drift apart. A test compares them for public,
+  private and unlisted packs.
+- **Signing in:** a token is needed even for a public pack. Visitors read public packs on
+  the website.
+
+Imported members still adding an email use the API by token, writes included (the email
+gate leaves `api:*` open).
 
 ## Adding an endpoint
 
