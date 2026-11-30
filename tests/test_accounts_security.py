@@ -498,7 +498,7 @@ def test_a_reset_request_reads_the_same_whether_or_not_the_account_exists():
 
 # Pages anyone may open: the marketing site, the docs, and the way in.
 PUBLIC = {
-    "marketing:home", "marketing:toolbox", "marketing:download", "marketing:download_agree",
+    "marketing:home", "marketing:download", "marketing:download_agree",
     "marketing:theme", "marketing:credits", "documentation:index", "documentation:search", "documentation:page",
     "account_login", "account_logout", "account_signup", "account_inactive",
     "account_email_verification_sent", "account_confirm_email", "account_confirm_login_code",
@@ -513,9 +513,10 @@ PUBLIC = {
     "forums:list", "forums:detail", "forums:comment",
     # So are showcases (publishing them is members-only).
     "showcases:list", "showcases:detail",
-    # The Toolbox (catalog, packs): Discover, the gallery and the license guide are open to
-    # anyone, as are a pack's page, export and files and its attribution (public packs; an
-    # unlisted one by its share link; anything else 404s, tests/toolbox/test_pack_share.py).
+    # The Toolbox (catalog, packs): its main page (/toolbox/, the gallery), Discover and the
+    # license guide are open to anyone, as are a pack's page, export and files and its
+    # attribution (public packs; an unlisted one by its share link; anything else 404s,
+    # tests/toolbox/test_pack_share.py).
     "catalog:discover", "catalog:discover_shelf", "catalog:discover_asset",
     "packs:home", "packs:attribution", "packs:attribution_pack",
     "packs:public", "packs:export", "packs:files",

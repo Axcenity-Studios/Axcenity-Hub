@@ -1,8 +1,6 @@
 {% extends "toolbox/base.html" %}
 {% block title %}Home{% endblock %}
 {% block surface %}showcase{% endblock %}
-{# Home has no breadcrumb: the Home chip before TOOLBOX already marks it. #}
-{% block breadcrumb_nav %}{% endblock %}
 {# The scroll ruler's section index (base.html). #}
 {% block ruler_sections %}
   {% include "toolbox/partials/ruler_entry.html" with target="home-hero" label="Toolbox" %}

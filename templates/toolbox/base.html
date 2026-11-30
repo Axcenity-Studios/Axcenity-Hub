@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% load static django_htmx shell_tags toolbox_shell %}
-{# The Toolbox's shell inside the Hub (docs/frontend/toolbox-app.md): the title bar, the  #}
-{# sidebar, the content stage and the status bar, on the Hub's document (base.html: the  #}
-{# theme, fonts, stylesheet and the Hub's shell.js). Navigation is boosted (hx-boost on  #}
-{# <body>); links that leave the Toolbox turn the boost off, so a Hub page loads whole.   #}
+{# The Toolbox's shell inside the Hub (docs/frontend/toolbox-app.md): the Hub's site nav  #}
+{# on top, then the Toolbox's sidebar beside its content stage, and the status bar, on    #}
+{# the Hub's document (base.html: the theme, fonts, stylesheet and                        #}
+{# the Hub's shell.js). Navigation is boosted (hx-boost on <body>); the site nav and links #}
+{# that leave the Toolbox turn the boost off, so a Hub page loads whole.                   #}
 {% block html_attrs %}{% if panel_start %} data-panel-start="{{ panel_start }}"{% endif %}{% endblock %}
 {% block full_title %}{% block title %}Axcenity Toolbox{% endblock %} · Axcenity Toolbox{% endblock %}
 {% block description %}Axcenity Toolbox: find free game assets, keep them in a library and build packs Axcenity Engine imports.{% endblock %}
 {% block body_attrs %} hx-boost="true"{% endblock %}
-{# The chrome's medium weight (the title bar's chips), before the stylesheet, as the Hub's own. #}
+{# The sidebar's medium weight, fetched with the stylesheet, as the Hub's own fonts are. #}
 {% block font_preloads %}<link rel="preload" href="{% static 'fonts/Inter-Medium.ttf' %}" as="font" type="font/ttf" crossorigin>{% endblock %}
 {% block head %}
   <script>
@@ -19,25 +20,6 @@
       var state = document.documentElement.dataset.panelStart || localStorage.getItem("ax-panel");
       if (!state) state = matchMedia("(max-width: 767px)").matches ? "collapsed" : "open";
       document.documentElement.dataset.panel = state;
-    })();
-    // Font gate, for a first full page load only (boosted navigation keeps the
-    // fonts loaded after that). A fresh document can paint before its fonts
-    // arrive, even from the cache. The title-bar chips' mono text is then
-    // invisible while their fill and white current-page underline still show: a
-    // stray white bar. Until JetBrains Mono is ready, <html data-fonts="loading">
-    // hides the chips whole. A 3 s cap (the browser's own limit for hiding
-    // block-display text) means a font that never loads can't hide the
-    // navigation for good.
-    (function () {
-      var root = document.documentElement, fonts = document.fonts, face = '10.5px "JetBrains Mono"';
-      if (!fonts || fonts.check(face)) return;
-      root.dataset.fonts = "loading";
-      function ready() { delete root.dataset.fonts; }
-      // The load promise can settle a frame before the text repaints in the new
-      // font, so wait two frames before showing the chips.
-      function settled() { requestAnimationFrame(function () { requestAnimationFrame(ready); }); }
-      fonts.load(face).then(settled, ready);
-      setTimeout(ready, 3000);
     })();
   </script>
   {# Boosted navigation (hx-boost on <body>): links and forms fetch the next page and swap #}
@@ -64,61 +46,13 @@
 {# and Django rotates the token at sign-in, so the header must come from the newest page.   #}
 <div id="app" class="h-screen flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if panel_start %} data-panel-start="{{ panel_start }}"{% endif %}>
 
-  {# ---------- Title bar: every item is a square h-8 chip, so they share one centre line ---------- #}
-  {# Text chips marked chip-swap trade their label for an icon on hover.                        #}
-  <header id="title-bar" class="h-12 shrink-0 flex items-center gap-1 px-3 border-b border-line bg-app">
-    {# hx-preserve keeps this exact element across boosted swaps, so the logo never re-decodes #}
-    {# (a blank frame with the chips sliding left). width/height reserve its space on first load. #}
-    {# The wordmark leaves the Toolbox for the Hub's Home (a whole page, not a boosted swap). #}
-    <a href="{% url 'marketing:home' %}" id="brand-link" hx-preserve hx-boost="false" class="brand-link flex items-center h-8 px-1.5" aria-label="Axcenity home">
-      <img src="{% static 'brand/wordmark-white.png' %}" alt="Axcenity" width="103" height="32" class="h-8 w-auto">
-      {# The shine (Phase 13): a band that sweeps the letters every 12 s, masked to the wordmark. #}
-      <i class="brand-shine" aria-hidden="true"></i>
-    </a>
-    <span class="w-px h-5 mx-2 bg-line-strong" aria-hidden="true"></span>
-    <a href="{% url 'packs:home' %}" id="home-button" class="bar-item chip-swap"{% if active_nav == "home" %} aria-current="page"{% endif %}><span class="chip-label">Home</span><span class="chip-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="home" size=16 %}</span></a>
-    <a href="{% url 'packs:home' %}" class="bar-item bar-item-app chip-swap"><span class="chip-label">Toolbox</span><span class="chip-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="toolbox" size=16 %}</span></a>
-    {% block breadcrumb_nav %}
-      <nav aria-label="Breadcrumb" class="hidden lg:flex items-center ml-1">
-        <span class="crumb-sep" aria-hidden="true">/</span>
-        {% block breadcrumb %}{% endblock %}
-      </nav>
-    {% endblock %}
-
-    <div class="ml-auto flex items-center gap-1">
-      {# The colour scheme switch: System, Light, Dark in turn. shell.js switches at once #}
-      {# and saves the ax-theme cookie; without JavaScript the form posts the next choice. #}
-      <form method="post" action="{% url 'marketing:theme' %}" class="flex" hx-boost="false" data-theme-form>
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" id="theme-toggle" class="bar-item bar-item-icon" name="choice" value="{{ theme_next }}"
-                aria-label="Theme: {{ theme_label }}. Switch to {{ theme_next_label }}" title="Theme: {{ theme_label }}">
-          <span class="scheme-icon" data-scheme-icon="system">{% include "toolbox/partials/icon.html" with name="monitor" size=16 %}</span>
-          <span class="scheme-icon" data-scheme-icon="light">{% include "toolbox/partials/icon.html" with name="sun" size=16 %}</span>
-          <span class="scheme-icon" data-scheme-icon="dark">{% include "toolbox/partials/icon.html" with name="moon" size=16 %}</span>
-        </button>
-      </form>
-      {% if user.is_authenticated %}
-        <a href="{% url 'accounts:profile' %}" class="bar-item bar-item-user" title="Account settings" hx-boost="false">
-          {% include "toolbox/partials/icon.html" with name="user" size=16 %}<span>{{ user.username }}</span>
-        </a>
-        <form method="post" action="{% url 'account_logout' %}" class="flex" hx-boost="false">
-          {% csrf_token %}
-          <button type="submit" class="bar-item">
-            {% include "toolbox/partials/icon.html" with name="logout" size=16 %}<span>Sign out</span>
-          </button>
-        </form>
-      {% else %}
-        {# Signing in and up are the Hub's (allauth's entrance), loaded whole, then back here. #}
-        <a href="{% url 'account_login' %}?next={{ request.path|urlencode }}" class="bar-item" hx-boost="false">
-          {% include "toolbox/partials/icon.html" with name="login" size=16 %}<span>Sign in</span>
-        </a>
-        <a href="{% url 'account_signup' %}?next={{ request.path|urlencode }}" class="btn btn-primary btn-sm h-8 min-h-8 gap-1.5 ml-1 rounded-none" hx-boost="false">
-          {% include "toolbox/partials/icon.html" with name="user-plus" size=16 %}<span>Sign up</span>
-        </a>
-      {% endif %}
-    </div>
-  </header>
+  {# ---------- The Hub's site nav, as on every marketing page ---------- #}
+  {# Solid here (the Toolbox scrolls inside #content, never the window). Unboosted: its   #}
+  {# links load the Hub's pages whole, and its theme switch is the Hub's (static/js/shell.js). #}
+  <div class="toolbox-site-nav shrink-0" hx-boost="false">
+    {% site_nav_context as nav %}
+    {% include "partials/site_nav.html" with nav_links=nav.nav_links nav_sign_in=nav.nav_sign_in nav_account=nav.nav_account nav_download=nav.nav_download %}
+  </div>
 
   <div class="flex flex-1 min-h-0">
 

@@ -409,7 +409,6 @@ TESTED_TEXT_TOKENS = {pair[1] for pair in TEXT_PAIRS if pair[2] in {"app", "pane
     "url",
     [
         "/",
-        "/toolbox/",
         "/docs/",
         "/docs/learn/scripting/",
         "/docs/api/",

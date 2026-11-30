@@ -1,6 +1,5 @@
 {% extends "toolbox/base.html" %}
 {% block title %}License guide · Attribution center{% endblock %}
-{% block breadcrumb %}{% url 'packs:attribution' as crumb_url %}{% include "toolbox/partials/crumb.html" with href=crumb_url label="attribution" icon="license" current=True %}{% endblock %}
 {% block panel_title %}Attribution{% endblock %}
 {% block side_panel %}
   {% include "packs/partials/attribution_nav.html" %}

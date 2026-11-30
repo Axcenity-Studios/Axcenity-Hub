@@ -28,6 +28,86 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-30 — Axcenity Hub: /toolbox/ becomes the Toolbox itself, under the Hub's top bar
+
+### Prompts
+
+1. (Answering the Phase 17A session's commit question) "Commit and push".
+2. "Ok currently the toolbox page has documentation about how to run it locally I remove that
+   and just make it the toolbox home page with all of its menus and pages."
+3. "Ok I would like to keep the same top bar as before, and make it to where I can still
+   navigate between pages easily"
+4. "Ok functionally it works but it does not look great as it has the Axcenity Hub toolbar
+   and the axcenity toolbox bar can it just be axcenity hub with the left sidebar for the
+   toolbox menus"
+5. "Go ahead and make sure it has all conversations are on PROMPTS.md and commit and push
+   the changes"
+
+### Summary
+
+- **Outcome:**
+  - Phase 17A was committed and pushed as `050646f`. The commit also holds the earlier
+    uncommitted token work, since four files had both.
+  - `/toolbox/` is now the Toolbox's own main page (`packs:home`: the orbit hero and the
+    public gallery), replacing the marketing overview and its "run it locally" section.
+  - Every Toolbox page shows the Hub's site nav as its only top bar, with Toolbox marked
+    current, the Toolbox's sidebar on the left and its status bar below.
+  - The fast suite has 2832 passing tests; Ruff is clean.
+- **Changes:**
+  - `marketing/`: the overview is gone: `ToolboxView` and its route,
+    `templates/marketing/toolbox.html`, `TOOLBOX_PAGE`, the Toolbox screenshots
+    (`media_sources/toolbox-*`, their derivatives in `static/marketing/media/toolbox-*`,
+    `toolbox-capture.json`), and `TOOLBOX_REPO_URL`/`TOOLBOX_COMMIT`. The nav, footer and
+    Home banner link to `packs:home`.
+  - `marketing/content.py`: `Link.section` takes a tuple of namespaces, and the Toolbox
+    link is current across `catalog` and `packs`. `site_nav()` holds the nav's data, which
+    `MarketingPageMixin` and the new `site_nav_context` tag
+    (`marketing/templatetags/shell_tags.py`) both use. `partials/nav_link.html` checks
+    `link.sections`.
+  - `packs/urls.py`: the main page moved from `gallery/` to `""`.
+  - `templates/toolbox/base.html`: the Hub's `partials/site_nav.html` (unboosted) replaces
+    the Toolbox's title bar, and the follow-up breadcrumb toolbar is gone too. Gone with
+    them: the font gate, every page's breadcrumb block, `toolbox/partials/crumb.html` and
+    the unused `auth_brand.html`.
+  - `styles/toolbox.css`:
+    - `#app #site-nav` is solid and in the flow.
+    - Removed the rules for the title bar, the wordmark (wipe and shine), the chips and
+      breadcrumbs, the font gate, and the main page's tuck-away.
+    - The cover is `--cover-offset: 5.5rem`, and the scroll ruler starts at `5.25rem`.
+  - `static/toolbox/js/motion.js`: the `data-cover` script was removed.
+  - Tests:
+    - `tests/test_toolbox.py` and the browser tests of the Toolbox screenshots
+      (`test_media_browser.py`) were deleted.
+    - `test_home.py` now checks that the nav, footer and banner open the Toolbox itself.
+    - `tests/toolbox/test_shell.py` tests the site nav and sidebar layout and that
+      there's no second bar. `test_motion.py`, `test_theme_switch.py` and
+      `test_home_hero.py` were updated to match.
+    - `test_accounts_security.py`, `test_shell.py` and `test_theme.py` lost their
+      overview entries.
+  - Docs:
+    - `docs/frontend/toolbox.md` was deleted.
+    - `toolbox-app.md`, `architecture/toolbox.md`, `ARCHITECTURE.md`, `FRONTEND.md`,
+      `TESTING.md`, `home.md` and `media.md` were updated.
+    - The README's Toolbox screenshot is now the new `/toolbox/` page.
+  - Plan: 17C's entry-point criterion is ticked, with a note.
+- **TDD:** not used; this was layout and navigation, tested alongside.
+- **Decisions:**
+  - Removing the overview also removed its now-unused screenshots and their record.
+  - The shared `.tb-*` panel classes and the media manifest's light-twin support stay.
+  - The main page's tuck-away (bars hidden until hovered) was removed. It was why
+    `/toolbox/` first showed no navigation.
+  - Signing out is now in Account settings, as elsewhere in the Hub.
+- **Deviations:** The first attempt at prompt 3 kept a slim Toolbox toolbar
+  (breadcrumbs, Sign out) under the Hub's nav. The user found two bars untidy (prompt 4),
+  so it was removed in favour of the nav and the sidebar alone.
+- **Sideways:**
+  - A sed meant for one test list also changed the glow-colour test's entry. A failing
+    test caught it.
+  - After the nav was added, the scroll ruler overlapped Sign out in a screenshot, so its
+    offset was fixed.
+  - A test counting `<header>` elements failed because page content has its own headers;
+    it now checks only the nav.
+
 ## 2026-11-30 — Axcenity Hub: Phase 17A/17, Port the Toolbox apps
 
 ### Prompts

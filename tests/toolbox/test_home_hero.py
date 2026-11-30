@@ -199,7 +199,7 @@ def public_kit(asset_maker, pack_of):
 def test_the_page_shows_the_textures_to_visitors_and_members(client, member, public_kit, signed_in):
     if signed_in:
         client.force_login(member)
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     # Six textures, each floating as a cut-out; the pack's sounds never show.
     assert len(re.findall(r'class="orbit-thumb[ "]', orbit)) == 6
     assert orbit.count('class="orbit-thumb is-cutout"') == 6
@@ -209,13 +209,13 @@ def test_the_page_shows_the_textures_to_visitors_and_members(client, member, pub
 
 
 def test_the_legend_and_note_are_gone(client, public_kit):
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     assert "home-orbit-legend" not in orbit and "home-orbit-note" not in orbit
-    assert "Public packs will orbit here" not in client.get("/toolbox/gallery/").content.decode()
+    assert "Public packs will orbit here" not in client.get("/toolbox/").content.decode()
 
 
 def test_the_orbit_never_carries_a_logo(client, public_kit):
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     assert "mark" not in orbit and "wordmark" not in orbit and "brand/" not in orbit
 
 
@@ -231,7 +231,7 @@ def test_a_private_or_unlisted_packs_texture_never_reaches_the_page(
     for viewer in (None, private.owner, member):
         if viewer:
             client.force_login(viewer)
-        orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+        orbit = _orbit_html(client.get("/toolbox/").content.decode())
         assert "SENTINEL" not in orbit
         assert private.slug not in orbit and unlisted.slug not in orbit
         assert unlisted.share_token not in orbit
@@ -241,7 +241,7 @@ def test_a_texture_without_an_image_shows_its_icon_in_a_frame(client, public_kit
     entry = public_kit.ordered_items()[0].saved_asset
     entry.asset.thumbnail_url = ""
     entry.asset.save()
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     assert orbit.count("<img") == 5
     assert orbit.count('class="orbit-thumb is-cutout"') == 5
     assert orbit.count('class="orbit-thumb"') == 1
@@ -253,20 +253,20 @@ def test_the_orbit_shows_nothing_from_anyones_library(client, public_kit):
     entry.rating = 1
     entry.status = SavedAsset.Status.REJECTED
     entry.save()
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     assert "SENTINEL-NOTE" not in orbit and "Rejected" not in orbit and "star" not in orbit
 
 
 def test_with_few_textures_the_page_shows_texture_tiles(client, asset_maker, pack_of):
     pack_of("Small kit", asset_maker("texture", 5) + asset_maker("model", 4))
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     assert 'class="orbit is-fallback"' in orbit
     assert "<img" not in orbit
     assert orbit.count('href="/toolbox/discover/?type=texture"') == 6
 
 
 def test_type_colour_in_the_orbit_is_only_the_texture_rings_and_icons(client, public_kit):
-    orbit = _orbit_html(client.get("/toolbox/gallery/").content.decode())
+    orbit = _orbit_html(client.get("/toolbox/").content.decode())
     classes = " ".join(re.findall(r'class="([^"]*)"', orbit))
     tokens = re.findall(r"\b[\w:-]*-(?:texture|hdri|model|sound)\b", classes)
     # One ring, six tile icons (under their images).
@@ -275,7 +275,7 @@ def test_type_colour_in_the_orbit_is_only_the_texture_rings_and_icons(client, pu
 
 
 def test_a_gallery_swap_leaves_the_orbit_out(client, public_kit):
-    response = client.get("/toolbox/gallery/?q=kit", headers={"HX-Request": "true"})
+    response = client.get("/toolbox/?q=kit", headers={"HX-Request": "true"})
     assert 'id="gallery-results"' in response.content.decode()
     assert "home-orbit" not in response.content.decode()
 
@@ -288,7 +288,7 @@ def test_the_hero_is_a_cover_with_the_rings_blended_in():
     # The window less both bars, or less only the status bar where the title bar and
     # sidebar tuck away (a mouse; user request, 2026-11-06).
     assert "min-height: calc(100dvh - var(--cover-offset, 4.5rem));" in hero
-    assert "#app:has(#home-orbit) { --cover-offset: 1.5rem;" in css
+    assert "#app:has(#home-orbit) { --cover-offset: 5.5rem; }" in css
     orbit = re.search(r"  \.orbit \{([^}]*)\}", css).group(1)
     assert "mask-image: linear-gradient(" in orbit and "transparent);" in orbit
     assert ".orbit-ring::before {" in css and "opacity: 0.4;" in css

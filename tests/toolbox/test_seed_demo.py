@@ -289,7 +289,7 @@ def test_every_tier_1_feature_works_on_the_seeded_data_offline(seeded, providers
     private = Pack.objects.get(title="Castle Siege (work in progress)")
 
     # Visitors: the main page with the gallery, a public pack page, its export.
-    home = client.get("/toolbox/gallery/").content.decode()
+    home = client.get("/toolbox/").content.decode()
     assert home.count('class="gallery-card"') == 6
     assert client.get(medieval.get_public_url()).status_code == 200
     assert client.get(reverse("packs:export", args=[medieval.slug])).status_code == 200

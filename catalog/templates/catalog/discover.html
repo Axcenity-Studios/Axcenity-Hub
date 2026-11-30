@@ -1,7 +1,6 @@
 {% extends "toolbox/base.html" %}
 {% block title %}Discover{% endblock %}
 {% block surface %}showcase{% endblock %}
-{% block breadcrumb %}{% url 'catalog:discover' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="discover" icon="search" current=True %}{% endblock %}
 {# Discover's own side panel, like the library's (user request, 2026-11-06): license      #}
 {# filters. Commercial use keeps only licenses that allow it; License chips (each with  #}
 {# the license's symbols) keep only those licenses. The chips belong to the command     #}

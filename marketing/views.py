@@ -25,10 +25,7 @@ class MarketingPageMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
-            nav_links=content.NAV_LINKS,
-            nav_sign_in=content.SIGN_IN,
-            nav_account=content.ACCOUNT,
-            nav_download=content.DOWNLOAD,
+            **content.site_nav(),
             footer_columns=content.FOOTER_COLUMNS,
             footer_tagline=content.FOOTER_TAGLINE,
             footer_signature=content.FOOTER_SIGNATURE,
@@ -52,17 +49,6 @@ class HomeView(MarketingPageMixin, TemplateView):
             community=content.HOME_COMMUNITY,
             final=content.HOME_FINAL,
         )
-        return context
-
-
-class ToolboxView(MarketingPageMixin, TemplateView):
-    """The Toolbox overview at /toolbox/: what it does, its screenshots, how to run it."""
-
-    template_name = "marketing/toolbox.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["toolbox"] = content.TOOLBOX_PAGE
         return context
 
 

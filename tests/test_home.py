@@ -505,3 +505,19 @@ def test_copy_never_claims_what_the_engine_lacks(home):
     assert not re.search(
         r"\b(iOS|Android|mobile|PlayStation|Xbox|Nintendo|WebGL|WebAssembly)\b", text
     )
+
+
+@pytest.mark.django_db
+def test_the_nav_footer_and_banner_lead_into_the_toolbox_itself(client):
+    """/toolbox/ is the Toolbox's own main page (packs:home), not an overview."""
+    assert reverse("packs:home") == "/toolbox/"
+    home = client.get(reverse("marketing:home")).content.decode()
+    nav = home.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+    assert re.search(r'<a href="/toolbox/" class="nav-link"[^>]*>Toolbox</a>', nav)
+    footer = home.split('id="site-footer"', 1)[1]
+    assert re.search(r'<a href="/toolbox/" class="footer-link"[^>]*>Toolbox</a>', footer)
+    banner = home.split('id="toolbox"', 1)[1].split("</section>", 1)[0]
+    assert '<a href="/toolbox/"' in banner and content.HOME_TOOLBOX["cta"].label in banner
+    toolbox = client.get("/toolbox/").content.decode()
+    assert 'id="site-nav"' in toolbox and 'id="side-panel"' in toolbox
+    assert "Run it locally" not in toolbox and "git clone" not in toolbox

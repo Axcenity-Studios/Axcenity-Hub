@@ -207,26 +207,10 @@ def test_no_spinner_classes_are_left():
 # ---------- The wordmark and the mark ----------
 
 
-def test_the_wordmark_wipes_in_and_shines(client):
-    html = client.get(reverse("catalog:discover")).content.decode()
-    brand = re.search(r'<a [^>]*id="brand-link"[^>]*>.*?</a>', html, re.S).group(0)
-    assert '<i class="brand-shine" aria-hidden="true"></i>' in brand
-    # The wipe, on a full load only.
-    assert "html:not([data-booted]) .brand-link { animation: brand-wipe 0.9s" in css()
+def test_the_intros_play_on_a_full_load_only():
+    # The Toolbox's wordmark left with its title bar (the Hub's site nav has its own).
+    assert "brand-link" not in css() and "brand-shine" not in css()
     assert "}, 1600);" in script("motion.js") and 'root.dataset.booted = "";' in script("motion.js")
-    # The shine: an ink band masked to the wordmark, while the letters dim, in step.
-    shine = rule(".brand-shine")
-    assert "mask: var(--word-url) center / contain no-repeat;" in shine
-    band = rule(".brand-shine::before")
-    assert (
-        "var(--color-ink)" in band and "animation: brand-shine 12s ease-in-out 3s infinite;" in band
-    )
-    assert "animation: brand-dim 12s ease-in-out 3s infinite;" in rule(".brand-link img", last=True)
-    # Off while the chip is hovered (behind the hover gate) and inverted.
-    assert (
-        "html[data-pointer] .brand-link:hover .brand-shine, .brand-link:focus-visible .brand-shine "
-        "{ visibility: hidden; }" in css()
-    )
 
 
 def test_the_page_mark_cuts_in_and_drifts_behind_the_content():
@@ -381,7 +365,6 @@ def test_reduced_motion_still_shows_the_loader_still():
         ("card-in", None),
         ("swap-in", None),
         ("drawer-in", None),
-        ("brand-wipe", "clip-path: inset(0 0 0 0);"),
         ("mark-cut", "clip-path: polygon(0 0, 200% 0, 0 200%);"),
     ],
 )

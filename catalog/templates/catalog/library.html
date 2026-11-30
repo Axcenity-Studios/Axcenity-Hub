@@ -1,6 +1,5 @@
 {% extends "toolbox/base.html" %}
 {% block title %}Library{% endblock %}
-{% block breadcrumb %}{% url 'catalog:library' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="library" icon="library" current=True %}{% endblock %}
 
 {# The library's filters live in the side panel (PRD). They belong to the toolbar's form  #}
 {# through form="library-toolbar", so one request carries the search, filters and sort.   #}

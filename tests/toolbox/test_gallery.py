@@ -166,8 +166,8 @@ def test_pages_hold_twelve_packs(other):
     assert len(first.page.object_list) == 12
     assert first.page.paginator.num_pages == 3
     assert [pack.title for pack in third.page.object_list] == ["Pack 01", "Pack 00"]
-    assert first.next_url == "/toolbox/gallery/?page=2" and first.previous_url == ""
-    assert third.previous_url == "/toolbox/gallery/?page=2" and third.next_url == ""
+    assert first.next_url == "/toolbox/?page=2" and first.previous_url == ""
+    assert third.previous_url == "/toolbox/?page=2" and third.next_url == ""
 
 
 def test_filters_combine(other, fill):
@@ -204,10 +204,10 @@ def test_a_page_past_the_end_is_the_last_page(other):
 def test_the_tidy_url_leaves_out_defaults():
     from packs.gallery import clean_gallery_params
 
-    assert clean_gallery_params({}).url() == "/toolbox/gallery/"
+    assert clean_gallery_params({}).url() == "/toolbox/"
     params = clean_gallery_params({"q": "  red   brick ", "type": "texture", "sort": "items"})
-    assert params.url() == "/toolbox/gallery/?q=red+brick&type=texture&sort=items"
-    assert params.url(page=2) == "/toolbox/gallery/?q=red+brick&type=texture&sort=items&page=2"
+    assert params.url() == "/toolbox/?q=red+brick&type=texture&sort=items"
+    assert params.url(page=2) == "/toolbox/?q=red+brick&type=texture&sort=items&page=2"
 
 
 def test_a_query_dict_works_like_a_plain_dict(other, rf):

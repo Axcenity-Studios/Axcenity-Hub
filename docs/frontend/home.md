@@ -44,7 +44,8 @@ link is never marked as the current page). Every `[id]` in `<main>` has
   from `sm`, or `.panel-list-stack`, one under another). The loop
   alternates sides: right, left, right.
 - **Toolbox banner:** the copy and its three features beside the Toolbox
-  loop; Explore the Toolbox links to `/toolbox/` ([toolbox.md](toolbox.md)).
+  loop; Explore the Toolbox opens the Toolbox itself at `/toolbox/`
+  ([toolbox-app.md](toolbox-app.md)).
 - **Community:** the heading, then the renderer wipe beside Forums,
   Showcases and Projects, each tagged Coming soon.
 - **Final CTA:** "Start building." across the page, then the pitch,

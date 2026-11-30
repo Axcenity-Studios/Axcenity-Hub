@@ -53,8 +53,8 @@ Ticked boxes in [plans/axcenity-hub.md](plans/axcenity-hub.md) are the source of
 | **16–17** | REST API, and porting the Toolbox into the Hub | Planned |
 
 <p align="center">
-  <img alt="The Hub's Toolbox page: the heading 'Axcenity Toolbox', View on GitHub and Run it locally buttons, and the Discover section beside a screenshot of the running Toolbox." src="docs/images/readme-toolbox.webp" width="900"><br>
-  <em>The Toolbox page (<code>/toolbox/</code>). The screenshot inside it is a real capture of the running Toolbox, not of the engine.</em>
+  <img alt="The Toolbox's main page in the Hub: the heading 'The asset toolbox for Axcenity Engine.', a search box with a Search button, Sign up and Sign in, and texture spheres from public packs circling on rings, with the status bar listing ambientCG, Poly Haven and Openverse Audio." src="docs/images/readme-toolbox.webp" width="900"><br>
+  <em>The Toolbox (<code>/toolbox/</code>), running inside the Hub with its demo data. Its textures come from the providers' public assets, not from the engine.</em>
 </p>
 
 ## Technology stack
@@ -132,7 +132,7 @@ Each of these commands creates the demo members if they don't exist yet. Sign in
 
 All six can post in the forums, publish showcases, send reports and make API tokens (Account settings → API tokens).
 
-**The Toolbox** (`/toolbox/gallery/`, `/toolbox/discover/`, `/toolbox/library/`, `/toolbox/packs/`) has its own demo members, with libraries and packs built offline from a committed snapshot of real assets:
+**The Toolbox** (`/toolbox/`, `/toolbox/discover/`, `/toolbox/library/`, `/toolbox/packs/`) has its own demo members, with libraries and packs built offline from a committed snapshot of real assets:
 
 ```bash
 uv run python manage.py seed_toolbox_demo     # 3 members, 53 library entries, 7 packs

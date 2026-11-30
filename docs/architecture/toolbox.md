@@ -4,8 +4,8 @@ The Axcenity Toolbox's apps, ported from its repository and running on Hub accou
 `providers/` (the asset APIs' clients, plain Python), `catalog/` (Discover, the library,
 download defaults) and `packs/` (packs, the builder, the gallery, attribution, exports and
 the demo seed). The templates, shell, styles and scripts are in
-[../frontend/toolbox-app.md](../frontend/toolbox-app.md). The marketing overview at
-`/toolbox/` (`marketing:toolbox`) is a separate page ([../frontend/toolbox.md](../frontend/toolbox.md)).
+[../frontend/toolbox-app.md](../frontend/toolbox-app.md). `/toolbox/` is the Toolbox's own
+main page; the marketing site's nav, footer and Home banner all lead there.
 
 The standalone Toolbox keeps running from its own repository until the move is signed
 off; its models, fields and relationships are kept here unchanged so its data can be
@@ -28,12 +28,11 @@ moved across.
 ## URLs
 
 `config/urls.py` includes `catalog.urls` and `packs.urls` under `toolbox/`, after the
-Hub's own apps and before marketing's catch-all. `/toolbox/` itself stays
-`marketing:toolbox`, so the Toolbox's main page moved to `/toolbox/gallery/`.
+Hub's own apps and before marketing's catch-all.
 
 | URL | Name | Who |
 |---|---|---|
-| `/toolbox/gallery/` | `packs:home` | Anyone: the orbit hero and the public gallery (`?q=`, `type`, `sort`, `page`) |
+| `/toolbox/` | `packs:home` | Anyone: the orbit hero and the public gallery (`?q=`, `type`, `sort`, `page`) |
 | `/toolbox/discover/`, `/discover/<kind>/<provider>/`, `/discover/asset/<provider>/<id>/` | `catalog:discover`, `discover_shelf`, `discover_asset` | Anyone: search, a shelf (HTMX), a result's drawer or page |
 | `/toolbox/library/`, `/library/<pk>/`, `/save/`, `/<pk>/update/`, `/<pk>/remove/` | `catalog:library`, `entry`, `save`, `update`, `remove` | Members, their own entries only (others 404) |
 | `/toolbox/settings/`, `/settings/downloads/` | `catalog:settings`, `catalog:download_preferences` | Members: the theme and download defaults (POST saves the posted group) |

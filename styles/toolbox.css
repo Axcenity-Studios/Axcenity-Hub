@@ -21,13 +21,12 @@
 
 @layer components {
 
-  /* Hover is a full inversion: dark chrome turns white with black content,
-     and white buttons turn black with white content (see the unlayered
-     .btn rules below). Chrome corners are square throughout. */
+  /* Hover is a full inversion: dark chrome turns white with black content
+     (buttons are the Hub's, in source.css). Chrome corners are square throughout. */
 
   /* The current page is marked the same way everywhere: white text, a
-     slightly lifted fill and a 2px white bar (left edge in the activity bar
-     and side panel, bottom edge on title-bar chips). */
+     slightly lifted fill and a 2px white bar (left edge, in the activity bar
+     and side panel). */
 
   /* Activity bar entries: grey, white when current, inverted on hover. */
   .act { position: relative; color: var(--color-fg-weak); transition: color 0.15s, background-color 0.15s; }
@@ -68,37 +67,7 @@
   /* A filter group's label, with its icon. */
   .filter-group-title { display: flex; align-items: center; gap: 0.4rem; }
 
-  /* Title-bar chips: one height (h-8) and line-height 1, so the labels, icons
-     and wordmark share a centre line. */
-  .bar-item, .crumb { display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; padding-inline: 0.625rem;
-    border-radius: 0; font-family: var(--font-mono); font-size: 10.5px; line-height: 1; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--color-fg-weak); transition: color 0.15s, background-color 0.15s, box-shadow 0.15s; }
-  /* Mono caps sit ~2px above the wordmark's letters at line-height 1; this
-     drops the text (not the icons) onto the wordmark's centre line. */
-  .bar-item > span, .crumb > span, .crumb-sep { padding-top: 4px; }
-  .bar-item > span, .crumb > span { text-indent: 0.07em; } /* balance the tracking after the last letter */
-  .bar-item-app { color: var(--color-fg-secondary); } /* "TOOLBOX": a step brighter than the other chips */
-  html[data-pointer] .bar-item:hover, .bar-item:focus-visible, html[data-pointer] .crumb:hover, .crumb:focus-visible { color: var(--color-on-ink); background: var(--color-ink); }
-  .bar-item-user { color: var(--color-fg-strong); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
-  html[data-pointer] .bar-item-user:hover, .bar-item-user:focus-visible { box-shadow: inset 0 0 0 1px var(--color-ink); }
-  .crumb { color: var(--color-fg-muted); padding-inline: 0.5rem; }
-  .bar-item[aria-current="page"], .crumb[aria-current="page"] { color: var(--color-fg-strong); background: var(--color-surface);
-    box-shadow: inset 0 -2px 0 var(--color-ink); }
-  .crumb-sep { font-family: var(--font-mono); font-size: 10.5px; line-height: 1; color: var(--color-line-strong); padding-inline: 0.125rem; }
 
-  /* Label-to-icon swap: the label and icon share one grid cell, so the chip
-     keeps the label's width and the icon fades up in its place on hover. */
-  .chip-swap { display: inline-grid; place-items: center; }
-  .chip-swap > span { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .chip-swap > .chip-icon { display: grid; padding-top: 0; text-indent: 0; opacity: 0; transform: translateY(6px) scale(0.7); }
-  html[data-pointer] .chip-swap:hover > .chip-label, .chip-swap:focus-visible > .chip-label { opacity: 0; transform: translateY(-6px); }
-  html[data-pointer] .chip-swap:hover > .chip-icon, .chip-swap:focus-visible > .chip-icon { opacity: 1; transform: none; }
-
-  /* The wordmark is a white image, so it inverts to black with the chip. */
-  .brand-link { transition: background-color 0.15s; }
-  .brand-link img { filter: var(--logo-filter, none); transition: filter 0.15s; }
-  html[data-pointer] .brand-link:hover, .brand-link:focus-visible { background: var(--color-ink); }
-  html[data-pointer] .brand-link:hover img, .brand-link:focus-visible img { filter: var(--logo-filter-hover, invert(1)); }
 
   .panel-toggle { transition: color 0.15s, background-color 0.15s; }
 
@@ -741,7 +710,7 @@
      section's place in the page ([data-placed], --at). An entry's number is a CSS
      counter; its label slides out on hover or keyboard focus; the section in view gets
      aria-current="true". Monochrome chrome. */
-  .scroll-ruler { position: fixed; right: 0.75rem; top: 4.25rem; bottom: 2.75rem; z-index: 15; gap: 0.5rem; pointer-events: none;
+  .scroll-ruler { position: fixed; right: 0.75rem; top: 5.25rem; bottom: 2.75rem; z-index: 15; gap: 0.5rem; pointer-events: none;
     text-shadow: 0 0 4px var(--color-panel), 0 0 10px var(--color-panel); }
   .scroll-ruler-index { position: relative; display: flex; flex-direction: column; justify-content: space-between;
     margin: 0; padding: 0; list-style: none; counter-reset: ruler; }
@@ -1139,10 +1108,10 @@
 
 #app .grid-bg { background-size: 20px 20px; background-attachment: local; }
 
-/* Font gate (see the inline script in base.html): until the mono font is ready,
-   the title-bar chips are hidden whole, so their fill and underline never show
-   without their text. The wordmark and the Sign-up button stay put. */
-html[data-fonts="loading"] #title-bar :is(.bar-item, .crumb, .crumb-sep) { visibility: hidden; }
+/* The Hub's site nav on the Toolbox's pages: in the flow above the shell and always
+   solid (the window never scrolls here, so it never gets html[data-scrolled]). */
+#app #site-nav { position: relative; background: var(--color-app); border-color: var(--color-line); }
+
 
 /* ---------- Sidebar: one column, the icon strip collapsed and icon + label expanded ----------
    The activity bar and the side panel are one <aside id="side-panel"> (user
@@ -1347,7 +1316,6 @@ html[data-panel="collapsed"] .side-watermark { opacity: 0; transition: opacity 0
 
 @media (prefers-reduced-motion: reduce) {
   #side-panel, .side-panel-inner, .act-label, .sidebar-title { transition: none !important; }
-  .chip-swap > span { transition: none; }
   .ambient-blob, .ambient-blob > i { animation: none; }
   .tip { transition: none; }
   .result-skeleton { animation: none; }
@@ -1393,18 +1361,17 @@ html[data-scheme="light"] {
    Boosted navigation runs each swap through the View Transitions API
    (htmx-config globalViewTransitions in base.html). The content area fades
    out and rises back in, and the current-page marks (activity bar, side
-   panel, title bar) glide from the old item to the new one, because the
+   panel) glide from the old item to the new one, because the
    current element on each page shares a view-transition-name. Browsers
    without View Transitions just swap. Each name is used once per page: only
    one item in each bar is ever current. */
 #app #content { view-transition-name: content; }
 .act[aria-current="page"] { view-transition-name: current-act; }
 .panel-row[aria-current="page"] { view-transition-name: current-row; }
-.bar-item[aria-current="page"], .crumb[aria-current="page"] { view-transition-name: current-chip; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 ::view-transition-old(content) { animation: page-out 0.16s ease-in both; }
 ::view-transition-new(content) { animation: page-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both; }
-::view-transition-group(current-act), ::view-transition-group(current-row), ::view-transition-group(current-chip) {
+::view-transition-group(current-act), ::view-transition-group(current-row) {
   animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(12px); } }
@@ -1427,30 +1394,11 @@ html[data-swap="fragment"]::view-transition-new(content) { animation: swap-in 0.
    under reduced motion (the blanket rule in the reduced-motion block above). Monochrome
    throughout: ink and the grey tokens only, never a type or drop colour. */
 
-/* The wordmark wipes in from the left, and the page's faint mark cuts in diagonally (the
-   icon tile it stands in for left the activity bar at the user's request). Both only on
-   a full page load: motion.js sets <html data-booted> once they're done, so a boosted
-   swap (which re-inserts the preserved logo in some browsers) never replays them. */
-html:not([data-booted]) .brand-link { animation: brand-wipe 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s backwards; }
-@keyframes brand-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* The page's faint mark cuts in diagonally, only on a full page load: motion.js sets
+   <html data-booted> once it's done, so a boosted swap never replays it. */
 html:not([data-booted]) .hero-mark { animation: mark-cut 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards; }
 @keyframes mark-cut { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%); } }
 
-/* The wordmark's shine: every 12 s the letters dim a little while an ink band crosses
-   them (.brand-shine, masked to the wordmark, over the image). At rest the band waits
-   off to the left, outside the mask. It stops while the chip is hovered and inverted. */
-.brand-link { position: relative; }
-.brand-shine { position: absolute; inset: 0 0.375rem; overflow: hidden; pointer-events: none;
-  -webkit-mask: var(--word-url) center / contain no-repeat; mask: var(--word-url) center / contain no-repeat; }
-.brand-shine::before { content: ""; position: absolute; inset: 0; transform: translateX(-110%);
-  background: linear-gradient(105deg, transparent 30%, var(--color-ink) 50%, transparent 70%);
-  animation: brand-shine 12s ease-in-out 3s infinite; }
-.brand-link img { animation: brand-dim 12s ease-in-out 3s infinite; }
-@keyframes brand-shine { 0% { transform: translateX(-110%); } 12%, 100% { transform: translateX(110%); } }
-@keyframes brand-dim { 0%, 14%, 100% { opacity: 1; } 3%, 10% { opacity: 0.6; } }
-html[data-pointer] .brand-link:hover .brand-shine, .brand-link:focus-visible .brand-shine { visibility: hidden; }
-html[data-pointer] .brand-link:hover img { animation: none; }
-.brand-link:focus-visible img { animation: none; }
 
 /* The parallax watermark: the page's faint mark (its .hero-atmosphere layer) sinks 0.4×
    as fast as the page scrolls, so it drifts behind the content. The giant wordmark the
@@ -1556,82 +1504,10 @@ html[data-pointer] .result-card:hover .result-thumb img { transform: scale(1.07)
   .ax-loader-mark, html[data-busy] .status-mark { background: var(--color-fg-secondary); }
 }
 
-/* ---------- The main page is all cover (user requests, 2026-11-06) ----------
-   With a mouse, the main page opens on its cover alone: the title bar and the sidebar
-   are tucked away. They come in once the cover is scrolled past (motion.js sets
-   <html data-cover="past"> when its bottom edge rises above the middle of the window)
-   and leave again on the way back up. On the cover they also float in while the
-   pointer rests on the edge they left (a 0.75 rem strip, their ::after, which travels
-   with them; behind the hover gate, so a click on Home doesn't pop them open) or
-   keyboard focus is inside them.
-   Coming in, the title bar glides down, the sidebar follows a beat later, and then
-   their items fade and slide into place one after another (--chrome-i, 35 ms apart).
-   Going out, the items fade first and the bars slide off after 0.3 s, so a pass across
-   an edge doesn't flicker. The bars float (fixed), so the cover never moves: it is
-   centred on the whole window, and everything after it is laid out with the sidebar's
-   room already kept (--side-reserve on the stage), so nothing shifts when it arrives
-   and, past the cover, the page reads like every other one. Touch screens, which can't
-   hover, keep both bars in place, and every other page is unchanged. The cover fills
-   the window above the status bar (--cover-offset). */
-@media (hover: hover) and (pointer: fine) {
-  #app:has(#home-orbit) { --cover-offset: 1.5rem; --side-reserve: 16rem; }
-  html[data-panel="collapsed"] #app:has(#home-orbit) { --side-reserve: 3.5rem; }
-  #app:has(#home-orbit) .content-stage { padding-left: var(--side-reserve); transition: padding-left 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-  #app:has(#home-orbit) .home-hero { left: calc(var(--side-reserve) / -2); }
-  #app:has(#home-orbit) #title-bar { position: fixed; inset: 0 0 auto; z-index: 40; translate: 0 -100%;
-    transition: translate 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.3s, box-shadow 0.45s ease 0.3s; }
-  #app:has(#home-orbit) #side-panel { position: fixed; top: 3rem; bottom: 1.5rem; left: 0; z-index: 30; translate: -100% 0;
-    transition: translate 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.3s, box-shadow 0.45s ease 0.3s, width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-  #app:has(#home-orbit) #title-bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 0.75rem; }
-  #app:has(#home-orbit) #side-panel::after { content: ""; position: absolute; inset: 0 auto 0 100%; width: 0.75rem; }
-  html[data-cover="past"] #app:has(#home-orbit) #title-bar,
-  html[data-pointer] #app:has(#home-orbit) #title-bar:hover,
-  #app:has(#home-orbit) #title-bar:focus-within,
-  html[data-pointer] #app:has(#home-orbit):has(#side-panel:hover) #title-bar,
-  #app:has(#home-orbit):has(#side-panel:focus-within) #title-bar {
-    translate: none; box-shadow: 0 0.5rem 2rem -0.75rem color-mix(in srgb, var(--color-shade) 60%, transparent);
-    transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease; }
-  html[data-cover="past"] #app:has(#home-orbit) #side-panel,
-  html[data-pointer] #app:has(#home-orbit) #side-panel:hover,
-  #app:has(#home-orbit) #side-panel:focus-within {
-    translate: none; box-shadow: 0.5rem 0 2rem -0.75rem color-mix(in srgb, var(--color-shade) 60%, transparent);
-    transition: translate 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, box-shadow 0.65s ease 0.08s, width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-  /* Their items: hidden with the bar, then in one after another once it's down. */
-  #app:has(#home-orbit) #title-bar > *, #app:has(#home-orbit) #side-panel .act-row, #app:has(#home-orbit) .side-panel-inner > * { opacity: 0;
-    transition: opacity 0.2s ease, translate 0.2s ease, color 0.15s, background-color 0.15s; }
-  #app:has(#home-orbit) #title-bar > * { translate: 0 -0.4rem; }
-  #app:has(#home-orbit) #side-panel .act-row, #app:has(#home-orbit) .side-panel-inner > * { translate: -0.6rem 0; }
-  html[data-cover="past"] #app:has(#home-orbit) #title-bar > *,
-  html[data-pointer] #app:has(#home-orbit) #title-bar:hover > *,
-  #app:has(#home-orbit) #title-bar:focus-within > *,
-  html[data-pointer] #app:has(#home-orbit):has(#side-panel:hover) #title-bar > *,
-  #app:has(#home-orbit):has(#side-panel:focus-within) #title-bar > * {
-    opacity: 1; translate: none;
-    transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s, background-color 0.15s;
-    transition-delay: calc(0.18s + var(--chrome-i, 0) * 35ms), calc(0.18s + var(--chrome-i, 0) * 35ms), 0s, 0s; }
-  html[data-cover="past"] #app:has(#home-orbit) #side-panel .act-row,
-  html[data-pointer] #app:has(#home-orbit) #side-panel:hover .act-row,
-  #app:has(#home-orbit) #side-panel:focus-within .act-row,
-  html[data-cover="past"] #app:has(#home-orbit) #side-panel .side-panel-inner > *,
-  html[data-pointer] #app:has(#home-orbit) #side-panel:hover .side-panel-inner > *,
-  #app:has(#home-orbit) #side-panel:focus-within .side-panel-inner > * {
-    opacity: 1; translate: none;
-    transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s, background-color 0.15s;
-    transition-delay: calc(0.26s + var(--chrome-i, 0) * 35ms), calc(0.26s + var(--chrome-i, 0) * 35ms), 0s, 0s; }
-  #app:has(#home-orbit) #title-bar > :nth-child(2) { --chrome-i: 1; }
-  #app:has(#home-orbit) #title-bar > :nth-child(3) { --chrome-i: 2; }
-  #app:has(#home-orbit) #title-bar > :nth-child(4) { --chrome-i: 3; }
-  #app:has(#home-orbit) #title-bar > :nth-child(5) { --chrome-i: 4; }
-  #app:has(#home-orbit) #title-bar > :nth-child(6) { --chrome-i: 5; }
-  #app:has(#home-orbit) #title-bar > :nth-child(7) { --chrome-i: 6; }
-  #app:has(#home-orbit) #title-bar > :nth-child(8) { --chrome-i: 7; }
-  #app:has(#home-orbit) #side-panel .act-row:nth-child(2) { --chrome-i: 1; }
-  #app:has(#home-orbit) #side-panel .act-row:nth-child(3) { --chrome-i: 2; }
-  #app:has(#home-orbit) #side-panel .act-row:nth-child(4) { --chrome-i: 3; }
-  #app:has(#home-orbit) #side-panel .act-row:nth-child(5) { --chrome-i: 4; }
-  #app:has(#home-orbit) #side-panel .act-row:nth-child(6) { --chrome-i: 5; }
-  #app:has(#home-orbit) .side-panel-inner > * { --chrome-i: 6; }
-}
+/* The main page's cover fills the window under the site nav (4 rem), above the status
+   bar (1.5 rem): --cover-offset. The nav and the sidebar stay in place on it, as on
+   every page, so the way around is always there. */
+#app:has(#home-orbit) { --cover-offset: 5.5rem; }
 
 /* The orbit answers the scroll (user request, 2026-11-06): as the cover scrolls away,
    each ring turns on past its own spin (the outer rings furthest, every ring its own

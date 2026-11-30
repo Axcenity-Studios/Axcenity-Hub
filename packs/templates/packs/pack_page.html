@@ -1,6 +1,5 @@
 {% extends "toolbox/base.html" %}
 {% block title %}{{ pack.title }} · Packs{% endblock %}
-{% block breadcrumb %}{% if user.is_authenticated %}{% url 'packs:list' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="packs" icon="pack" %}<span class="crumb-sep" aria-hidden="true">/</span>{% endif %}{% include "toolbox/partials/crumb.html" with href=page_url label="pack" icon="info" current=True %}{% endblock %}
 {% block side_panel %}
   {% if user.is_authenticated %}
     {% include "packs/partials/pack_nav.html" %}

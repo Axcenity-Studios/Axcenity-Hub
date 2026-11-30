@@ -17,7 +17,7 @@ from packs.services import add_to_pack, move_item
 
 pytestmark = pytest.mark.django_db
 
-HOME = "/toolbox/gallery/"
+HOME = "/toolbox/"
 TYPE_TOKEN = re.compile(r"\b(?:text|bg|border|fill|stroke)-(?:texture|hdri|model|sound)\b")
 
 
@@ -237,7 +237,7 @@ def test_an_htmx_request_gets_only_the_results_with_the_tidy_url(client, other, 
     assert html.split("<div", 1)[1].startswith(' id="gallery-results"')  # the fragment alone
     assert "<html" not in html and 'id="gallery-toolbar"' not in html
     assert "Forest sounds" in html
-    assert response["HX-Push-Url"] == "/toolbox/gallery/?q=forest&type=sound"
+    assert response["HX-Push-Url"] == "/toolbox/?q=forest&type=sound"
 
 
 def test_a_direct_or_boosted_visit_gets_the_whole_page_in_the_same_state(client, other, make_pack):
@@ -257,7 +257,7 @@ def test_the_toolbar_swaps_the_results_and_pushes_the_url(client):
     html = client.get(HOME).content.decode()
     form = re.search(r'<form id="gallery-toolbar"[^>]*>', html).group(0)
     for part in (
-        'hx-get="/toolbox/gallery/"',
+        'hx-get="/toolbox/"',
         'hx-target="#gallery-results"',
         'hx-swap="outerHTML"',
         'hx-push-url="true"',
@@ -272,7 +272,7 @@ def test_the_pager_links_are_real_urls_that_swap_the_results(client, other, make
         make_pack(other, f"Pack {n:02d}")
     html = client.get(HOME, {"sort": "items"}).content.decode()
     pager = html.split('id="gallery-pager"', 1)[1].split("</nav>", 1)[0]
-    assert 'href="/toolbox/gallery/?sort=items&amp;page=2"' in pager
+    assert 'href="/toolbox/?sort=items&amp;page=2"' in pager
     assert 'hx-target="#gallery-results"' in pager and 'hx-push-url="true"' in pager
     assert "Page 1 of 2" in pager
     assert "1–12 of 13 public packs" in html
@@ -295,6 +295,6 @@ def test_no_matches_offers_to_clear_the_filters(client, other, make_pack):
     make_pack(other, "Forest", "sound")
     by_word = Client().get(HOME, {"q": "zzqq"}).content.decode()
     assert "No public pack matches “zzqq”." in by_word
-    assert 'href="/toolbox/gallery/#gallery"' in by_word and "Clear filters" in by_word
+    assert 'href="/toolbox/#gallery"' in by_word and "Clear filters" in by_word
     by_type = Client().get(HOME, {"type": "model"}).content.decode()
     assert "No public pack holds that type yet." in by_type

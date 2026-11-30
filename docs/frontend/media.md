@@ -31,8 +31,8 @@ checked by `tests/test_hero.py` and `tests/test_hero_browser.py`.
   widths. For a capture this is the picture's drawn size: a 16:9 picture
   covering a 16:10 frame is 10/9 as wide as the frame (`COVER_DISPLAY`).
 - `light`: a capture's light-theme twin, shown instead when the site is
-  light (`frame.html` renders a `<picture>` per scheme; see
-  [toolbox.md](toolbox.md))
+  light (`frame.html` renders a `<picture>` per scheme; no capture uses one
+  now)
 - `capture`: for a loop that draws a capture (the wipe), that `Media`;
   its WebP `srcset` goes to the canvas as `data-capture`
 
@@ -49,7 +49,6 @@ sizes.
 | `toolbox` | illustrative | Loop (Toolbox banner): search "rock", drag Rock 030 onto the Pad |
 | `wipe` | illustrative | Loop (Community): a grey room wiped into the `renderer` capture |
 | `animation` | illustrative | Loop (Start building): key a Wave clip, play it back |
-| `toolbox-discover`, `toolbox-library`, `toolbox-packs` (+ `-light`) | capture (Toolbox) | The Toolbox page's screenshots, 2560×1600, each with a light-theme twin shown when the site is light; recorded in `toolbox-capture.json` ([toolbox.md](toolbox.md)) |
 
 The Showcase's terrain capture is deliberately not used (its trees and
 ground don't represent the terrain toolkit), and the engine's 480×270
@@ -159,6 +158,4 @@ opens Home at 360, 768, 1280, 1440 and 2560 px, dark and light, 1× and 2×.
 It checks each pillar's and section's frame (16:10, a sharp enough file or a canvas at
 the full pixel ratio, no sideways scroll) and saves
 `screenshots/media/<width>-<scheme>-<scale>x-<key>.png` (git-ignored) for
-review by eye. These aren't pixel comparisons. The Toolbox page's
-screenshots get the same check in
-`test_toolbox_screenshots_are_sharp_and_framed_at_every_width`.
+review by eye. These aren't pixel comparisons.

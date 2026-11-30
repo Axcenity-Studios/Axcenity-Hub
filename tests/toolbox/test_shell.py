@@ -45,9 +45,10 @@ def test_every_page_renders_inside_the_shell(pages):
     for name, response in pages:
         html = response.content.decode()
         assert response.status_code == 200, name
-        for part in ('id="title-bar"', 'id="activity-bar"', 'id="side-panel"', 'id="status-bar"'):
+        for part in ('id="site-nav"', 'id="activity-bar"', 'id="side-panel"', 'id="status-bar"'):
             assert part in html, f"{name} is missing {part}"
         assert 'data-theme="axcenity"' in html, name
+        assert 'id="title-bar"' not in html, f"{name} still has the Toolbox's own top bar"
 
 
 def test_side_panel_has_a_collapse_toggle(client):
@@ -63,9 +64,7 @@ def test_side_panel_has_a_collapse_toggle(client):
 
 def test_panel_toggle_sits_on_the_sidebar_in_place_of_the_logo_tile(client):
     html = client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
     nav = html.split('id="activity-bar"', 1)[1].split("</nav>", 1)[0]
-    assert 'id="panel-toggle"' not in title_bar
     # The toggle is the first thing in the activity bar, above Discover.
     assert 'id="panel-toggle"' in nav
     assert nav.index('id="panel-toggle"') < nav.index('aria-label="Discover"')
@@ -84,50 +83,37 @@ def test_side_panel_slides_to_the_icon_strip_rather_than_disappearing():
     assert "panelReady" in shell_js  # animation switched on after first paint
 
 
-def test_title_bar_has_wordmark_and_toolbox_label(client):
-    html = client.get(reverse("packs:home")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    assert re.search(r'<img src="[^"]*brand/wordmark-white\.png"[^>]*class="h-8 w-auto"', title_bar)
-    assert '<span class="chip-label">Toolbox</span>' in title_bar
+@pytest.mark.parametrize("name", ["packs:home", "catalog:discover", "packs:attribution"])
+def test_every_page_has_the_hubs_site_nav_above_the_sidebar(client, name):
+    """One top bar, the Hub's: its wordmark, sections, theme, Sign in and Download, with
+    Toolbox marked current, above the Toolbox's sidebar."""
+    html = client.get(reverse(name)).content.decode()
+    nav = html.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+    assert (
+        '<a href="/" class="flex shrink-0 items-center" aria-label="Axcenity Engine home">' in nav
+    )
+    links = re.findall(r'<a href="([^"]+)" class="nav-link"[^>]*>([^<]+)</a>', nav)
+    assert [label for _, label in links][:5] == [
+        "Engine",
+        "Features",
+        "Toolbox",
+        "Docs",
+        "Community",
+    ]
+    assert re.search(r'<a href="/toolbox/" class="nav-link" aria-current="page">Toolbox</a>', nav)
+    assert 'id="theme-toggle"' in nav and 'href="/accounts/login/"' in nav
+    assert re.search(r'<a href="/download/" class="btn btn-primary btn-sm"', nav)
+    assert html.count('id="site-nav"') == 1
+    assert html.index('id="site-nav"') < html.index('id="side-panel"')
+    # Its pages load whole (outside the boosted swap).
+    assert re.search(r'<div class="toolbox-site-nav shrink-0" hx-boost="false">', html)
 
 
-def test_title_bar_items_share_one_height(member_client):
-    html = member_client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    assert re.search(
-        r'class="bar-item[^"]*"[^>]*><span class="chip-label">Toolbox</span>', title_bar
-    )
-    assert re.search(
-        r'<a class="crumb chip-swap" href="/toolbox/discover/" aria-current="page">'
-        r'<span class="chip-label">discover</span>',
-        title_bar,
-    )
-    # Account chip and sign-out each carry an icon.
-    user_chip = re.search(r'<a [^>]*class="bar-item bar-item-user".*?</a>', title_bar, re.S).group(
-        0
-    )
-    assert "<svg" in user_chip and "demo_member" in user_chip
-    sign_out = re.search(
-        r"<button type=\"submit\" class=\"bar-item\">.*?</button>", title_bar, re.S
-    )
-    assert "<svg" in sign_out.group(0) and "Sign out" in sign_out.group(0)
-
-
-def test_title_bar_sign_in_and_sign_up_carry_icons(client):
-    html = client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    sign_in = re.search(
-        r'<a href="/accounts/login/[^"]*" class="bar-item" hx-boost="false">.*?</a>',
-        title_bar,
-        re.S,
-    )
-    assert "<svg" in sign_in.group(0) and "Sign in" in sign_in.group(0)
-    sign_up = re.search(
-        r'<a href="/accounts/signup/[^"]*" class="btn btn-primary[^"]*"[^>]*>.*?</a>',
-        title_bar,
-        re.S,
-    )
-    assert "<svg" in sign_up.group(0) and "Sign up" in sign_up.group(0)
+def test_a_member_sees_account_in_the_site_nav(member_client):
+    nav = member_client.get(reverse("catalog:library")).content.decode()
+    nav = nav.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+    assert '<a href="/accounts/profile/" class="nav-sign-in">Account</a>' in nav
+    assert re.search(r'<a href="/toolbox/" class="nav-link" aria-current="page">Toolbox</a>', nav)
 
 
 def test_each_sidebar_icon_sits_beside_its_label_in_one_column(client):
@@ -174,81 +160,8 @@ def test_footer_has_a_small_brand_signature(client):
     assert signature.index('<i class="word w-20 ') < signature.index("Axcenity Studios · 2026")
 
 
-PAGE_ICONS = [
-    ("packs:home", "home"),
-    ("catalog:discover", "search"),
-    ("catalog:library", "library"),
-    ("packs:list", "pack"),
-    ("catalog:settings", "gear"),
-]
-
-
-@pytest.mark.parametrize(("name", "icon"), PAGE_ICONS)
-def test_title_bar_text_chips_swap_to_icons_on_hover(member_client, name, icon):
-    html = member_client.get(reverse(name)).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    swaps = re.findall(
-        r'<a [^>]*class="(?:bar-item|crumb)[^"]*chip-swap[^"]*"[^>]*>'
-        r'<span class="chip-label">([^<]+)</span>'
-        r'<span class="chip-icon" aria-hidden="true">\s*<svg',
-        title_bar,
-    )
-    assert swaps[:2] == ["Home", "Toolbox"]
-    # The current page's chip (Home's own chip on Home, otherwise its crumb)
-    # carries that page's own icon.
-    current = re.search(
-        r'<a [^>]*class="(?:bar-item|crumb) [^"]*chip-swap"[^>]*aria-current="page">.*?</a>',
-        title_bar,
-        re.S,
-    )
-    icon_html = render_to_string("toolbox/partials/icon.html", {"name": icon, "size": 16})
-    assert icon_html.strip() in current.group(0)
-
-
-def test_chip_swap_css_hides_the_icon_until_hover():
-    source = (settings.BASE_DIR / "styles" / "toolbox.css").read_text(encoding="utf-8")
-    assert (
-        ".chip-swap > .chip-icon { display: grid; padding-top: 0; text-indent: 0; opacity: 0;"
-        in source
-    )
-    assert ".chip-swap:hover > .chip-label" in source
-    assert ".chip-swap:hover > .chip-icon" in source
-
-
-@pytest.mark.parametrize("signed_in", [False, True])
-def test_one_home_button_sits_left_of_toolbox(client, member, signed_in):
-    if signed_in:
-        client.force_login(member)
-    html = client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    assert title_bar.count('id="home-button"') == 1
-    assert ">Home</span>" not in title_bar.split('class="ml-auto', 1)[1]  # none on the right
-    links = re.findall(r"<(?:a|button)\b[^>]*>", title_bar)
-    assert 'class="brand-link' in links[0]
-    assert 'id="home-button"' in links[1]
-    assert "bar-item-app" in links[2]  # TOOLBOX
-
-
-def test_home_page_has_no_duplicate_home_crumb(client):
-    html = client.get(reverse("packs:home")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    assert 'aria-label="Breadcrumb"' not in title_bar
-    assert re.search(r'id="home-button" class="bar-item chip-swap" aria-current="page"', title_bar)
-
-
-def test_title_bar_buttons_are_square(member_client, client):
-    source = (settings.BASE_DIR / "styles" / "toolbox.css").read_text(encoding="utf-8")
-    chips = re.search(r"\.bar-item, \.crumb \{([^}]*)\}", source).group(1)
-    assert "border-radius: 0;" in chips
-    for page in (
-        member_client.get(reverse("catalog:discover")),
-        Client().get("/toolbox/discover/"),
-    ):
-        html = page.content.decode()
-        title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-        classes = re.findall(r'<(?:a|button)\b[^>]*class="([^"]*)"', title_bar)
-        assert not any(re.search(r"\brounded-(?!none)", c) for c in classes)
-        assert all("rounded-none" in c for c in classes if "btn" in c.split())
+def test_the_panel_toggle_is_square(client):
+    html = client.get("/toolbox/discover/").content.decode()
     nav = html.split('id="activity-bar"', 1)[1].split("</nav>", 1)[0]
     assert "rounded" not in re.search(r'id="panel-toggle" class="([^"]*)"', nav).group(1)
 
@@ -258,14 +171,10 @@ def test_hover_inverts_to_black_on_white_and_back():
     # ink/on-ink: white on black in dark mode, near-black on white in light mode.
     inverted = "{ color: var(--color-on-ink); background: var(--color-ink); }"
     # Gated on html[data-pointer]; see test_chrome_hover_waits_for_real_pointer_movement.
-    for selector in (".act:hover", ".panel-row:hover", ".bar-item:hover"):
+    for selector in (".act:hover", ".panel-row:hover"):
         prefixed = "html[data-pointer] " + selector
         rule = next(line for line in source.splitlines() if line.strip().startswith(prefixed))
         assert inverted in rule, selector
-    assert (
-        ".brand-link:hover img, .brand-link:focus-visible img "
-        "{ filter: var(--logo-filter-hover, invert(1)); }" in source
-    )
     # Buttons are the Hub's (styles/source.css): the same inversion, gated on the pointer.
     hub = (settings.BASE_DIR / "styles" / "source.css").read_text(encoding="utf-8")
     assert (
@@ -419,25 +328,11 @@ def test_status_bar_saved_count_only_for_members(member_client):
     assert "saved</span>" in signed_in.split('id="status-bar"', 1)[1]
 
 
-def test_title_bar_shows_sign_in_and_sign_up_to_visitors(client):
+def test_visitors_get_sign_in_in_the_site_nav_and_no_sign_out(client):
     html = client.get(reverse("catalog:discover")).content.decode()
-    assert reverse("account_login") in html
-    assert reverse("account_signup") in html
+    nav = html.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+    assert '<a href="/accounts/login/" class="nav-sign-in">Sign in</a>' in nav
     assert reverse("account_logout") not in html
-
-
-def test_title_bar_sign_out_is_a_csrf_protected_post_form(member_client, member):
-    html = member_client.get(reverse("catalog:discover")).content.decode()
-    form = re.search(
-        r'<form method="post" action="'
-        + re.escape(reverse("account_logout"))
-        + r'"[^>]*>(.*?)</form>',
-        html,
-        re.S,
-    )
-    assert form, "sign-out form missing"
-    assert 'name="csrfmiddlewaretoken"' in form.group(1)
-    assert member.username in html
 
 
 def test_htmx_requests_send_the_csrf_token(client):
@@ -503,7 +398,7 @@ def test_type_colour_never_appears_in_the_chrome(pages):
         for hex_value in TYPE_HEXES:
             assert hex_value.lower() not in html.lower(), f"{name} uses {hex_value}"
         chrome = [
-            html.split('id="title-bar"', 1)[1].split("</header>", 1)[0],
+            html.split('id="site-nav"', 1)[1].split("</header>", 1)[0],
             html.split('id="activity-bar"', 1)[1].split("</nav>", 1)[0],
             html.split('id="side-panel"', 1)[1].split("</aside>", 1)[0],
             html.split('id="status-bar"', 1)[1],
@@ -605,12 +500,6 @@ def test_home_hero_search_is_the_one_primary_action(client, member, signed_in):
         assert quiet == ["Sign up", "Sign in"]
 
 
-def test_title_bar_sign_up_is_still_the_primary_button(client):
-    html = client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-    assert re.search(r'<a href="/accounts/signup/[^"]*" class="btn btn-primary ', title_bar)
-
-
 def test_page_headline_is_refined_and_a_step_smaller(client):
     html = client.get(reverse("catalog:discover")).content.decode()
     h1 = re.search(r'<h1 class="([^"]*)"', html).group(1).split()
@@ -645,13 +534,11 @@ def test_activity_bar_icons_show_tooltips(client):
 
 def test_icons_share_one_size_per_bar(member_client):
     html = member_client.get(reverse("catalog:discover")).content.decode()
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
     sidebar = html.split('id="side-panel"', 1)[1].split("</aside>", 1)[0]
     # The section's watermark is decoration, sized by CSS, not one of the bar's icons.
     sidebar = re.sub(r'<div class="side-watermark".*?</svg>\s*</div>', "", sidebar, flags=re.S)
     activity = sidebar.split('<div class="side-panel-inner', 1)[0]
     account = sidebar.split('<nav aria-label="Account"', 1)[1]
-    assert set(re.findall(r'<svg width="(\d+)"', title_bar)) == {"16"}
     assert set(re.findall(r'<svg width="(\d+)"', activity + account)) == {"20"}
     # The page's own panel (Discover's filters) has smaller icons beside its labels.
     panel = sidebar.split('<div class="side-panel-inner', 1)[1].split('<nav aria-label="Account"')[
@@ -663,11 +550,13 @@ def test_icons_share_one_size_per_bar(member_client):
     assert '<nav aria-label="Account" class="shrink-0 flex flex-col gap-1 pt-1 ' in sidebar
 
 
-def test_current_page_is_marked_in_the_sidebar_and_the_title_bar(member_client):
+def test_current_page_is_marked_in_the_sidebar_and_the_site_nav(member_client):
     html = member_client.get(reverse("catalog:library")).content.decode()
     nav = html.split('id="activity-bar"', 1)[1].split("</nav>", 1)[0]
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
     assert re.search(r'aria-label="Library"[^>]*aria-current="page"', nav)
+    site_nav = html.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+    # (Twice: the wide nav and the phone menu.)
+    assert set(re.findall(r'aria-current="page">([^<]+)<', site_nav)) == {"Toolbox"}
     # The Settings page's own rows still mark theirs.
     settings_page = member_client.get(reverse("catalog:settings")).content.decode()
     assert re.search(
@@ -675,18 +564,9 @@ def test_current_page_is_marked_in_the_sidebar_and_the_title_bar(member_client):
         settings_page,
         re.S,
     )
-    assert re.search(
-        r'class="crumb chip-swap"[^>]*aria-current="page"><span class="chip-label">library<',
-        title_bar,
-    )
     source = (settings.BASE_DIR / "styles" / "toolbox.css").read_text(encoding="utf-8")
-    for rule in (
-        '.act[aria-current="page"]::before',
-        '.panel-row[aria-current="page"]::before',
-        '.bar-item[aria-current="page"], .crumb[aria-current="page"]',
-    ):
+    for rule in ('.act[aria-current="page"]::before', '.panel-row[aria-current="page"]::before'):
         assert rule in source, rule
-    assert "box-shadow: inset 0 -2px 0 var(--color-ink);" in source
 
 
 def test_side_panel_expands_smoothly_with_staggered_labels():
@@ -807,13 +687,6 @@ def test_chrome_hover_waits_for_real_pointer_movement():
         ".act:hover, .act:focus-visible",
         ".act:hover > .tip",
         ".panel-row:hover",
-        ".bar-item:hover",
-        ".crumb:hover",
-        ".bar-item-user:hover",
-        ".chip-swap:hover > .chip-label",
-        ".chip-swap:hover > .chip-icon",
-        ".brand-link:hover,",
-        ".brand-link:hover img",
     ):
         lines = [line for line in source.splitlines() if selector in line]
         assert lines, selector
@@ -870,7 +743,7 @@ def test_boosted_requests_get_the_full_page(member_client):
     headers = {"HX-Request": "true", "HX-Boosted": "true"}
     for name in ("packs:home", "catalog:discover", "catalog:library", "catalog:settings"):
         html = member_client.get(reverse(name), headers=headers).content.decode()
-        assert '<div id="app"' in html and 'id="title-bar"' in html, name
+        assert '<div id="app"' in html and 'id="site-nav"' in html, name
 
 
 def test_boosted_sign_in_redirects_like_a_normal_one(client, member, password):
@@ -881,13 +754,6 @@ def test_boosted_sign_in_redirects_like_a_normal_one(client, member, password):
     )
     assert response.status_code == 302
     assert response.url == resolve_url(settings.LOGIN_REDIRECT_URL)
-
-
-def test_logo_survives_swaps_and_reserves_its_space(client):
-    html = client.get(reverse("catalog:discover")).content.decode()
-    brand = re.search(r'<a [^>]*id="brand-link"[^>]*>.*?</a>', html, re.S).group(0)
-    assert " hx-preserve " in brand
-    assert re.search(r'<img [^>]*width="103" height="32"', brand)
 
 
 def test_shell_script_survives_swaps():
@@ -903,17 +769,6 @@ def test_shell_script_survives_swaps():
 
 def test_fonts_are_served_as_fonts():
     assert mimetypes.guess_type("static/fonts/JetBrainsMono-Regular.ttf")[0] == "font/ttf"
-
-
-def test_first_load_hides_title_bar_chips_until_the_mono_font_is_ready(client):
-    head = client.get(reverse("catalog:discover")).content.decode().split("</head>", 1)[0]
-    assert "fonts.check(face)" in head and 'root.dataset.fonts = "loading"' in head
-    assert "setTimeout(ready, 3000)" in head
-    source = (settings.BASE_DIR / "styles" / "toolbox.css").read_text(encoding="utf-8")
-    assert (
-        'html[data-fonts="loading"] #title-bar :is(.bar-item, .crumb, .crumb-sep) { visibility: hidden; }'
-        in source
-    )
 
 
 # ---------- Page transitions ----------
@@ -934,7 +789,6 @@ def test_boosted_swaps_run_as_view_transitions(client):
     [
         ('.act[aria-current="page"]', "current-act"),
         ('.panel-row[aria-current="page"]', "current-row"),
-        ('.bar-item[aria-current="page"], .crumb[aria-current="page"]', "current-chip"),
     ],
 )
 def test_current_page_marks_glide_between_pages(selector, name):
@@ -948,12 +802,8 @@ def test_each_transition_name_is_used_once_per_page(member_client, name):
     html = member_client.get(reverse(name)).content.decode()
     nav = html.split('id="activity-bar"', 1)[1].split("</nav>", 1)[0]
     panel = html.split('id="side-panel"', 1)[1].split("</aside>", 1)[0]
-    title_bar = html.split('id="title-bar"', 1)[1].split("</header>", 1)[0]
     assert len(re.findall(r'class="act[^"]*"[^>]*aria-current="page"', nav)) <= 1
     assert len(re.findall(r'class="panel-row"[^>]*aria-current="page"', panel)) <= 1
-    assert (
-        len(re.findall(r'class="(?:bar-item|crumb)[^"]*"[^>]*aria-current="page"', title_bar)) <= 1
-    )
 
 
 def test_reduced_motion_turns_page_transitions_off():
@@ -1169,55 +1019,17 @@ def test_section_icons_are_ink_line_drawings_that_draw_themselves_in():
     assert "@keyframes watermark-draw { from { stroke-dashoffset: 160; } }" in source
 
 
-def test_motion_marks_when_the_cover_is_scrolled_past():
+def test_the_main_page_keeps_every_bar_in_place():
+    """The way around is always there: on the main page's cover too, the site nav and the
+    sidebar stay put, and the cover fills the window beneath them."""
+    source = _css()
+    assert "#app:has(#home-orbit) { --cover-offset: 5.5rem; }" in source
+    assert "data-cover" not in source and "--side-reserve" not in source
+    assert not re.search(r"#home-orbit\) #(title-bar|side-panel) \{ position: fixed", source)
     motion = (settings.BASE_DIR / "static" / "toolbox" / "js" / "motion.js").read_text(
         encoding="utf-8"
     )
-    assert 'document.getElementById("home-hero")' in motion
-    assert 'if (bottom < height * 0.5) root.dataset.cover = "past";' in motion
-    assert "else if (bottom > height * 0.6) delete root.dataset.cover;" in motion
-    # Scroll doesn't bubble: the capture phase catches #content's scrolling.
-    assert (
-        'document.addEventListener("scroll", queueCover, { capture: true, passive: true });'
-        in motion
-    )
-    assert 'document.addEventListener("htmx:afterSettle", queueCover);' in motion
-
-
-def test_past_the_cover_the_bars_come_in_one_after_another():
-    source = _css()
-    block = source.split("@media (hover: hover) and (pointer: fine) {\n  #app:has(#home-orbit)", 1)[
-        1
-    ].split("\n}", 1)[0]
-    assert 'html[data-cover="past"] #app:has(#home-orbit) #title-bar,' in block
-    assert 'html[data-cover="past"] #app:has(#home-orbit) #side-panel,' in block
-    # Their items fade in after the bar, 35 ms apart.
-    assert 'html[data-cover="past"] #app:has(#home-orbit) #title-bar > *,' in block
-    assert 'html[data-cover="past"] #app:has(#home-orbit) #side-panel .act-row,' in block
-    assert "calc(0.18s + var(--chrome-i, 0) * 35ms)" in block
-    assert "#app:has(#home-orbit) #title-bar > :nth-child(2) { --chrome-i: 1; }" in block
-    # Room for the sidebar is kept after the cover, which stays centred on the window.
-    assert "#app:has(#home-orbit) .content-stage { padding-left: var(--side-reserve);" in block
-    assert "#app:has(#home-orbit) .home-hero { left: calc(var(--side-reserve) / -2); }" in block
-    assert 'html[data-panel="collapsed"] #app:has(#home-orbit) { --side-reserve: 3.5rem; }' in block
-
-
-def test_the_main_page_tucks_its_bars_away_until_hovered():
-    """With a mouse, the main page shows only its cover; the title bar and sidebar float
-    back while the pointer is on their edge or focus is inside them."""
-    source = _css()
-    block = source.split("@media (hover: hover) and (pointer: fine) {\n  #app:has(#home-orbit)", 1)[
-        1
-    ]
-    block = block.split("\n}", 1)[0]
-    assert "#app:has(#home-orbit) #title-bar { position: fixed;" in block
-    assert "translate: 0 -100%;" in block and "translate: -100% 0;" in block
-    # A strip on the edge they left keeps them reachable.
-    assert "#app:has(#home-orbit) #title-bar::after" in block
-    assert "#app:has(#home-orbit) #side-panel::after" in block
-    # Shown on a real hover (behind the gate) or keyboard focus, which isn't gated.
-    assert "html[data-pointer] #app:has(#home-orbit) #title-bar:hover" in block
-    assert "#app:has(#home-orbit) #side-panel:focus-within" in block
+    assert "dataset.cover" not in motion
 
 
 def test_the_orbit_turns_and_closes_in_as_the_page_scrolls():

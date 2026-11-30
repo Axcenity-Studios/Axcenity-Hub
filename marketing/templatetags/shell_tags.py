@@ -22,3 +22,12 @@ def versioned_static(path: str) -> str:
     if not found:
         return url
     return f"{url}?v={int(os.path.getmtime(found))}"
+
+
+@register.simple_tag
+def site_nav_context() -> dict:
+    """The site nav's links (content.site_nav()), for a shell whose view doesn't add them:
+    the Toolbox's (templates/toolbox/base.html)."""
+    from marketing import content
+
+    return content.site_nav()

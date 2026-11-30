@@ -51,7 +51,7 @@ def test_system_follows_the_computer_before_first_paint(client):
 
 
 @pytest.mark.parametrize("signed_in", [False, True])
-def test_the_title_bar_switch_steps_system_light_dark(client, member, signed_in):
+def test_the_site_nav_switch_steps_system_light_dark(client, member, signed_in):
     if signed_in:
         client.force_login(member)
     for cookie, label, next_choice, next_label in [
@@ -60,8 +60,8 @@ def test_the_title_bar_switch_steps_system_light_dark(client, member, signed_in)
         ("dark", "Dark", "system", "System"),
     ]:
         client.cookies["ax-theme"] = cookie
-        title_bar = _html(client).split('id="title-bar"', 1)[1].split("</header>", 1)[0]
-        form = re.search(r'<form method="post" action="/theme/".*?</form>', title_bar, re.S)
+        nav = _html(client).split('id="site-nav"', 1)[1].split("</header>", 1)[0]
+        form = re.search(r'<form method="post" action="/theme/".*?</form>', nav, re.S)
         assert form and "csrfmiddlewaretoken" in form.group(0)
         button = re.search(r'<button type="submit" id="theme-toggle"[^>]*>', form.group(0)).group(0)
         assert f'value="{next_choice}"' in button

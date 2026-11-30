@@ -23,7 +23,7 @@ index:** the rules below apply everywhere; topic files under
 | Path | Holds |
 |---|---|
 | `config/` | Settings, root URLs, WSGI/ASGI, site-wide context processors, `theme.py` (the colour-scheme cookie), `errors.py` (every error page), `listing.py` (the shared list pattern: search, filters, sorting and pages from the query string, [architecture/lists.md](architecture/lists.md)) |
-| `marketing/` | Public signed-out pages: Home, Toolbox, Download and Credits. `content.py` holds their copy, links and media manifest as data; `drawings.py` computes the drawn media; `media.py` cuts captures into derivatives (`manage.py make_media`); `github.py` is the one GitHub request (the engine's release list) and `releases.py` chooses the release, groups its builds and caches it; `legal.py` reflows the engine's LICENSE and NOTICE into prose for the download agreement ([frontend/download.md](frontend/download.md)); `credits.py` generates the crate and package lists for `/credits/` (`manage.py refresh_credits`, [frontend/credits.md](frontend/credits.md)) |
+| `marketing/` | Public signed-out pages: Home, Download and Credits. `content.py` holds their copy, links and media manifest as data; `drawings.py` computes the drawn media; `media.py` cuts captures into derivatives (`manage.py make_media`); `github.py` is the one GitHub request (the engine's release list) and `releases.py` chooses the release, groups its builds and caches it; `legal.py` reflows the engine's LICENSE and NOTICE into prose for the download agreement ([frontend/download.md](frontend/download.md)); `credits.py` generates the crate and package lists for `/credits/` (`manage.py refresh_credits`, [frontend/credits.md](frontend/credits.md)) |
 | `documentation/` | The engine docs at `/docs/`: `sync.py` (`sync_engine_docs`), `navigation.py`, `links.py`, `rendering.py`, `highlight.py`, `library.py` (the snapshot as served, and its build check), `api.py` (API pages as structure), `search.py` (the index and ranking), `diagrams.py`, `strings.py`. See [frontend/documentation.md](frontend/documentation.md) |
 | `documentation/content/` | The committed snapshot of the engine's `documentation/` folder, with `SOURCE.json` (commit and tree). Only `sync_engine_docs` writes it |
 | `accounts/` | Profiles and the sign-in policy around django-allauth: the verification gate (`access.py`), the signup-only verification stage, case-insensitive unique indexes, the rate-limit backstop, Turnstile, session lifetimes ([architecture/accounts.md](architecture/accounts.md)); GitHub linking: `GitHubLink`, `crypto.py`, `github.py` ([architecture/github-linking.md](architecture/github-linking.md)); `limits.py`, the lock behind every count-based limit and `next_allowed` for windowed ones |
@@ -36,7 +36,7 @@ index:** the rules below apply everywhere; topic files under
 | `api/` | The REST API at `/api/v1/` (Django REST Framework): `ApiToken` and `tokens.py` (hashed keys, the limit, `authenticate_key`), `authentication.py`, `reauth.py` (the fresh check before making a token), read-only views over the web pages' querysets ([architecture/api.md](architecture/api.md)) |
 | `providers/`, `catalog/`, `packs/` | The Toolbox, ported: the asset APIs' clients (plain Python), Discover and the library, packs, the gallery, attribution, exports and `seed_toolbox_demo` (development only) ([architecture/toolbox.md](architecture/toolbox.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
-| `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads, and `toolbox-capture.json`, the Toolbox screenshots' capture record |
+| `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads |
 | `templates/` | `base.html` (shared by every shell), `marketing/` (the marketing shell and its pages), `documentation/` (the docs layout and pages), `app/` (the app shell and the entrance), `allauth/` (allauth's layouts and elements), `accounts/`, `projects/`, `forums/` (pages and `partials/`, the HTMX answers), `showcases/`, `reports/`, `partials/` |
 | `styles/source.css` | The Tailwind source; built into `static/css/tailwind.css` (git-ignored). It imports `styles/toolbox.css`, the Toolbox's styles ([frontend/toolbox-app.md](frontend/toolbox-app.md)) |
 | `static/` | `js/`, `reel/` (the canvas kit and `reel/loops/`, the Home's animated recreations), `fonts/`, `brand/`, `marketing/media/` (the captures' derivatives, written by `make_media`, and the hero's film in `homestead/`) |
@@ -92,8 +92,7 @@ index:** the rules below apply everywhere; topic files under
 | URL | Name | View |
 |---|---|---|
 | `/` | `marketing:home` | `HomeView` |
-| `/toolbox/` | `marketing:toolbox` | `ToolboxView`: the Toolbox overview ([frontend/toolbox.md](frontend/toolbox.md)) |
-| `/toolbox/gallery/`, `/toolbox/discover/…`, `/toolbox/library/…`, `/toolbox/settings/…`, `/toolbox/packs/…`, `/toolbox/attribution/…` | `packs:*`, `catalog:*` | The Toolbox's pages: the gallery, Discover and the license guide for anyone, the rest members only ([architecture/toolbox.md](architecture/toolbox.md#urls)) |
+| `/toolbox/`, `/toolbox/discover/…`, `/toolbox/library/…`, `/toolbox/settings/…`, `/toolbox/packs/…`, `/toolbox/attribution/…` | `packs:*`, `catalog:*` | The Toolbox's pages: the gallery, Discover and the license guide for anyone, the rest members only ([architecture/toolbox.md](architecture/toolbox.md#urls)) |
 | `/download/agree/` | `marketing:download_agree` | `DownloadAgreeView`: the license agreement for `?file=<name>` (GET: terms and form; POST with CSRF and `agree=yes`: 303 to that file on GitHub). A file not in the current release is a 404 |
 | `/credits/` | `marketing:credits` | `CreditsView`: the engine's NOTICE, every Rust crate and every Python package ([frontend/credits.md](frontend/credits.md)) |
 | `/download/` | `marketing:download` | `DownloadView`: the engine's newest release from GitHub, its builds by system ([frontend/download.md](frontend/download.md)); varies on `User-Agent` and `Sec-CH-UA-Platform` |
@@ -164,8 +163,7 @@ index:** the rules below apply everywhere; topic files under
   such as `features`), external (`external`, an https URL) or `soon` (no
   target; rendered as a "Soon" label, never a link). It refuses any other
   combination. `content.all_links()` lists every link so the tests can
-  check them. External links go only to the engine's repository or the
-  Toolbox's (`TOOLBOX_REPO_URL`).
+  check them. External links go only to the engine's repository.
 - `content.Media` is one entry in the media manifest (`content.MEDIA`):
   its kind (`capture` or `illustrative`; a capture's `subject` is the
   engine or the Toolbox), caption, alt text, provenance,

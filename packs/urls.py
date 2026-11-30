@@ -5,9 +5,8 @@ from . import attribution, views
 app_name = "packs"
 
 urlpatterns = [
-    # The Toolbox's main page: the orbit hero and the public gallery (/toolbox/ itself is
-    # the marketing overview, marketing:toolbox).
-    path("gallery/", views.HomeView.as_view(), name="home"),
+    # The Toolbox's main page, /toolbox/: the orbit hero and the public gallery.
+    path("", views.HomeView.as_view(), name="home"),
     path("packs/", views.PackListView.as_view(), name="list"),
     path("packs/new/", views.PackCreateView.as_view(), name="create"),
     # The Add to pack picker: GET the member's packs for one asset, POST to add it to one.

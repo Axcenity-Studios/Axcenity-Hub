@@ -1,6 +1,5 @@
 {% extends "toolbox/base.html" %}
 {% block title %}{{ asset.title }} · Attribution{% endblock %}
-{% block breadcrumb %}{% url 'packs:attribution' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="attribution" icon="license" %}<span class="crumb-sep" aria-hidden="true">/</span>{% url 'packs:attribution_asset' entry.pk as crumb2_url %}{% include "toolbox/partials/crumb.html" with href=crumb2_url label="asset" icon="library" current=True %}{% endblock %}
 {% block panel_title %}Attribution{% endblock %}
 {% block side_panel %}{% include "packs/partials/attribution_nav.html" %}{% endblock %}
 

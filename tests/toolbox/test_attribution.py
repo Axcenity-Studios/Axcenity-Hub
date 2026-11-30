@@ -90,7 +90,7 @@ def test_pack_credits_group_items_by_license_and_match_the_manifest(golden_pack)
     assert [len(group.items) for group in credits.groups] == [2, 1, 2]
     assert credits.needing_credit == 3
     # The required lines are exactly the manifest's credits.
-    manifest = build_manifest(golden_pack, source_url="http://testserver/toolbox/gallery/")
+    manifest = build_manifest(golden_pack, source_url="http://testserver/toolbox/")
     assert credits.required == manifest["credits"]
     # Optional thank-yous for the CC0 items, which owe nothing.
     assert credits.optional == [
