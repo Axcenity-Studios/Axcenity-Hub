@@ -59,7 +59,7 @@ strip and the states become rows). The Hub's pages extend it; allauth's reach it
 | Password | `account/password_change.html` (allauth's, overridden) | The form beside "A good password" (the validators in words) |
 | Two-factor | `mfa/index.html` (allauth's, overridden) | The authenticator app and recovery codes as numbered steps (`.pj-step`), each with its state tag and actions; allauth's activate, deactivate and codes pages keep its own templates |
 | Connected accounts | `accounts/connections.html` | The GitHub panel (`data-github-state`), then "What linking does" (`strings.GITHUB_WHAT`) |
-| API tokens | `accounts/tokens.html` | The member's tokens (`.pj-table`, name, first characters, dates, Revoke), the New token form, and a `curl` example (`.ac-code`); a new token's key is shown once on `accounts/token_created.html` (`data-token-key`, a copy button from `js/projects.js`) |
+| API tokens | `accounts/tokens.html` | The member's tokens (`.pj-table.ac-tokens`, rows centred on one line: name, first characters, dates, Rotate and Revoke), the New token form, and a `curl` example (`.ac-code`). A new or rotated key is shown once on `accounts/token_created.html` (`.ac-key`: its label above it, the key from the left edge, a copy button from `js/projects.js`; a notice before "I've copied it"); `accounts/token_rotate.html` confirms a rotation with its warning |
 
 The bodies reuse the projects' parts (`.pj-panel`, `.pj-bar`, `.pj-facts`, `.pj-steps`,
 `.pj-tag`). `{% fill copy.X key=value %}` fills copy with `{placeholders}`. Photos are

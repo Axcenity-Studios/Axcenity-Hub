@@ -513,6 +513,13 @@ PUBLIC = {
     "forums:list", "forums:detail", "forums:comment",
     # So are showcases (publishing them is members-only).
     "showcases:list", "showcases:detail",
+    # The Toolbox (catalog, packs): Discover, the gallery and the license guide are open to
+    # anyone, as are a pack's page, export and files and its attribution (public packs; an
+    # unlisted one by its share link; anything else 404s, tests/toolbox/test_pack_share.py).
+    "catalog:discover", "catalog:discover_shelf", "catalog:discover_asset",
+    "packs:home", "packs:attribution", "packs:attribution_pack",
+    "packs:public", "packs:export", "packs:files",
+    "packs:shared", "packs:shared_export", "packs:shared_files", "packs:shared_attribution",
 }  # fmt: skip
 SAMPLE_KWARGS = {"key": "not-a-key", "uidb36": "1", "path": "not-a-page"}
 
@@ -574,6 +581,16 @@ def test_every_members_only_url_sends_an_anonymous_visitor_to_sign_in(client):
         "reports:bug_status",
         "reports:bug_assign",
         "reports:bug_comment",
+        "catalog:library",
+        "catalog:save",
+        "catalog:entry",
+        "catalog:settings",
+        "packs:list",
+        "packs:create",
+        "packs:builder",
+        "packs:visibility",
+        "packs:copy",
+        "packs:attribution_assets",
     } <= set(members_only)
 
 

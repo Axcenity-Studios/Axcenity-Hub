@@ -1,4 +1,4 @@
-"""Members' API tokens: making, checking and revoking them.
+"""Members' API tokens: making, checking, rotating and revoking them.
 
 A key is `axh_` and 43 random URL-safe characters (256 bits). Only its SHA-256 is stored
 (`ApiToken.digest`), so neither the database nor any page can give it back: the member sees
@@ -47,6 +47,23 @@ def create_token(user, name: str) -> tuple[ApiToken, str]:
         token = ApiToken.objects.create(
             user=user, name=name, prefix=key[:PREFIX_LENGTH], digest=digest(key)
         )
+    return token, key
+
+
+def rotate_token(user, pk: int) -> tuple[ApiToken, str] | None:
+    """Give `user`'s token `pk` a new key; returns it and the key, or None when they have no
+    such token (someone else's included).
+
+    The token keeps its name and place in the list; its old key stops working at once, and
+    `last_used` starts again (the new key hasn't been used).
+    """
+    key = new_key()
+    with transaction.atomic():
+        token = ApiToken.objects.select_for_update().filter(user=user, pk=pk).first()
+        if token is None:
+            return None
+        token.prefix, token.digest, token.last_used = key[:PREFIX_LENGTH], digest(key), None
+        token.save(update_fields=["prefix", "digest", "last_used"])
     return token, key
 
 

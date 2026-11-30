@@ -1,9 +1,10 @@
 # The Toolbox page (`/toolbox/`)
 
 `marketing:toolbox` (`ToolboxView`) is the overview of the Axcenity
-Toolbox, the companion asset tool. The Toolbox itself still lives in
-its own repository (`content.TOOLBOX_REPO_URL`) and runs on the
-visitor's machine; Phase 17 brings it into the Hub. `tests/test_toolbox.py`
+Toolbox, the companion asset tool. The Toolbox's repository
+(`content.TOOLBOX_REPO_URL`) still runs it on a visitor's machine; its
+apps also run inside the Hub under `/toolbox/gallery/` and beside it
+([toolbox-app.md](toolbox-app.md)). `tests/test_toolbox.py`
 enforces everything here.
 
 ## Files

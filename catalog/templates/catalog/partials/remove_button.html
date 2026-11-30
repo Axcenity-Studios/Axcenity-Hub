@@ -1,0 +1,5 @@
+{# Remove an entry from the library: opens the Remove dialog (#remove-dialog), which lists #}
+{# the packs the entry will leave (catalog/partials/remove_dialog.html). Without           #}
+{# JavaScript, or opened in a new tab, it's the same confirm as a page.                   #}
+{% url 'catalog:remove' entry.pk as remove_url %}
+<a class="card-action" href="{{ remove_url }}" hx-get="{{ remove_url }}" hx-target="#remove-dialog" hx-swap="innerHTML transition:false" aria-haspopup="dialog" aria-label="Remove {{ entry.asset.title }} from your library">{% include "toolbox/partials/icon.html" with name="trash" size=15 %}<span class="card-tip" aria-hidden="true">Remove</span></a>

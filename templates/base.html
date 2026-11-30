@@ -1,7 +1,7 @@
 {% load static shell_tags %}<!doctype html>
 {# The document every shell shares: the theme, fonts, stylesheet and shell.js.                   #}
 {# data-scheme-choice is always one of system/light/dark (config/theme.py validates the cookie). #}
-<html lang="en" data-theme="axcenity" data-scheme-choice="{{ theme_choice }}"{% if theme_choice != "system" %} data-scheme="{{ theme_choice }}"{% endif %}
+<html lang="en" data-theme="axcenity" data-scheme-choice="{{ theme_choice }}"{% if theme_choice != "system" %} data-scheme="{{ theme_choice }}"{% endif %}{% block html_attrs %}{% endblock %}
       style="--mark-url: url('{% static 'brand/mark-white.png' %}'); --word-url: url('{% static 'brand/wordmark-white.png' %}');">
 <head>
   <meta charset="utf-8">
@@ -15,6 +15,7 @@
   <link rel="preload" href="{% static 'fonts/Inter-Regular.ttf' %}" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="{% static 'fonts/Inter-SemiBold.ttf' %}" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="{% static 'fonts/PlusJakartaSans-Variable.ttf' %}" as="font" type="font/ttf" crossorigin>
+  {% block font_preloads %}{% endblock %}
   <script>
     // The colour scheme, before first paint so it never flashes: the visitor's
     // choice (data-scheme-choice, rendered from the validated ax-theme cookie),
@@ -39,7 +40,7 @@
   <script src="{% versioned_static 'js/shell.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="bg-app text-fg">
+<body class="bg-app text-fg"{% block body_attrs %}{% endblock %}>
 {% block body %}{% endblock %}
 </body>
 </html>

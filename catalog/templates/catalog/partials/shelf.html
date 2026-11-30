@@ -1,0 +1,50 @@
+{# One provider's shelf. Pending, it fetches itself once (hx-trigger="load") and is   #}
+{# replaced whole by the loaded shelf: results, "no matches", or an alert with Retry. #}
+{# Retry re-requests this shelf's own URL into this shelf only. A full page of       #}
+{# results ends with Load more (catalog/partials/load_more.html). A loaded shelf     #}
+{# also sends its provider's status out of band, so the status bar updates at once. #}
+<section id="{{ shelf.dom_id }}" class="shelf" aria-labelledby="{{ shelf.dom_id }}-title"{% if not shelf.loaded %} aria-busy="true" hx-get="{{ shelf.url }}" hx-trigger="load" hx-swap="outerHTML"{% endif %}>
+  <header class="shelf-head">
+    <span class="micro text-fg-muted">{{ shelf.number|stringformat:"02d" }}</span>
+    <h2 id="{{ shelf.dom_id }}-title" class="micro text-fg-strong">{{ shelf.name }}</h2>
+    <span class="shelf-rule" aria-hidden="true"></span>
+    {% if not shelf.loaded %}<span class="micro text-fg-weak shelf-searching">{% include "toolbox/partials/loader.html" with label="Searching" small=True %}</span>{% elif shelf.filtered_out %}<span class="micro text-fg-weak">Filtered out</span>{% elif shelf.error %}<span class="micro text-fg-weak">Unavailable</span>{% else %}{% include "catalog/partials/shelf_count.html" %}{% endif %}
+  </header>
+  {% if not shelf.loaded %}
+    {# Skeleton cards (a thumbnail and two lines, fading along the row) hold the layout, #}
+    {# and a badge with the logo loader floats over their middle, as in the prototype.  #}
+    <div class="shelf-loading">
+      <ul class="result-grid" aria-label="Loading {{ shelf.name }} results">
+        {% for _ in "123456" %}<li class="result-skeleton" aria-hidden="true"><span class="result-skeleton-thumb"></span><span class="result-skeleton-line"></span><span class="result-skeleton-line is-short"></span></li>{% endfor %}
+      </ul>
+      <div class="shelf-loading-badge" aria-hidden="true">{% include "toolbox/partials/loader.html" with label="Searching "|add:shelf.name %}</div>
+    </div>
+  {% elif shelf.error %}
+    <div role="alert" class="alert alert-error shelf-alert">
+      {% include "toolbox/partials/icon.html" with name="alert" size=20 %}
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-fg-strong">{{ shelf.name }} is unavailable</p>
+        <p class="text-sm text-fg-secondary mt-0.5">{{ shelf.error }}</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-quiet" hx-get="{{ shelf.url }}" hx-target="#{{ shelf.dom_id }}" hx-swap="outerHTML" hx-disabled-elt="this">Retry</button>
+    </div>
+  {% elif shelf.filtered_out %}
+    {# The license filters rule out every license this provider has: it wasn't asked. #}
+    <div class="shelf-empty shelf-filtered">
+      <p class="text-fg-strong">{% if shelf.provider_licenses %}Every {{ shelf.name }} asset is {{ shelf.provider_licenses }}, which your filters leave out.{% else %}No license allows that combination of filters.{% endif %}</p>
+      <p class="text-sm text-fg-weak mt-1"><a href="{{ shelf.clear_filters_url }}" class="entry-link">Clear filters</a> to see them.</p>
+    </div>
+  {% elif not shelf.records %}
+    <div class="shelf-empty">
+      <p class="text-fg-strong">No {{ shelf.name }} matches for <span class="font-mono">“{{ shelf.query }}”</span>{% if shelf.filters.active %} under your license filters{% endif %}.</p>
+      <p class="text-sm text-fg-weak mt-1">{% if shelf.filters.active %}Try other licenses, or <a href="{{ shelf.clear_filters_url }}" class="entry-link">clear filters</a>.{% else %}Try a different or broader phrase.{% endif %}</p>
+    </div>
+  {% else %}
+    <ul id="{{ shelf.results_id }}" class="result-grid">
+      {% for record in shelf.records %}{% include "catalog/partials/result_card.html" with tile=shelf.tile source_name=shelf.name %}{% endfor %}
+    </ul>
+    {% if shelf.has_more %}{% include "catalog/partials/load_more.html" %}{% endif %}
+  {% endif %}
+  <p class="shelf-credit"><a href="{{ shelf.credit_url }}" target="_blank" rel="noopener noreferrer">{{ shelf.credit }}</a></p>
+</section>
+{% if shelf.loaded %}{% include "toolbox/partials/provider_status.html" with status=shelf.status oob=True %}{% endif %}

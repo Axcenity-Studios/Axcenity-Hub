@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% load static django_htmx shell_tags toolbox_shell %}
+{# The Toolbox's shell inside the Hub (docs/frontend/toolbox-app.md): the title bar, the  #}
+{# sidebar, the content stage and the status bar, on the Hub's document (base.html: the  #}
+{# theme, fonts, stylesheet and the Hub's shell.js). Navigation is boosted (hx-boost on  #}
+{# <body>); links that leave the Toolbox turn the boost off, so a Hub page loads whole.   #}
+{% block html_attrs %}{% if panel_start %} data-panel-start="{{ panel_start }}"{% endif %}{% endblock %}
+{% block full_title %}{% block title %}Axcenity Toolbox{% endblock %} · Axcenity Toolbox{% endblock %}
+{% block description %}Axcenity Toolbox: find free game assets, keep them in a library and build packs Axcenity Engine imports.{% endblock %}
+{% block body_attrs %} hx-boost="true"{% endblock %}
+{# The chrome's medium weight (the title bar's chips), before the stylesheet, as the Hub's own. #}
+{% block font_preloads %}<link rel="preload" href="{% static 'fonts/Inter-Medium.ttf' %}" as="font" type="font/ttf" crossorigin>{% endblock %}
+{% block head %}
+  <script>
+    // Apply the side-panel state before first paint so it never flashes: the
+    // page's own start (data-panel-start: the main page starts collapsed), else
+    // the member's saved choice, else open (collapsed on a phone).
+    (function () {
+      var state = document.documentElement.dataset.panelStart || localStorage.getItem("ax-panel");
+      if (!state) state = matchMedia("(max-width: 767px)").matches ? "collapsed" : "open";
+      document.documentElement.dataset.panel = state;
+    })();
+    // Font gate, for a first full page load only (boosted navigation keeps the
+    // fonts loaded after that). A fresh document can paint before its fonts
+    // arrive, even from the cache. The title-bar chips' mono text is then
+    // invisible while their fill and white current-page underline still show: a
+    // stray white bar. Until JetBrains Mono is ready, <html data-fonts="loading">
+    // hides the chips whole. A 3 s cap (the browser's own limit for hiding
+    // block-display text) means a font that never loads can't hide the
+    // navigation for good.
+    (function () {
+      var root = document.documentElement, fonts = document.fonts, face = '10.5px "JetBrains Mono"';
+      if (!fonts || fonts.check(face)) return;
+      root.dataset.fonts = "loading";
+      function ready() { delete root.dataset.fonts; }
+      // The load promise can settle a frame before the text repaints in the new
+      // font, so wait two frames before showing the chips.
+      function settled() { requestAnimationFrame(function () { requestAnimationFrame(ready); }); }
+      fonts.load(face).then(settled, ready);
+      setTimeout(ready, 3000);
+    })();
+  </script>
+  {# Boosted navigation (hx-boost on <body>): links and forms fetch the next page and swap #}
+  {# its <body> in, so the document, stylesheet, fonts and scripts stay loaded. History    #}
+  {# snapshots are off, so Back refetches the page instead of restoring stale HTML, and   #}
+  {# error pages (404, 403, 500) swap in too, rather than a click silently doing nothing. #}
+  <meta name="htmx-config" content='{"globalViewTransitions": true, "historyCacheSize": 0, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "[45]..", "swap": true, "error": true}]}'>
+  {% htmx_script %}
+  {# Scripts load once, here, for every page: a boosted swap doesn't run a new page's <head>. #}
+  <script src="{% versioned_static 'toolbox/js/shell.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/password-toggle.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/sound-preview.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/card-actions.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/entry-drawer.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/entry-files.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/bundle-download.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/pack-sort.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/ambient.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/scroll-ruler.js' %}" defer></script>
+  <script src="{% versioned_static 'toolbox/js/motion.js' %}" defer></script>
+{% endblock %}
+{% block body %}
+{# The CSRF header lives on #app, not <body>: a boosted swap replaces #app but keeps <body>, #}
+{# and Django rotates the token at sign-in, so the header must come from the newest page.   #}
+<div id="app" class="h-screen flex flex-col" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if panel_start %} data-panel-start="{{ panel_start }}"{% endif %}>
+
+  {# ---------- Title bar: every item is a square h-8 chip, so they share one centre line ---------- #}
+  {# Text chips marked chip-swap trade their label for an icon on hover.                        #}
+  <header id="title-bar" class="h-12 shrink-0 flex items-center gap-1 px-3 border-b border-line bg-app">
+    {# hx-preserve keeps this exact element across boosted swaps, so the logo never re-decodes #}
+    {# (a blank frame with the chips sliding left). width/height reserve its space on first load. #}
+    {# The wordmark leaves the Toolbox for the Hub's Home (a whole page, not a boosted swap). #}
+    <a href="{% url 'marketing:home' %}" id="brand-link" hx-preserve hx-boost="false" class="brand-link flex items-center h-8 px-1.5" aria-label="Axcenity home">
+      <img src="{% static 'brand/wordmark-white.png' %}" alt="Axcenity" width="103" height="32" class="h-8 w-auto">
+      {# The shine (Phase 13): a band that sweeps the letters every 12 s, masked to the wordmark. #}
+      <i class="brand-shine" aria-hidden="true"></i>
+    </a>
+    <span class="w-px h-5 mx-2 bg-line-strong" aria-hidden="true"></span>
+    <a href="{% url 'packs:home' %}" id="home-button" class="bar-item chip-swap"{% if active_nav == "home" %} aria-current="page"{% endif %}><span class="chip-label">Home</span><span class="chip-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="home" size=16 %}</span></a>
+    <a href="{% url 'packs:home' %}" class="bar-item bar-item-app chip-swap"><span class="chip-label">Toolbox</span><span class="chip-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="toolbox" size=16 %}</span></a>
+    {% block breadcrumb_nav %}
+      <nav aria-label="Breadcrumb" class="hidden lg:flex items-center ml-1">
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        {% block breadcrumb %}{% endblock %}
+      </nav>
+    {% endblock %}
+
+    <div class="ml-auto flex items-center gap-1">
+      {# The colour scheme switch: System, Light, Dark in turn. shell.js switches at once #}
+      {# and saves the ax-theme cookie; without JavaScript the form posts the next choice. #}
+      <form method="post" action="{% url 'marketing:theme' %}" class="flex" hx-boost="false" data-theme-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" id="theme-toggle" class="bar-item bar-item-icon" name="choice" value="{{ theme_next }}"
+                aria-label="Theme: {{ theme_label }}. Switch to {{ theme_next_label }}" title="Theme: {{ theme_label }}">
+          <span class="scheme-icon" data-scheme-icon="system">{% include "toolbox/partials/icon.html" with name="monitor" size=16 %}</span>
+          <span class="scheme-icon" data-scheme-icon="light">{% include "toolbox/partials/icon.html" with name="sun" size=16 %}</span>
+          <span class="scheme-icon" data-scheme-icon="dark">{% include "toolbox/partials/icon.html" with name="moon" size=16 %}</span>
+        </button>
+      </form>
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:profile' %}" class="bar-item bar-item-user" title="Account settings" hx-boost="false">
+          {% include "toolbox/partials/icon.html" with name="user" size=16 %}<span>{{ user.username }}</span>
+        </a>
+        <form method="post" action="{% url 'account_logout' %}" class="flex" hx-boost="false">
+          {% csrf_token %}
+          <button type="submit" class="bar-item">
+            {% include "toolbox/partials/icon.html" with name="logout" size=16 %}<span>Sign out</span>
+          </button>
+        </form>
+      {% else %}
+        {# Signing in and up are the Hub's (allauth's entrance), loaded whole, then back here. #}
+        <a href="{% url 'account_login' %}?next={{ request.path|urlencode }}" class="bar-item" hx-boost="false">
+          {% include "toolbox/partials/icon.html" with name="login" size=16 %}<span>Sign in</span>
+        </a>
+        <a href="{% url 'account_signup' %}?next={{ request.path|urlencode }}" class="btn btn-primary btn-sm h-8 min-h-8 gap-1.5 ml-1 rounded-none" hx-boost="false">
+          {% include "toolbox/partials/icon.html" with name="user-plus" size=16 %}<span>Sign up</span>
+        </a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="flex flex-1 min-h-0">
+
+    {# ---------- Sidebar: one column (the activity bar and the side panel merged) ---------- #}
+    {# Collapsed, it's the icon strip (w-14), and each icon shows a .tip tooltip on hover.  #}
+    {# Expanded (w-64), each icon sits beside its label, and the page's own panel (Library  #}
+    {# filters, Account rows) follows under its title. Every row is h-11 with gap-1 and    #}
+    {# pt-1, and the icon keeps the same 3.5rem cell in both states, so nothing jumps.     #}
+    {# relative z-20 lifts the tooltips over the content. User request, 2026-11-05.        #}
+    <aside id="side-panel" aria-label="Sidebar" class="sidebar relative z-20 shrink-0 flex flex-col bg-app border-r border-line">
+      {# The section's icon, large and faint, whole and centred low in the open sidebar,  #}
+      {# behind its rows; it draws itself in (user requests, 2026-11-06). It clips itself, #}
+      {# so the tooltips still stick out.                                                  #}
+      {% with icon=active_nav|page_icon %}{% if icon %}<div class="side-watermark" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=icon size=24 %}</div>{% endif %}{% endwith %}
+      <nav id="activity-bar" aria-label="Main" class="shrink-0">
+        <div class="h-14 shrink-0 flex items-center border-b border-line">
+          <span class="act-icon"><button type="button" id="panel-toggle" class="act panel-toggle w-10 h-10 grid place-items-center"
+                  aria-controls="side-panel" aria-expanded="true">
+            <span class="when-open">{% include "toolbox/partials/icon.html" with name="panel-close" size=20 %}</span>
+            <span class="when-collapsed">{% include "toolbox/partials/icon.html" with name="panel-open" size=20 %}</span>
+            <span class="sr-only">Toggle side panel</span>
+            <span class="tip" aria-hidden="true">Collapse panel</span>
+          </button></span>
+          <span class="sidebar-title micro text-fg-secondary">{% block panel_title %}Explorer{% endblock %}</span>
+        </div>
+        <div class="flex flex-col gap-1 pt-1">
+          <a href="{% url 'catalog:discover' %}" aria-label="Discover" class="act act-row"
+             {% if active_nav == "discover" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="search" size=20 %}</span><span class="act-label" aria-hidden="true">Discover</span><span class="tip" aria-hidden="true">Discover</span></a>
+          <a href="{% url 'catalog:library' %}" aria-label="Library" class="act act-row"
+             {% if active_nav == "library" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="library" size=20 %}</span><span class="act-label" aria-hidden="true">Library</span><span class="tip" aria-hidden="true">Library</span></a>
+          <a href="{% url 'packs:list' %}" aria-label="Packs" class="act act-row"
+             {% if active_nav == "packs" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="pack" size=20 %}</span><span class="act-label" aria-hidden="true">Packs</span><span class="tip" aria-hidden="true">Packs</span></a>
+          <a href="{% url 'packs:attribution' %}" aria-label="Attribution" class="act act-row"
+             {% if active_nav == "attribution" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="license" size=20 %}</span><span class="act-label" aria-hidden="true">Attribution</span><span class="tip" aria-hidden="true">Attribution</span></a>
+        </div>
+      </nav>
+      {# The page's own panel, only while expanded. It scrolls on its own. #}
+      <div class="side-panel-inner flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        <div class="w-64">{% block side_panel %}{% endblock %}</div>
+      </div>
+      <nav aria-label="Account" class="shrink-0 flex flex-col gap-1 pt-1 pb-2 border-t border-line">
+        <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'account_login' %}{% endif %}"
+           aria-label="Account" class="act act-row" hx-boost="false"
+           {% if active_nav == "account" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="user" size=20 %}</span><span class="act-label" aria-hidden="true">Account</span><span class="tip" aria-hidden="true">Account</span></a>
+        <a href="{% url 'catalog:settings' %}" aria-label="Settings" class="act act-row"
+           {% if active_nav == "settings" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="gear" size=20 %}</span><span class="act-label" aria-hidden="true">Settings</span><span class="tip" aria-hidden="true">Settings</span></a>
+      </nav>
+    </aside>
+    {# ---------- Content ---------- #}
+    {# data-drop picks this page's glow colours. data-surface sets the mood: "showcase"      #}
+    {# pages (Home, Discover) get a stronger glow and the full-size mark; "work" pages (the   #}
+    {# default) a subtler glow and a smaller mark.                                           #}
+    {# .content-stage grows with the page, so the ambient glow (blobs placed at random by     #}
+    {# static/js/ambient.js, user request 2026-11-05) runs through all of it, however long.  #}
+    {# Layers, back to front: the glow, the mark (every page, never covered by the glow),    #}
+    {# then the content.                                                                     #}
+    <main id="content" class="relative flex-1 min-w-0 overflow-auto bg-panel grid-bg flex flex-col" data-drop="{{ active_nav|default:'home' }}" data-surface="{% block surface %}work{% endblock %}">
+      <div class="content-stage">
+      <div class="ambient" aria-hidden="true" data-ambient></div>
+      <div class="hero-atmosphere" aria-hidden="true"><i class="mark hero-mark"></i></div>
+      <div id="page-top" class="content-body content-gutter relative w-full max-w-[1500px] mx-auto px-8 lg:px-12 pt-14 pb-12 space-y-8">
+        {% block content %}{% endblock %}
+      </div>
+
+      {# Footer: the small brand signature. The giant faint watermark that used to sit   #}
+      {# above it was removed at the user's request (2026-11-05): pinned in view it was  #}
+      {# cut off behind content, and at the bottom it was rarely seen. The mark at the   #}
+      {# top right carries the logo on every page. The ambient glow runs behind it all. #}
+      <footer id="page-footer" class="relative mt-auto overflow-hidden">
+        <div class="content-gutter relative w-full max-w-[1500px] mx-auto px-8 lg:px-12 pt-12 pb-6">
+          <div class="brand-signature grid grid-cols-[1fr_auto_1fr] items-center gap-4 micro text-fg-secondary mt-6">
+            <span>Built for Axcenity Engine</span>
+            <i class="word w-20 text-fg-strong" aria-hidden="true"></i>
+            <span class="text-right">Axcenity Studios · 2026</span>
+          </div>
+        </div>
+      </footer>
+      </div>
+      {# The scroll ruler (Phase 12; on every page at the user's request, 2026-11-06): a     #}
+      {# scale down the right edge with this page's section index, from 80 rem only. A page   #}
+      {# lists its sections in the ruler_sections block, one partials/ruler_entry.html each,  #}
+      {# under the same conditions as the sections; the default is Top and End. Each entry is #}
+      {# a plain #anchor (htmx never boosts those), so it jumps without JavaScript;           #}
+      {# static/js/scroll-ruler.js adds the progress, the section in view and smooth jumps.   #}
+      <nav id="scroll-ruler" class="scroll-ruler hidden xl:flex" aria-label="Sections on this page" hx-boost="false" data-scroll-ruler>
+        <ol class="scroll-ruler-index">
+          {% block ruler_sections %}
+            {% include "toolbox/partials/ruler_entry.html" with target="page-top" label="Top" %}
+            {% include "toolbox/partials/ruler_entry.html" with target="page-footer" label="End" %}
+          {% endblock %}
+        </ol>
+        {% include "toolbox/partials/ruler_scale.html" %}
+      </nav>
+    </main>
+  </div>
+
+  {# ---------- Status bar (monochrome; each provider's last known status, and a member's saved count) ---------- #}
+  <footer id="status-bar" class="h-6 shrink-0 flex items-center gap-4 px-3 text-[11.5px] bg-app border-t border-line text-fg-secondary">
+    {# The mark is the logo loader while any htmx request runs (html[data-busy], static/js/motion.js). #}
+    <span id="status-loader" class="flex items-center gap-1.5 text-fg-strong"><i class="mark status-mark w-3" aria-hidden="true"></i>Toolbox</span>
+    {% provider_status_list as status_providers %}
+    {% for status in status_providers %}{% include "toolbox/partials/provider_status.html" %}{% endfor %}
+    {% if user.is_authenticated %}{% include "toolbox/partials/saved_count.html" %}{% endif %}
+  </footer>
+</div>
+{% endblock %}

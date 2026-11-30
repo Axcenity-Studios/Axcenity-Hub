@@ -16,6 +16,7 @@ its code).
 | [frontend/download.md](frontend/download.md) | the download page (`/download/`): the release from GitHub, the build kinds and their copy, system detection, the cache and fallbacks, the `.dl-*` classes |
 | [frontend/credits.md](frontend/credits.md) | the credits page (`/credits/`): the engine's NOTICE, every crate and Python package, `refresh_credits` and the lists it generates, NOTICE dividers, the `.cr-*` classes |
 | [frontend/toolbox.md](frontend/toolbox.md) | the Toolbox page (`/toolbox/`): its sections, the `.tb-*` panel classes, the commands and demo credentials, its screenshots and their capture record |
+| [frontend/toolbox-app.md](frontend/toolbox-app.md) | the Toolbox's own pages (`/toolbox/gallery/`, Discover, the library, packs, attribution, settings): its shell on the Hub's document, boosted navigation and the links that leave it, `templates/toolbox/`, `static/toolbox/js/`, `styles/toolbox.css` and its colour rules |
 | [frontend/documentation.md](frontend/documentation.md) | the docs at `/docs/`: re-syncing the snapshot, rendering and its link rules, heading ids, Luau highlighting, the three-column layout, the sidebar, `docs.js`, the API reference's layouts and type links, search |
 | [frontend/projects.md](frontend/projects.md) | the project pages: the setup checklist and its states, showing the webhook's values, copy buttons (`projects.js`), the cards, each step's help, the `.pj-*` classes |
 | [frontend/forums.md](frontend/forums.md) | the forum pages (posts, ratings, comments) and the report page, **HTMX** (loading, partials, targets, fallbacks, CSRF, errors), focus after a swap and the live region, `forums.js`, the `.fm-*` classes |
@@ -75,6 +76,8 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 - `templates/marketing/shell.html`: a skip link, the fixed
   nav (`partials/site_nav.html`), `<main id="content">` and the four-column
   footer (`partials/site_footer.html`).
+- `templates/toolbox/base.html`: the Toolbox's editor-style shell for its own pages
+  ([toolbox-app.md](frontend/toolbox-app.md)), with its own scripts and boosted navigation.
 - `templates/app/shell.html` (signed-in pages) and `templates/app/entrance.html`
   (sign in, sign up, reset): see [app-shell.md](frontend/app-shell.md). All three
   share `partials/theme_switch.html`.

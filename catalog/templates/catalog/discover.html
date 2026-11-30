@@ -1,0 +1,88 @@
+{% extends "toolbox/base.html" %}
+{% block title %}Discover{% endblock %}
+{% block surface %}showcase{% endblock %}
+{% block breadcrumb %}{% url 'catalog:discover' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="discover" icon="search" current=True %}{% endblock %}
+{# Discover's own side panel, like the library's (user request, 2026-11-06): license      #}
+{# filters. Commercial use keeps only licenses that allow it; License chips (each with  #}
+{# the license's symbols) keep only those licenses. The chips belong to the command     #}
+{# bar's form (form="discover-search") and submit it as they change (shell.js,          #}
+{# data-autosubmit), so the search reloads with the filters on every shelf, tile and   #}
+{# Shuffle link. ambientCG and Poly Haven are all CC0, so they drop out only when CC0   #}
+{# is ruled out. Without JavaScript, Apply submits them.                                #}
+{% block side_panel %}
+  <section id="discover-filters" class="mt-3 border-t border-line" aria-labelledby="discover-filters-title">
+    <div class="h-11 flex items-center justify-between gap-2 pl-5 pr-3"><span id="discover-filters-title" class="filter-group-title micro text-fg-secondary">{% include "toolbox/partials/icon.html" with name="filter" size=13 %}<span>Filters</span></span>{% if filters.active %}<a href="{{ clear_filters_url }}" class="panel-action" aria-label="Clear the license filters">{% include "toolbox/partials/icon.html" with name="close" size=14 %}<span class="micro">Clear</span></a>{% endif %}</div>
+    <fieldset class="px-5 pb-6 space-y-5">
+      <legend class="sr-only">Filter Discover by license</legend>
+      {% for group in filter_groups %}
+      <div class="filter-group" role="group" aria-label="{{ group.title }}"><p class="filter-group-title micro text-fg-muted">{% include "toolbox/partials/icon.html" with name=group.icon size=13 %}<span>{{ group.title }}</span></p>
+        <div class="flex flex-wrap gap-1.5">{% for chip in group.chips %}{% include "catalog/partials/filter_chip.html" with form_id="discover-search" control="discover-control" autosubmit=True %}{% endfor %}</div>
+      </div>
+      {% endfor %}
+      <p class="text-xs text-fg-muted leading-relaxed">ambientCG and Poly Haven are all CC0. Openverse sounds come in every license. <a href="{% url 'packs:attribution' %}" class="entry-link">What each license means</a></p>
+      <noscript><button type="submit" form="discover-search" class="btn btn-quiet btn-sm w-full">Apply</button></noscript>
+    </fieldset>
+  </section>
+{% endblock %}
+
+{# The scroll ruler's section index (base.html). #}
+{% block ruler_sections %}
+  {% include "toolbox/partials/ruler_entry.html" with target="discover-search" label="Search" %}
+  {% include "toolbox/partials/ruler_entry.html" with target="type-tiles" label="Types" %}
+  {% for shelf in shelves %}{% include "toolbox/partials/ruler_entry.html" with target=shelf.dom_id label=shelf.name %}{% endfor %}
+{% endblock %}
+{% block content %}
+  {% include "toolbox/partials/page_header.html" with label="Discover" heading="Find assets for your next pack." lead="Search free CC0 and Creative Commons libraries, save what fits, and build packs your Axcenity projects can import." %}
+
+  {# The command bar. "/" focuses it (shell.js) unless the cursor is already in a text field. #}
+  <form id="discover-search" method="get" action="{% url 'catalog:discover' %}" role="search" class="command-bar">
+    <input type="hidden" name="type" value="{{ kind }}">
+    <label for="discover-search-input" class="sr-only">Search {{ tile.label|lower }}</label>
+    {% include "toolbox/partials/icon.html" with name="search" size=20 %}
+    <input id="discover-search-input" type="search" name="q" value="{{ query }}" autocomplete="off"
+           maxlength="100" placeholder="Search {{ tile.label|lower }}…" data-search-shortcut>
+    <span class="micro text-fg-muted hidden md:inline">{{ tile.provider_names }}</span>
+    <kbd class="command-key" title="Press / to search">/</kbd>
+  </form>
+
+  {# The four type tiles. Colour here means asset type, and nothing else. #}
+  <nav id="type-tiles" aria-label="Asset types" class="type-tiles">
+    {% for choice, url in tiles %}
+      <a href="{{ url }}" class="type-tile"{% if choice.key == kind %} aria-current="true"{% endif %}>
+        <span class="flex items-center justify-between">
+          <span class="{{ choice.text_class }}">{% include "toolbox/partials/icon.html" with name=choice.key size=22 %}</span>
+          <span class="micro text-fg-muted">{{ forloop.counter|stringformat:"02d" }}</span>
+        </span>
+        <span class="type-tile-label">{{ choice.label }}</span>
+        <span class="text-[12.5px] text-fg-weak">{{ choice.blurb }}</span>
+        <span class="micro text-fg-muted mt-2">{{ choice.provider_names }}</span>
+        <span class="type-tile-bar {{ choice.bar_class }}" aria-hidden="true"></span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if filters.active %}
+    <p id="discover-filter-note" class="discover-filter-note">{% include "toolbox/partials/icon.html" with name="filter" size=14 %}<span>Only <strong>{{ filters.summary }}</strong> results.</span><a href="{{ clear_filters_url }}" class="entry-link">Clear filters</a></p>
+  {% endif %}
+
+  {# With no query, the shelves show a random pick for the type, so Discover always has #}
+  {# something to look at. Shuffle swaps it for a different one.                      #}
+  {% if featured %}
+    <div id="featured-pick" class="featured-pick">
+      <span class="micro text-fg-muted">Random pick</span>
+      <p class="text-fg-strong">{{ tile.label }} for <span class="font-mono">“{{ featured }}”</span></p>
+      <a href="{{ shuffle_url }}" class="btn btn-sm btn-quiet">Shuffle</a>
+      <p class="text-[12.5px] text-fg-weak basis-full">{{ tile.search_hint }}</p>
+    </div>
+  {% endif %}
+
+  <div id="discover-shelves" class="space-y-10">
+    {% for shelf in shelves %}
+      {% include "catalog/partials/shelf.html" %}
+    {% endfor %}
+  </div>
+  {# The shelves' "Add to pack" buttons open this; a visitor's buttons sign in instead. #}
+  {% if user.is_authenticated %}{% include "catalog/partials/pack_picker.html" %}{% endif %}
+  {# The slide-over drawer a result's title fills (catalog/partials/discover_drawer.html). #}
+  <dialog id="discover-drawer" class="drawer-dialog" aria-labelledby="entry-title"></dialog>
+{% endblock %}

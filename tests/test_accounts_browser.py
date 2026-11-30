@@ -191,7 +191,16 @@ def test_a_member_makes_an_api_token_sees_its_key_once_and_the_tab_fits(open_hom
     page.wait_for_selector("[data-token-created]")
     key = page.locator("[data-token-key]").inner_text().strip()
     assert key.startswith("axh_") and len(key) == 47
-    assert page.locator(".pj-copy").is_visible()
+    page.wait_for_selector(".pj-copy", state="visible")  # shown by js/projects.js
+    # The key starts at the left edge, under its label, not after a label column.
+    assert page.evaluate(
+        "Math.abs(document.querySelector('[data-token-key]').getBoundingClientRect().left"
+        " - document.querySelector('.ac-key-label').getBoundingClientRect().left) <= 1"
+    )
+    assert (
+        "won't be able to see this key again"
+        in page.locator("[data-token-done-warning]").inner_text()
+    )
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert page.evaluate(
         "[...document.querySelectorAll('.app-panel, .pj-panel, .app-actions .btn')]"
@@ -203,5 +212,34 @@ def test_a_member_makes_an_api_token_sees_its_key_once_and_the_tab_fits(open_hom
     page.get_by_role("link", name="I've copied it").click()
     page.wait_for_selector("[data-token-count='2']")
     assert key not in page.content()
+    assert ApiToken.objects.filter(user=user).count() == 2
+    if width >= 640:
+        # Each row's text and its Rotate and Revoke buttons share one centre line.
+        assert page.evaluate(
+            "[...document.querySelectorAll('[data-token]')].every(row => {"
+            "  const centre = box => (box.top + box.bottom) / 2;"
+            "  const range = document.createRange(); range.selectNodeContents(row.cells[2]);"
+            "  const text = centre(range.getBoundingClientRect());"
+            "  return [...row.querySelectorAll('.btn')].every("
+            "    button => Math.abs(centre(button.getBoundingClientRect()) - text) <= 1.5);"
+            "})"
+        )
+    page.screenshot(path=f"screenshots/accounts/tokens-two-{width}-{scheme}.png", full_page=True)
+
+    # Rotating: a warning first, then the password again, then the new key once.
+    page.get_by_role("link", name="Rotate Laptop").click()
+    page.wait_for_selector("[data-rotate-warning]")
+    assert (
+        "until you update it with the new key" in page.locator("[data-rotate-warning]").inner_text()
+    )
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.screenshot(path=f"screenshots/accounts/token-rotate-{width}-{scheme}.png", full_page=True)
+    page.get_by_role("button", name="Rotate token").click()
+    page.wait_for_url("**/accounts/reauthenticate/**")
+    page.fill("input[name=password]", PASSWORD)
+    page.locator("form[action$='/reauthenticate/'] button[type=submit]").click()
+    page.wait_for_selector("[data-token-rotated]")
+    new_key = page.locator("[data-token-key]").inner_text().strip()
+    assert new_key.startswith("axh_") and new_key != key
     assert ApiToken.objects.filter(user=user).count() == 2
     assert errors == []

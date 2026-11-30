@@ -1,0 +1,17 @@
+{% extends "toolbox/base.html" %}
+{% block title %}New pack{% endblock %}
+{% block breadcrumb %}{% url 'packs:list' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="packs" icon="pack" %}{% url 'packs:create' as crumb2_url %}{% include "toolbox/partials/crumb.html" with href=crumb2_url label="new" icon="plus" current=True %}{% endblock %}
+{% block side_panel %}{% include "packs/partials/pack_nav.html" %}{% endblock %}
+{% block content %}
+  {# A centred column, like every page narrower than the content (docs/FRONTEND.md). #}
+  <section class="pack-new-page max-w-3xl mx-auto w-full space-y-5">
+    {% include "toolbox/partials/page_header.html" with label="New pack" heading="Start a pack." lead="Name the kit and say what it's for. It stays private until you make it public." compact=True %}
+    <form id="new-pack-form" method="post" action="{% url 'packs:create' %}" class="pack-form space-y-5" novalidate>{% csrf_token %}
+      {% include "toolbox/partials/form_fields.html" %}
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="btn btn-primary">Create pack</button>
+        <a href="{% url 'packs:list' %}" class="btn btn-quiet">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,1648 @@
+/*
+  The Axcenity Toolbox's styles, ported with its apps (catalog, packs) and imported by
+  source.css after the Hub's own rules. Everything here styles the Toolbox's shell
+  (templates/toolbox/base.html, inside #app) and its pages; the Hub's tokens, fonts,
+  buttons, logo primitives and light mode come from source.css.
+
+  Colour rules (docs/frontend/toolbox-app.md):
+  - The chrome is monochrome, on the Hub's tokens.
+  - The four type colours mean asset type and nothing else.
+  - The only other colours are each page's ambient glow (#content[data-drop]).
+  - tests/toolbox/test_theme.py checks every hex value in this file.
+*/
+
+/* Asset-type tokens (four of the editor's accents). Type only. */
+@theme {
+  --color-texture: #F2A15A;
+  --color-hdri: #6C8CFF;
+  --color-model: #4CC38A;
+  --color-sound: #A48AFF;
+}
+
+@layer components {
+
+  /* Hover is a full inversion: dark chrome turns white with black content,
+     and white buttons turn black with white content (see the unlayered
+     .btn rules below). Chrome corners are square throughout. */
+
+  /* The current page is marked the same way everywhere: white text, a
+     slightly lifted fill and a 2px white bar (left edge in the activity bar
+     and side panel, bottom edge on title-bar chips). */
+
+  /* Activity bar entries: grey, white when current, inverted on hover. */
+  .act { position: relative; color: var(--color-fg-weak); transition: color 0.15s, background-color 0.15s; }
+  .act[aria-current="page"] { color: var(--color-fg-strong); background: var(--color-surface); }
+  html[data-pointer] .act:hover, .act:focus-visible { color: var(--color-on-ink); background: var(--color-ink); }
+  .act[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--color-ink); }
+
+  /* Icon tooltips: a white label that slides out to the right of the
+     activity bar after a short pause. */
+  .tip { position: absolute; left: calc(100% + 8px); top: 50%; z-index: 30; white-space: nowrap; pointer-events: none;
+    padding: 0.45rem 0.6rem 0.35rem; font-family: var(--font-mono); font-size: 10.5px; line-height: 1; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--color-on-ink); background: var(--color-ink);
+    opacity: 0; transform: translate(-4px, -50%); transition: opacity 0.12s ease, transform 0.12s ease; }
+  .panel-toggle > .tip { left: calc(100% + 16px); } /* the toggle is inset 8px in its cell */
+  html[data-pointer] .act:hover > .tip, .act:focus-visible > .tip { opacity: 1; transform: translate(0, -50%); transition-delay: 0.2s; }
+
+  /* Side-panel rows: the same height as activity-bar entries, so they line up. */
+  .panel-row { position: relative; display: flex; align-items: center; height: 2.75rem; padding-inline: 1.25rem;
+    font-size: 15px; font-weight: 500; color: var(--color-fg-secondary); transition: color 0.15s, background-color 0.15s; }
+  .panel-row[aria-current="page"] { color: var(--color-fg-strong); font-weight: 600; background: var(--color-control); }
+  .panel-row[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--color-ink); }
+  html[data-pointer] .panel-row:hover, .panel-row:focus-visible { color: var(--color-on-ink); background: var(--color-ink); }
+  /* A row's icon (user request, 2026-11-06): 16 px, muted, and inverted with the row. */
+  .panel-row { gap: 0.7rem; }
+  .panel-row-icon { display: grid; flex: none; color: var(--color-fg-muted); transition: color 0.15s; }
+  .panel-row[aria-current="page"] .panel-row-icon { color: var(--color-fg-strong); }
+  html[data-pointer] .panel-row:hover .panel-row-icon, .panel-row:focus-visible .panel-row-icon { color: inherit; }
+  .panel-row-count { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--color-fg-muted); }
+  html[data-pointer] .panel-row:hover .panel-row-count, .panel-row:focus-visible .panel-row-count { color: inherit; }
+  /* A folding group of rows (the guide's licenses): the summary is a row with a chevron. */
+  .panel-fold > summary { list-style: none; cursor: pointer; }
+  .panel-fold > summary::-webkit-details-marker { display: none; }
+  .panel-fold-chevron { display: grid; color: var(--color-fg-muted); transition: transform 0.2s; }
+  .panel-fold[open] .panel-fold-chevron { transform: rotate(180deg); }
+  html[data-pointer] .panel-fold > summary:hover .panel-fold-chevron, .panel-fold > summary:focus-visible .panel-fold-chevron { color: inherit; }
+  .panel-fold-rows .panel-row { height: 2.25rem; padding-left: 2.25rem; font-size: 13.5px; }
+  .panel-fold-rows { padding-bottom: 0.25rem; }
+  /* A filter group's label, with its icon. */
+  .filter-group-title { display: flex; align-items: center; gap: 0.4rem; }
+
+  /* Title-bar chips: one height (h-8) and line-height 1, so the labels, icons
+     and wordmark share a centre line. */
+  .bar-item, .crumb { display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; padding-inline: 0.625rem;
+    border-radius: 0; font-family: var(--font-mono); font-size: 10.5px; line-height: 1; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--color-fg-weak); transition: color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+  /* Mono caps sit ~2px above the wordmark's letters at line-height 1; this
+     drops the text (not the icons) onto the wordmark's centre line. */
+  .bar-item > span, .crumb > span, .crumb-sep { padding-top: 4px; }
+  .bar-item > span, .crumb > span { text-indent: 0.07em; } /* balance the tracking after the last letter */
+  .bar-item-app { color: var(--color-fg-secondary); } /* "TOOLBOX": a step brighter than the other chips */
+  html[data-pointer] .bar-item:hover, .bar-item:focus-visible, html[data-pointer] .crumb:hover, .crumb:focus-visible { color: var(--color-on-ink); background: var(--color-ink); }
+  .bar-item-user { color: var(--color-fg-strong); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+  html[data-pointer] .bar-item-user:hover, .bar-item-user:focus-visible { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .crumb { color: var(--color-fg-muted); padding-inline: 0.5rem; }
+  .bar-item[aria-current="page"], .crumb[aria-current="page"] { color: var(--color-fg-strong); background: var(--color-surface);
+    box-shadow: inset 0 -2px 0 var(--color-ink); }
+  .crumb-sep { font-family: var(--font-mono); font-size: 10.5px; line-height: 1; color: var(--color-line-strong); padding-inline: 0.125rem; }
+
+  /* Label-to-icon swap: the label and icon share one grid cell, so the chip
+     keeps the label's width and the icon fades up in its place on hover. */
+  .chip-swap { display: inline-grid; place-items: center; }
+  .chip-swap > span { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .chip-swap > .chip-icon { display: grid; padding-top: 0; text-indent: 0; opacity: 0; transform: translateY(6px) scale(0.7); }
+  html[data-pointer] .chip-swap:hover > .chip-label, .chip-swap:focus-visible > .chip-label { opacity: 0; transform: translateY(-6px); }
+  html[data-pointer] .chip-swap:hover > .chip-icon, .chip-swap:focus-visible > .chip-icon { opacity: 1; transform: none; }
+
+  /* The wordmark is a white image, so it inverts to black with the chip. */
+  .brand-link { transition: background-color 0.15s; }
+  .brand-link img { filter: var(--logo-filter, none); transition: filter 0.15s; }
+  html[data-pointer] .brand-link:hover, .brand-link:focus-visible { background: var(--color-ink); }
+  html[data-pointer] .brand-link:hover img, .brand-link:focus-visible img { filter: var(--logo-filter-hover, invert(1)); }
+
+  .panel-toggle { transition: color 0.15s, background-color 0.15s; }
+
+  /* Home hero search: the page's one prominent, primary action. Square, to
+     match the geometric chrome. */
+  .hero-search { display: flex; align-items: center; gap: 0.75rem; max-width: 42rem; height: 3.5rem; padding: 0 0.5rem 0 1.1rem;
+    color: var(--color-fg-weak); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition: box-shadow 0.15s, color 0.15s; }
+  .hero-search:focus-within { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .hero-search input { flex: 1; min-width: 0; height: 100%; background: transparent; outline: none; font-size: 16px; color: var(--color-fg-strong); }
+  .hero-search input::placeholder { color: var(--color-fg-muted); }
+
+  /* Working-surface toolbar (Library): search and sort in one square,
+     bordered strip directly under the page header. Disabled controls stay
+     visible (while the library is empty) so the layout is set. */
+  .work-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem;
+    background: var(--color-app); border: 1px solid var(--color-line); }
+  .toolbar-search, .toolbar-field { display: flex; align-items: center; gap: 0.6rem; height: 2.5rem; padding: 0 0.85rem;
+    color: var(--color-fg-muted); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .toolbar-search { flex: 1 1 18rem; }
+  .toolbar-search input, .toolbar-field select { min-width: 0; background: transparent; outline: none; font-size: 14px; color: var(--color-fg-strong); }
+  .toolbar-search input { flex: 1; }
+  .toolbar-search input::placeholder { color: var(--color-fg-muted); }
+  .toolbar-field select { color: var(--color-fg-secondary); }
+  .toolbar-search:focus-within, .toolbar-field:focus-within { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .work-toolbar :disabled { cursor: not-allowed; }
+  /* The library's pager: Previous, "Page N of M", Next. */
+  .library-pager { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+
+  /* ---------- Discover ---------- */
+  /* The command bar: square like the home hero search, with a "/" key hint. */
+  .command-bar { display: flex; align-items: center; gap: 0.75rem; height: 3.5rem; padding: 0 0.85rem 0 1.1rem;
+    color: var(--color-fg-weak); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition: box-shadow 0.15s, color 0.15s; }
+  .command-bar:focus-within { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .command-bar input[type="search"] { flex: 1; min-width: 0; height: 100%; background: transparent; outline: none;
+    font-size: 17px; color: var(--color-fg-strong); }
+  .command-bar input::placeholder { color: var(--color-fg-muted); }
+  .command-key { display: grid; place-items: center; min-width: 1.6rem; height: 1.6rem; font-family: var(--font-mono);
+    font-size: 12px; color: var(--color-fg-secondary); background: var(--color-control);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+
+  /* Type tiles. The icon and the bottom bar take the tile's type colour; the
+     bar grows in under the current type. Everything else stays monochrome. */
+  .type-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  @media (min-width: 48rem) { .type-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .type-tile { position: relative; display: flex; flex-direction: column; gap: 0.15rem; padding: 1rem 1rem 1.1rem;
+    overflow: hidden; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: box-shadow 0.15s, background-color 0.15s; }
+  html[data-pointer] .type-tile:hover, .type-tile:focus-visible { background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .type-tile[aria-current="true"] { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-fg-muted); }
+  .type-tile-label { margin-top: 0.85rem; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem;
+    letter-spacing: -0.02em; color: var(--color-fg-strong); }
+  .type-tile-bar { position: absolute; inset: auto 0 0; height: 2px; transform: scaleX(0); transform-origin: left;
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .type-tile[aria-current="true"] .type-tile-bar { transform: scaleX(1); }
+
+  /* Shelves: a numbered mono header with a rule, then a grid of result cards. */
+  .shelf { display: grid; gap: 1rem; }
+  .shelf-head { display: flex; align-items: center; gap: 1rem; }
+  .shelf-rule { flex: 1; height: 1px; background: var(--color-line); }
+  .result-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 48rem) { .result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 80rem) { .result-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 96rem) { .result-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  /* A result card. Its title link is stretched over the card (::after), so the
+     whole card opens the provider's page; a sound's play button sits above it. */
+  .result-card { position: relative; display: flex; flex-direction: column; height: 100%;
+    background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 0.15s; }
+  /* Keyboard focus, not a mouse click, keeps the edge lit (and the details open). */
+  html[data-pointer] .result-card:hover, .result-card:has(:focus-visible), .result-card[data-details="open"] {
+    box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .result-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .result-link:focus-visible { outline: none; }
+  .result-card:has(.result-link:focus-visible) { box-shadow: inset 0 0 0 2px var(--color-ink); }
+  .result-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden;
+    background: var(--color-inset); }
+  .result-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* A texture's thumbnail is a square tile: a square frame shows all of it, and
+     contain keeps any odd-shaped one whole too, never cropped top and bottom. */
+  .result-card[data-kind="texture"] .result-thumb { aspect-ratio: 1 / 1; }
+  .result-card[data-kind="texture"] .result-thumb img { object-fit: contain; }
+  /* The type icon under the thumbnail: seen only when there is no image to cover it. */
+  .result-fallback { opacity: 0.7; }
+  /* Status bar: each provider's last known status, in monochrome only. */
+  .status-item { display: flex; align-items: center; gap: 0.375rem; }
+  .status-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: var(--color-fg-muted); }
+  .status-item[data-status="ok"] .status-dot { background: var(--color-fg-strong); }
+  .status-item[data-status="error"] { color: var(--color-fg-strong); }
+  .shelf-credit { font-size: 11.5px; color: var(--color-fg-muted); }
+  .shelf-credit a { transition: color 0.15s; }
+  html[data-pointer] .shelf-credit a:hover, .shelf-credit a:focus-visible { color: var(--color-fg-strong); }
+  /* minmax(0, 1fr): without it the column grows to fit a long author list, and
+     the ellipsis below never gets the chance to cut it. */
+  .result-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.6rem 0.75rem 0.7rem; }
+  .result-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600;
+    color: var(--color-fg-strong); }
+  .result-meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 11.5px; color: var(--color-fg-weak); }
+  /* A long author list is cut with an ellipsis; the details panel shows it whole. */
+  .result-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Card actions: small squares in the card's top-right corner, over the
+     thumbnail and above the stretched link. Discover: Save (or the "In library"
+     check), Add to pack, Details. Library: Add to pack, Details, Remove. Translucent until hovered, then inverted like the chrome.
+     The row lets the pointer through between its squares, so those clicks still
+     open the card's link. Forms inside it are display: contents, so a save
+     error's message can wrap onto its own line below the squares. */
+  .card-actions { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; z-index: 3; display: flex;
+    flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; pointer-events: none; }
+  .card-actions > * { pointer-events: auto; }
+  .card-actions form { display: contents; }
+  .card-action { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+    color: var(--color-fg-strong); background: color-mix(in srgb, var(--color-app) 80%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); backdrop-filter: blur(6px);
+    transition: color 0.15s, background-color 0.15s; }
+  html[data-pointer] .card-action:hover, .card-action:focus-visible { color: var(--color-on-ink);
+    background: var(--color-ink); outline: none; }
+  /* "In library" and a pinned Details stay inverted. */
+  .card-action.is-on, .card-action[aria-pressed="true"] { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .card-action:disabled { cursor: progress; }
+  .card-actions .htmx-request .card-action, .card-actions .htmx-request.card-action { animation: shelf-pulse 1s ease-in-out infinite; }
+  /* Each square's name, in a small mono tip below it, after a short hover. */
+  .card-tip { position: absolute; top: calc(100% + 0.3rem); right: 0; padding: 0.25rem 0.4rem; white-space: nowrap;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
+    color: var(--color-on-ink); background: var(--color-ink); opacity: 0; transform: translateY(-0.2rem);
+    pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
+  html[data-pointer] .card-action:hover .card-tip, .card-action:focus-visible .card-tip { opacity: 1; transform: none;
+    transition-delay: 0.2s; }
+  .save-busy { display: none; }
+  .save-slot.htmx-request .save-label { display: none; }
+  .save-slot.htmx-request .save-busy { display: inline; }
+  /* A failed save: Save becomes Try again (the alert icon in the error colour) and
+     the message sits on its own line under the squares. It hides the details. */
+  .card-action.is-error > svg { color: var(--color-error); }
+  html[data-pointer] .card-action.is-error:hover > svg, .card-action.is-error:focus-visible > svg { color: inherit; }
+  .save-error-text { order: 1; flex-basis: 100%; display: flex; gap: 0.4rem; padding: 0.5rem 0.6rem; font-size: 11.5px;
+    line-height: 1.35; color: var(--color-fg-secondary); background: var(--color-elevated);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .save-error-text > svg { flex: none; margin-top: 1px; color: var(--color-error); }
+  .result-card:has(.save-error) .result-details { display: none; }
+
+  /* Library cards: the result card's frame, with the type (its icon in the type
+     colour), the title, and a row holding the status chip and the rating. */
+  .library-type { display: flex; align-items: center; gap: 0.4rem; color: var(--color-fg-secondary); }
+  .library-type-icon { display: grid; }
+  .library-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
+  .status-chip { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 0.4rem;
+    color: var(--color-fg-secondary); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .status-chip[data-status="testing"] { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .status-chip[data-status="approved"] { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .status-chip[data-status="rejected"] { color: var(--color-fg-muted); text-decoration: line-through; }
+  /* .star-rating, not .rating: DaisyUI's own .rating component paints every child as a
+     grey 24 px block, which hid these stars. */
+  .star-rating { display: flex; gap: 1px; color: var(--color-fg-muted); }
+  .star-rating .star { display: grid; }
+  .star-rating .is-on { color: var(--color-fg-strong); }
+  .star-rating .is-on svg { fill: currentColor; }
+  .rating-none { font-size: 11.5px; color: var(--color-fg-muted); }
+  /* The community rating: every member's average for the asset, and how many
+     rated it. A filled star in grey, so it never reads as the member's own stars. */
+  .community-rating { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 11.5px; color: var(--color-fg-secondary); }
+  .community-rating svg { fill: currentColor; color: var(--color-fg-weak); }
+  .community-average { font-weight: 600; color: var(--color-fg-strong); }
+  .community-count { color: var(--color-fg-muted); }
+  .library-community { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem;
+    color: var(--color-fg-muted); }
+  .result-community { margin-top: 0.2rem; }
+  .entry-community { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 12.5px; }
+  .entry-community .community-rating { font-size: 12.5px; }
+  .entry-community-note { color: var(--color-fg-muted); }
+
+  /* Hover or keyboard focus shows the card's full details, rising over the lower
+     part of the thumbnail and stopping under the corner actions. It ignores the
+     pointer, so a click still opens the source. A mouse click leaves no
+     :focus-visible behind, so the panel goes once the pointer leaves, unless
+     Details keeps it open (data-details="open", static/js/card-actions.js). */
+  .result-details { position: absolute; inset: auto 0 0; z-index: 2; max-height: calc(100% - 2.75rem); overflow: hidden;
+    display: grid; gap: 0.5rem; padding: 0.7rem 0.75rem 0.75rem; pointer-events: none;
+    background: var(--color-elevated); box-shadow: inset 0 0 0 1px var(--color-fg-secondary);
+    opacity: 0; transform: translateY(0.5rem); transition: opacity 0.18s, transform 0.18s; }
+  html[data-pointer] .result-card:hover .result-details, .result-card:has(:focus-visible) .result-details,
+  .result-card[data-details="open"] .result-details { opacity: 1; transform: none; }
+  /* Kept open, it takes the pointer, so a long tag list can scroll. */
+  .result-card[data-details="open"] .result-details { pointer-events: auto; overflow-y: auto; }
+  .result-details-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--color-fg-strong);
+    overflow-wrap: anywhere; }
+  /* One grid for the whole list (each row's <div> is display: contents), so the label
+     column is as wide as the longest label ("Commercial"), never a fixed width the
+     mono caps spill out of into the value beside them. */
+  .result-details-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 0.75rem;
+    font-size: 11.5px; color: var(--color-fg-secondary); }
+  .result-details-list > div { display: contents; }
+  .result-details-list dt { color: var(--color-fg-muted); padding-top: 1px; white-space: nowrap; }
+  .result-details-list dd { overflow-wrap: anywhere; }
+
+  /* A sound's play button, top left of the thumbnail and above the stretched link
+     and the details, with a thin progress line along the thumbnail's foot. */
+  .sound-play { position: absolute; top: 0.6rem; left: 0.6rem; z-index: 3; display: grid; place-items: center;
+    width: 2.5rem; height: 2.5rem; color: var(--color-on-ink); background: var(--color-ink);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--color-shade) 45%, transparent); transition: transform 0.15s; }
+  html[data-pointer] .sound-play:hover, .sound-play:focus-visible { transform: scale(1.06); }
+  .sound-play:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .sound-play:disabled { opacity: 0.45; cursor: not-allowed; }
+  .sound-play-icon { display: grid; }
+  .sound-play .when-playing, [data-sound-card][data-sound="playing"] .when-paused,
+  [data-sound-card][data-sound="loading"] .when-paused { display: none; }
+  [data-sound-card][data-sound="playing"] .when-playing, [data-sound-card][data-sound="loading"] .when-playing { display: grid; }
+  [data-sound-card][data-sound="loading"] .sound-play { animation: shelf-pulse 1s ease-in-out infinite; }
+  .sound-progress { position: absolute; inset: auto 0 0; z-index: 2; height: 2px; background: var(--color-ink);
+    transform: scaleX(var(--progress, 0)); transform-origin: left; }
+  [data-sound-card]:not([data-sound="playing"]):not([data-sound="paused"]) .sound-progress { display: none; }
+  /* In a pack item's small square thumbnail, the button sits in the middle, a size down. */
+  .sound-play.is-small { top: 50%; left: 50%; width: 2rem; height: 2rem; transform: translate(-50%, -50%); }
+  html[data-pointer] .sound-play.is-small:hover, .sound-play.is-small:focus-visible { transform: translate(-50%, -50%) scale(1.06); }
+
+  /* A result's license: its symbols beside its name (user request, 2026-11-06). */
+  .result-license { display: inline-flex; flex: none; align-items: center; gap: 0.3rem; color: var(--color-fg-muted); }
+  .license-symbols.is-small { gap: 0.1rem; color: var(--color-fg-secondary); }
+  /* Discover's license filters: the note over the shelves while any is on, and a
+     chip's icons (a license's symbols) before its label. */
+  .discover-filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.55rem 0.8rem;
+    font-size: 13px; color: var(--color-fg-secondary); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .discover-filter-note strong { color: var(--color-fg-strong); }
+  .filter-chip-icons { display: inline-flex; gap: 0.1rem; margin-right: 0.35rem; }
+  /* Discover's drawer and result page (catalog/partials/discover_detail.html). */
+  .preview-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
+  .preview-save { display: grid; gap: 0.35rem; }
+  .preview-save form { display: contents; }
+  .preview-save .is-saved { color: var(--color-on-ink); background: var(--color-ink); }
+  .preview-license { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .preview-license > .status-chip { margin-left: auto; }
+  .preview-variants { display: grid; gap: 0.35rem; }
+  .preview-variants li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.7rem; font-size: 13px;
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .preview-variant-meta { margin-left: auto; font-size: 12px; color: var(--color-fg-weak); }
+  .discover-asset-page { width: 100%; max-width: 48rem; margin-inline: auto; }
+
+  /* Load more: a full-width square button under the grid, and the end note. */
+  .shelf-more { display: grid; }
+  .shelf-more-button { width: 100%; height: 2.75rem; }
+  .shelf-more-busy { display: none; }
+  .shelf-more-button.htmx-request .shelf-more-label { display: none; }
+  .shelf-more-button.htmx-request .shelf-more-busy { display: inline-flex; }
+  .shelf-end { padding: 0.75rem 0; text-align: center; font-size: 12.5px; color: var(--color-fg-muted); }
+
+  /* The featured (random) search shown when Discover has no query. */
+  .featured-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+  /* A pending shelf: skeleton cards (a thumbnail block and two text lines) that fade
+     along the row, under a badge holding the logo loader. */
+  .shelf-loading { position: relative; }
+  .result-skeleton { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.9rem;
+    background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line);
+    animation: shelf-pulse 1.4s ease-in-out infinite; }
+  .result-skeleton:nth-child(2) { opacity: 0.9; }
+  .result-skeleton:nth-child(3) { opacity: 0.8; }
+  .result-skeleton:nth-child(4) { opacity: 0.7; }
+  .result-skeleton:nth-child(5) { opacity: 0.6; }
+  .result-skeleton:nth-child(6) { opacity: 0.5; }
+  .result-skeleton-thumb { aspect-ratio: 4 / 3; margin-bottom: 0.35rem; background: var(--color-inset); }
+  .result-skeleton-line { height: 0.7rem; width: 72%; margin-inline: 0.75rem; background: var(--color-control); }
+  .result-skeleton-line.is-short { width: 46%; }
+  .shelf-loading-badge { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .shelf-empty { padding: 2.5rem 1.5rem; text-align: center; background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+
+  /* Side-panel filter groups (Library): a mono label over a row of square chips. */
+  .filter-group { display: grid; gap: 0.5rem; }
+  /* Each chip is a <label> around a visually hidden checkbox or radio. A chip
+     that's on is inverted, like the current page in the bars. */
+  /* position: relative keeps the chip's sr-only input inside the chip. Without it the
+     input was placed against the sidebar (which doesn't clip, for its tooltips), so a
+     long tag list pushed hidden inputs below the window and the whole page scrolled on
+     into empty space (user report, 2026-11-05). */
+  .filter-chip { position: relative; display: inline-flex; align-items: center; height: 1.75rem; padding: 0 0.6rem; font-size: 12.5px;
+    color: var(--color-fg-secondary); cursor: pointer; user-select: none;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); transition: color 0.15s, background-color 0.15s; }
+  html[data-pointer] .filter-chip:hover:not(:has(:disabled)) { color: var(--color-fg-strong); background: var(--color-control-hover); }
+  .filter-chip:has(:checked) { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  html[data-pointer] .filter-chip:has(:checked):hover:not(:has(:disabled)) { color: var(--color-on-ink); background: var(--color-ink); }
+  .filter-chip:has(:focus-visible) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .filter-chip:has(:disabled) { color: var(--color-fg-muted); box-shadow: inset 0 0 0 1px var(--color-line); cursor: not-allowed; }
+  /* A tag chip's count: how many of the member's entries carry the tag. */
+  .filter-chip-count { margin-left: 0.4rem; font-family: var(--font-mono); font-size: 10.5px; color: var(--color-fg-muted); }
+  .filter-chip:has(:checked) .filter-chip-count { color: inherit; opacity: 0.7; }
+
+  /* The pack picker: a square native <dialog> over a dimmed page, opened by a
+     card's Add to pack button. */
+  .picker-dialog { width: min(26rem, calc(100vw - 2rem)); margin: auto; padding: 0; color: var(--color-fg);
+    background: var(--color-panel); border: 1px solid var(--color-line-strong);
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--color-shade) 50%, transparent); }
+  .picker-dialog::backdrop { background: color-mix(in srgb, var(--color-shade) 55%, transparent); }
+  .picker-panel { display: grid; }
+  .picker-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+    padding: 1.1rem 1.25rem 0.9rem; border-bottom: 1px solid var(--color-line); }
+  .picker-title { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; line-height: 1.3;
+    letter-spacing: -0.02em; color: var(--color-fg-strong); overflow-wrap: anywhere; }
+  .picker-close { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; color: var(--color-fg-secondary);
+    transition: color 0.15s, background-color 0.15s; }
+  html[data-pointer] .picker-close:hover, .picker-close:focus-visible { color: var(--color-on-ink); background: var(--color-ink); outline: none; }
+  .picker-body { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; }
+  .picker-list { display: grid; gap: 0.25rem; }
+  .picker-empty { padding: 1rem; text-align: center; font-size: 13px; color: var(--color-fg-weak);
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .picker-note { display: flex; gap: 0.5rem; font-size: 12px; line-height: 1.45; color: var(--color-fg-weak); }
+  .picker-note > svg { flex: none; margin-top: 1px; }
+  .picker-foot { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.1rem; }
+
+  /* The library drawer: a native <dialog> sliding in from the right over a dimmed
+     page, filled by a card's title (catalog/partials/entry_drawer.html). */
+  .drawer-dialog { position: fixed; inset: 0 0 0 auto; width: min(34rem, 100vw); height: 100dvh; max-width: none;
+    max-height: none; margin: 0; padding: 0; color: var(--color-fg); background: var(--color-panel);
+    border-left: 1px solid var(--color-line-strong);
+    box-shadow: -24px 0 60px color-mix(in srgb, var(--color-shade) 45%, transparent); }
+  .drawer-dialog[open] { animation: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .drawer-dialog::backdrop { background: color-mix(in srgb, var(--color-shade) 55%, transparent); }
+  @keyframes drawer-in { from { transform: translateX(100%); } }
+  .drawer-panel { display: flex; flex-direction: column; min-height: 100%; }
+  .drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; height: 3.5rem; padding: 0 0.75rem 0 1.25rem; background: var(--color-panel);
+    border-bottom: 1px solid var(--color-line); }
+  .drawer-body { padding: 1.25rem; }
+
+  /* One entry: the thumbnail, the heading, then sections under mono labels. */
+  .entry { display: grid; gap: 1.25rem; }
+  .entry-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden;
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .entry-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .entry[data-kind="texture"] .entry-thumb { aspect-ratio: 1 / 1; width: 100%; max-width: 22rem; justify-self: center; }
+  .entry[data-kind="texture"] .entry-thumb img { object-fit: contain; }
+  .entry-head { display: grid; gap: 0.35rem; }
+  .entry-title { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.2;
+    letter-spacing: -0.02em; color: var(--color-fg-strong); overflow-wrap: anywhere; }
+  .entry-byline { font-size: 13px; color: var(--color-fg-weak); }
+  .entry-section { display: grid; gap: 0.85rem; padding-top: 1.1rem; border-top: 1px solid var(--color-line); }
+  .entry-field { display: grid; gap: 0.5rem; }
+  .entry-notes { width: 100%; min-height: 7rem; padding: 0.6rem 0.75rem; font-size: 14px; line-height: 1.5; resize: vertical;
+    color: var(--color-fg-strong); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    outline: none; transition: box-shadow 0.15s; }
+  .entry-notes:focus { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .entry-notes::placeholder { color: var(--color-fg-muted); }
+  /* The status line under the review: "Saved", or an error with Try again. */
+  .entry-save-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 1.5rem;
+    font-size: 12.5px; color: var(--color-fg-muted); }
+  .entry-save-status[data-save-status="saved"] { color: var(--color-fg-secondary); }
+  .entry-save-status[data-save-status="error"] { color: var(--color-fg-strong); }
+  .entry-save-status[data-save-status="error"] > svg { color: var(--color-error); }
+  .entry-save-link { text-decoration: underline; text-underline-offset: 2px; color: var(--color-fg-strong); }
+  html[data-pointer] .entry-save-link:hover, .entry-save-link:focus-visible { color: var(--color-on-ink);
+    background: var(--color-ink); text-decoration: none; outline: none; }
+
+  /* The rating: five star radios, filled up to the chosen one (a star is on when
+     it, or a later star, is checked), with a hover preview, and a clear choice. */
+  .rate-stars { display: flex; gap: 0.15rem; }
+  .rate-star { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; cursor: pointer; color: var(--color-fg-muted);
+    transition: color 0.12s; }
+  .rate-star:has(input:checked), .rate-star:has(~ .rate-star input:checked) { color: var(--color-fg-strong); }
+  .rate-star:has(input:checked) svg, .rate-star:has(~ .rate-star input:checked) svg { fill: currentColor; }
+  html[data-pointer] .rate-stars:hover .rate-star { color: var(--color-fg-muted); }
+  html[data-pointer] .rate-stars:hover .rate-star svg { fill: none; }
+  html[data-pointer] .rate-stars .rate-star:hover, html[data-pointer] .rate-stars .rate-star:has(~ .rate-star:hover) { color: var(--color-fg-strong); }
+  html[data-pointer] .rate-stars .rate-star:hover svg, html[data-pointer] .rate-stars .rate-star:has(~ .rate-star:hover) svg { fill: currentColor; }
+  .rate-star:has(:focus-visible), .rate-clear:has(:focus-visible) { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+  .rate-clear { font-size: 12.5px; color: var(--color-fg-weak); cursor: pointer; }
+  html[data-pointer] .rate-clear:hover { color: var(--color-fg-strong); }
+  .rate-clear .when-unrated, .rate-clear:has(input:checked) .when-rated { display: none; }
+  .rate-clear:has(input:checked) .when-unrated { display: inline; }
+  .rate-clear:has(input:checked) { color: var(--color-fg-muted); cursor: default; }
+
+  /* License, credit and files. */
+  .entry-facts { display: grid; gap: 0.5rem; font-size: 13px; color: var(--color-fg-secondary); }
+  .entry-facts > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; }
+  .entry-facts dt { color: var(--color-fg-muted); padding-top: 2px; }
+  .entry-facts dd { overflow-wrap: anywhere; }
+  .entry-attribution { white-space: pre-line; }
+  .entry-link { color: var(--color-fg-strong); text-decoration: underline; text-underline-offset: 2px;
+    text-decoration-color: var(--color-line-strong); transition: text-decoration-color 0.15s; }
+  html[data-pointer] .entry-link:hover, .entry-link:focus-visible { text-decoration-color: currentColor; }
+  .entry-variants { display: grid; gap: 0.25rem; }
+  .entry-variant { background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .entry-variant summary { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.75rem; cursor: pointer;
+    font-size: 13px; color: var(--color-fg-strong); }
+  .entry-variant-meta { font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-muted); white-space: nowrap; }
+  .entry-files { display: grid; gap: 0.3rem; padding: 0.25rem 0.75rem 0.7rem; font-size: 12.5px; }
+  .entry-files li { display: flex; justify-content: space-between; gap: 1rem; min-width: 0; }
+  .entry-files a { min-width: 0; overflow-wrap: anywhere; }
+  .entry-files span { flex: none; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-muted); }
+  .entry-foot { display: flex; justify-content: flex-end; padding-top: 1.1rem; border-top: 1px solid var(--color-line); }
+
+  /* The drawer's list of the packs an entry is in. */
+  .entry-packs { display: grid; gap: 0.35rem; font-size: 13px; }
+  .entry-packs li { display: flex; justify-content: space-between; gap: 1rem; min-width: 0; }
+  .entry-packs span { flex: none; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-muted); }
+
+  /* The entry's full page: centred, the entry in the main column and what's around it
+     (similar entries, featuring packs) in a side column on wide screens (user report,
+     2026-11-05: it sat off to the left). On the page, the thumbnail and the title sit
+     side by side. */
+  .entry-layout { display: grid; gap: 1.25rem; width: 100%; max-width: 76rem; margin-inline: auto; align-items: start; }
+  .entry-back { justify-self: start; }
+  @media (min-width: 1100px) {
+    .entry-layout { grid-template-columns: minmax(0, 1fr) 22rem; }
+    .entry-back { grid-column: 1 / -1; }
+    .entry-aside { position: sticky; top: 1.5rem; }
+  }
+  .entry-page { padding: 1.5rem; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .entry-aside { padding: 0.25rem 1.5rem 1.5rem; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+  @media (min-width: 720px) {
+    .entry-page .entry { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: end; }
+    .entry-page .entry > :not(.entry-thumb, .entry-head) { grid-column: 1 / -1; }
+  }
+  .entry-related { display: grid; gap: 1.25rem; }
+  .drawer-body .entry-related { margin-top: 1.25rem; }
+
+  /* Who set the status, when and why, under the status chips. */
+  .entry-status-detail { display: grid; gap: 0.5rem; margin-top: -0.25rem; }
+  .entry-status-note { display: grid; gap: 0.3rem; font-size: 12.5px; color: var(--color-fg-weak); }
+  .entry-status-who { display: flex; flex-wrap: wrap; gap: 0.15rem 0.35rem; }
+  .entry-status-who > span:first-child { color: var(--color-fg-strong); font-weight: 600; }
+  .entry-status-reason { color: var(--color-fg); font-style: italic; overflow-wrap: anywhere; }
+  .entry-status-history summary { cursor: pointer; color: var(--color-fg-muted); width: max-content; }
+  html[data-pointer] .entry-status-history summary:hover { color: var(--color-fg-strong); }
+  .entry-status-history ol { display: grid; gap: 0.35rem; margin-top: 0.45rem; padding-left: 0.75rem; border-left: 1px solid var(--color-line-strong); }
+  .entry-status-history li { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; }
+  .entry-status-history-status { color: var(--color-fg-secondary); font-weight: 600; }
+  .entry-status-history q { flex-basis: 100%; color: var(--color-fg); font-style: italic; }
+  .entry-reason input { width: 100%; height: 2.25rem; padding: 0 0.75rem; font-size: 13px; color: var(--color-fg-strong);
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line-strong); outline: none; transition: box-shadow 0.15s; }
+  .entry-reason input:focus { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .entry-reason input::placeholder { color: var(--color-fg-muted); }
+
+  /* Files: the member's bundle, then the variants told apart by resolution, format and package. */
+  .file-badge { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 0.4rem; font-family: var(--font-mono);
+    font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-line-strong); white-space: nowrap; }
+  .file-badge-default { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .entry-bundle { display: grid; gap: 0.55rem; padding: 0.9rem 1rem; background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .entry-bundle-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+  .entry-bundle-defaults { font-size: 12px; }
+  .entry-bundle-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 13px; color: var(--color-fg-strong); }
+  .entry-bundle-package { margin-left: 0.15rem; }
+  .entry-bundle-meta { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-muted); }
+  .entry-bundle-maps { font-size: 12.5px; color: var(--color-fg-secondary); }
+  .entry-bundle-note { font-size: 12px; color: var(--color-fg-weak); }
+  .entry-bundle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding-top: 0.15rem; }
+  .entry-bundle-actions .btn { gap: 0.4rem; }
+  .entry-bundle-status { font-size: 12px; color: var(--color-fg-secondary); }
+  .entry-bundle[data-bundle-state="error"] .entry-bundle-status { color: var(--color-fg-strong); }
+  .entry-bundle-progress { height: 2px; background: var(--color-line); opacity: 0; transition: opacity 0.2s; }
+  .entry-bundle-progress > span { display: block; height: 100%; width: calc(var(--progress, 0) * 100%); background: var(--color-ink); transition: width 0.2s; }
+  .entry-bundle[data-bundle-state="working"] .entry-bundle-progress { opacity: 1; }
+  .entry-file-filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
+  .entry-file-filter legend { margin-bottom: 0.4rem; }
+  .entry-file-filter > label { margin: 0 0.3rem 0.3rem 0; }
+  .entry-variant-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .entry-variant-package { font-size: 12.5px; color: var(--color-fg-secondary); }
+  .entry-files li { align-items: baseline; }
+  .entry-file-role { flex: none; width: 6.75rem; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--color-fg-muted); }
+  .entry-files a { flex: 1; }
+  .entry-files .entry-file-size { flex: none; }
+
+  /* Similar entries: a small thumbnail (the provider's, over the type icon) and the title. */
+  .entry-similar { display: grid; gap: 0.25rem; }
+  .entry-similar-link { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line); transition: background-color 0.15s, box-shadow 0.15s; }
+  html[data-pointer] .entry-similar-link:hover, .entry-similar-link:focus-visible { background: var(--color-control-hover);
+    box-shadow: inset 0 0 0 1px var(--color-ink); outline: none; }
+  .entry-similar-thumb { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    overflow: hidden; background: var(--color-panel); }
+  .entry-similar-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .entry-similar-text { display: grid; gap: 0.15rem; min-width: 0; }
+  .entry-similar-title { font-size: 13px; font-weight: 600; color: var(--color-fg-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-find-more { justify-self: start; gap: 0.4rem; }
+  .entry-featured-title { min-width: 0; overflow-wrap: anywhere; color: var(--color-fg-strong); }
+
+  /* A faint cropped mark in the drawer's lower corner, behind its content, so the logo
+     stays in view while the drawer covers the page (user request, 2026-11-05). */
+  .drawer-panel { position: relative; isolation: isolate; }
+  .drawer-body { position: relative; z-index: 1; }
+  .drawer-mark { position: absolute; right: -4rem; bottom: -3rem; z-index: 0; width: 18rem; color: var(--color-ink);
+    opacity: 0.045; pointer-events: none; }
+
+  /* The library's Tags fold: the first eight, then "Show N more" / "Show fewer". */
+  .filter-more > summary { list-style: none; }
+  .filter-more > summary::-webkit-details-marker { display: none; }
+  .filter-more-toggle { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; height: 1.75rem;
+    padding: 0 0.5rem; font-size: 12px; color: var(--color-fg-secondary); cursor: pointer; transition: color 0.15s, background-color 0.15s; }
+  html[data-pointer] .filter-more-toggle:hover, .filter-more-toggle:focus-visible { color: var(--color-on-ink); background: var(--color-ink); outline: none; }
+  .filter-more-toggle > svg { transition: transform 0.2s; }
+  .filter-more[open] > .filter-more-toggle > svg { transform: rotate(180deg); }
+  .filter-more:not([open]) .when-open, .filter-more[open] .when-closed { display: none; }
+
+  /* Settings: the download defaults, one group of chips per form. */
+  .settings-panel { display: grid; gap: 1.25rem; padding: 1.5rem; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .settings-panel-head { display: grid; gap: 0.35rem; }
+  .settings-panel-title { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; letter-spacing: -0.02em; color: var(--color-fg-strong); }
+  .settings-group fieldset { display: grid; gap: 0.5rem; }
+  .settings-hint { font-size: 12px; color: var(--color-fg-muted); }
+
+  /* The Add to pack picker's packs, and the Remove confirm's list of packs. */
+  .picker-body-list { display: grid; gap: 0.75rem; }
+  .picker-pack { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%;
+    min-height: 2.75rem; padding: 0.5rem 0.75rem; text-align: left; font-size: 13.5px; color: var(--color-fg-strong);
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); transition: color 0.15s, background-color 0.15s; }
+  .picker-pack-title { min-width: 0; overflow-wrap: anywhere; }
+  .picker-pack-meta { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; color: var(--color-fg-muted); }
+  html[data-pointer] button.picker-pack:hover, button.picker-pack:focus-visible { color: var(--color-on-ink);
+    background: var(--color-ink); outline: none; }
+  html[data-pointer] button.picker-pack:hover .picker-pack-meta, button.picker-pack:focus-visible .picker-pack-meta { color: inherit; }
+  .picker-pack.is-in { color: var(--color-fg-secondary); }
+  .picker-pack.is-in .picker-pack-meta { color: var(--color-fg-strong); }
+  .htmx-request .picker-pack, .picker-pack:disabled { cursor: progress; opacity: 0.6; }
+  .picker-alert, .picker-added { display: flex; gap: 0.5rem; padding: 0.6rem 0.75rem; font-size: 13px; line-height: 1.45;
+    color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .picker-alert > svg { flex: none; margin-top: 2px; color: var(--color-error); }
+  .picker-added > svg { flex: none; margin-top: 2px; }
+  .remove-packs { display: grid; gap: 0.25rem; }
+  .remove-packs li { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.75rem; font-size: 13px;
+    color: var(--color-fg-strong); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .remove-packs svg { flex: none; color: var(--color-fg-muted); }
+  .remove-page { width: 100%; max-width: 30rem; margin-inline: auto; background: var(--color-panel); border: 1px solid var(--color-line-strong); }
+
+  /* Packs: the side panel's New, the member's pack cards, and the builder. */
+  .panel-action { display: inline-flex; align-items: center; gap: 0.3rem; height: 1.75rem; padding: 0 0.5rem;
+    color: var(--color-fg-secondary); transition: color 0.15s, background-color 0.15s; }
+  html[data-pointer] .panel-action:hover, .panel-action:focus-visible { color: var(--color-on-ink); background: var(--color-ink); outline: none; }
+  .pack-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+  .pack-card { position: relative; display: flex; flex-direction: column; gap: 0.6rem; min-height: 11rem; padding: 1rem;
+    background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 0.15s; }
+  html[data-pointer] .pack-card:hover, .pack-card:has(:focus-visible) { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .pack-card-title { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; line-height: 1.3;
+    letter-spacing: -0.02em; color: var(--color-fg-strong); overflow-wrap: anywhere; }
+  .pack-card-link { outline: none; }
+  .pack-card-link::after { content: ""; position: absolute; inset: 0; }
+  .pack-card-description { font-size: 13px; line-height: 1.5; color: var(--color-fg-weak);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pack-card-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .pack-card-tags span { padding: 0.1rem 0.4rem; font-size: 11.5px; color: var(--color-fg-secondary);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  /* The main page (Phase 9): the four steps for visitors, and the public gallery's cards,
+     each a 2 x 2 mosaic of its first four thumbnails (the providers' images over each
+     asset's type icon, empty tiles after a short pack), then the title, owner, tags and
+     the count by type. The title's link is stretched over the card, to the pack's page. */
+  .home-steps { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .home-step { display: grid; gap: 0.5rem; align-content: start; padding: 1.1rem; background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .home-step-number { color: var(--color-fg-muted); }
+  .home-step-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; color: var(--color-fg-strong);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .home-step-title { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; color: var(--color-fg-strong); }
+  .home-step p { font-size: 13.5px; line-height: 1.55; color: var(--color-fg-weak); }
+  .gallery-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .gallery-card { position: relative; display: flex; flex-direction: column; background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 0.15s; }
+  html[data-pointer] .gallery-card:hover, .gallery-card:has(:focus-visible) { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .gallery-mosaic { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 1px; background: var(--color-line); }
+  .gallery-tile { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; overflow: hidden;
+    background: var(--color-inset); }
+  .gallery-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .gallery-tile.is-blank { background: var(--color-panel); }
+  .gallery-card-body { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; padding: 0.9rem 1rem 1rem; }
+  .gallery-card-summary { margin-top: auto; padding-top: 0.25rem; }
+  .pack-card-page { position: relative; z-index: 1; color: var(--color-fg-secondary); text-decoration: underline; text-underline-offset: 2px; }
+  html[data-pointer] .pack-card-page:hover, .pack-card-page:focus-visible { color: var(--color-fg-strong); outline: none; }
+  /* The orbit hero (Phase 12; after Artcraft's hero, user requests 2026-11-06). The hero
+     fills the first screen as a cover (the content's height: the window less the title
+     and status bars) and reaches the content's top. The text sits centred in front
+     (.home-hero-text, on a soft pool of the panel colour so it reads over the rings); the
+     orbit (#home-orbit) fills the hero behind it, fading out down its lower half into the
+     page, and the page clips it at its sides. The stage is a square wider than the
+     window, centred on the hero: faint grey guide rings, then up to three texture rings
+     (their line a 40 % pseudo-element in border-texture), the busiest outermost, its tiles
+     --tile rem across (bigger further out). Each arm turns its tile to its angle; the tile
+     turns back, and its face counter-spins against the ring, so every texture stays
+     upright. Textures float as cut-outs (.is-cutout: their transparent renders, no tile,
+     a shadow that follows the shape); no image shows the texture icon in a frame. A
+     hovered tile, or keyboard focus in the orbit, pauses it; reduced motion stills it.
+     No logo: the page's faint mark sits below the hero here. Only the tiles take the
+     pointer, and the text's own controls sit above them. */
+  .home-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+    min-height: calc(100dvh - var(--cover-offset, 4.5rem)); padding: 4rem 0 6rem; overflow-x: visible; overflow-y: clip; }
+  #content:has(#home-orbit) .content-stage { overflow-x: clip; }
+  .home-hero-text { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2rem;
+    width: 100%; max-width: 46rem; text-align: center; pointer-events: none; }
+  .home-hero-text::before { content: ""; position: absolute; inset: -6rem -9rem; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-panel) 85%, transparent) 35%, color-mix(in srgb, var(--color-panel) 45%, transparent) 65%, transparent); }
+  .home-hero-text :is(a, button, input, label, form) { pointer-events: auto; }
+  .home-hero-text .page-hero { margin-inline: auto; }
+  .home-hero-text .page-hero-kicker { justify-content: center; }
+  .home-hero-text .page-hero p { margin-inline: auto; }
+  .home-hero-text .hero-search { width: 100%; }
+  /* The layer reaches past the hero's sides (a mask paints only inside its own box); the
+     page clips it at the content's edges. */
+  .orbit { position: absolute; inset: 0 -50vw; z-index: 1; pointer-events: none;
+    mask-image: linear-gradient(to bottom, transparent, var(--color-ink) 4rem, var(--color-ink) 55%, transparent); }
+  .orbit-stage { position: absolute; left: 50%; top: 50%; width: min(max(96vw, 150dvh), 140rem); aspect-ratio: 1 / 1; translate: -50% -50%; }
+  @media (max-width: 40rem) { .orbit-stage { width: 160vw; } }
+  .orbit-guide, .orbit-ring { position: absolute; left: 50%; top: 50%; width: var(--ring-size); aspect-ratio: 1 / 1;
+    translate: -50% -50%; border-radius: 50%; }
+  .orbit-guide { border: 1px solid var(--color-line); opacity: 0.7; }
+  .orbit-guide.is-dashed { border-style: dashed; border-color: var(--color-line-strong); opacity: 0.4; }
+  /* The ring's line is a pseudo-element at 40 %, so it blends into the page while its
+     tiles stay solid; it takes the ring's border-<kind> colour. */
+  .orbit-ring { margin: 0; padding: 0; list-style: none; border-width: 0;
+    animation: orbit-spin var(--spin) linear infinite; }
+  .orbit-ring::before { content: ""; position: absolute; inset: 0; border: 1px solid; border-color: inherit;
+    border-radius: 50%; opacity: 0.4; pointer-events: none; }
+  .orbit-ring.is-reverse { animation-direction: reverse; }
+  .orbit-arm { position: absolute; inset: 0; rotate: var(--angle); pointer-events: none; }
+  .orbit-thumb { --size: calc(var(--tile) * var(--tile-scale, 1) * 1rem);
+    position: absolute; left: 50%; top: 0; display: block; width: var(--size); height: var(--size);
+    translate: -50% -50%; rotate: calc(-1 * var(--angle)); pointer-events: auto; outline: none; }
+  .orbit-face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+    background: var(--color-inset); box-shadow: 0 0 0 1px var(--color-line-strong), 0 10px 26px var(--color-shade);
+    animation: orbit-spin var(--spin) linear infinite reverse; transition: box-shadow 0.15s; }
+  .orbit-ring.is-reverse .orbit-face { animation-direction: normal; }
+  .orbit-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.2s; }
+  .orbit-face .result-fallback { opacity: 0.9; }
+  html[data-pointer] .orbit-thumb:hover .orbit-face { box-shadow: 0 0 0 2px var(--color-ink), 0 10px 26px var(--color-shade); }
+  .orbit-thumb:focus-visible .orbit-face { box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 4px var(--color-panel); }
+  /* Cut-outs: the render alone, a little bigger, its shadow following its shape. If its
+     image is missing or fails (shell.js removes it), the framed tile and type icon return. */
+  .orbit-thumb.is-cutout { --size: calc(var(--tile) * var(--tile-scale, 1) * 1.3rem); }
+  .orbit-thumb.is-cutout .orbit-face:has(img) { overflow: visible; background: none; box-shadow: none; }
+  .orbit-thumb.is-cutout .orbit-face:has(img) .result-fallback { display: none; }
+  .orbit-thumb.is-cutout img { object-fit: contain; filter: drop-shadow(0 12px 16px var(--color-shade)); }
+  html[data-pointer] .orbit-thumb.is-cutout:hover img { scale: 1.08; }
+  .orbit-thumb.is-cutout:focus-visible .orbit-face:has(img) { box-shadow: none; outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .orbit:has(.orbit-thumb:hover) .orbit-ring, .orbit:has(.orbit-thumb:hover) .orbit-face,
+  .orbit:focus-within .orbit-ring, .orbit:focus-within .orbit-face { animation-play-state: paused; }
+  .orbit.is-fallback .orbit-face .result-fallback { opacity: 1; }
+  @media (max-width: 40rem) { .orbit { --tile-scale: 0.62; } }
+  @keyframes orbit-spin { to { transform: rotate(360deg); } }
+  /* The scroll ruler (Phase 12; on every page at the user's request, 2026-11-06), from
+     80 rem only (xl:flex): fixed down the content's right edge, between the title and
+     status bars. The scale (partials/ruler_scale.html) has a minor tick every 2 % and a
+     numbered major every 10 %, an ink fill and a cursor at the scroll position
+     (--ruler-progress, from scroll-ruler.js). Left of it, the page's section index:
+     evenly spaced without JavaScript; scroll-ruler.js places each entry level with its
+     section's place in the page ([data-placed], --at). An entry's number is a CSS
+     counter; its label slides out on hover or keyboard focus; the section in view gets
+     aria-current="true". Monochrome chrome. */
+  .scroll-ruler { position: fixed; right: 0.75rem; top: 4.25rem; bottom: 2.75rem; z-index: 15; gap: 0.5rem; pointer-events: none;
+    text-shadow: 0 0 4px var(--color-panel), 0 0 10px var(--color-panel); }
+  .scroll-ruler-index { position: relative; display: flex; flex-direction: column; justify-content: space-between;
+    margin: 0; padding: 0; list-style: none; counter-reset: ruler; }
+  .scroll-ruler[data-placed] .scroll-ruler-index { display: block; width: 2.6rem; }
+  .scroll-ruler[data-placed] .scroll-ruler-index > li { position: absolute; right: 0; top: var(--at, 0); translate: 0 -50%; }
+  .scroll-ruler-link { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; height: 1.5rem;
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1;
+    color: var(--color-fg-secondary); pointer-events: auto; outline: none; counter-increment: ruler; }
+  .scroll-ruler-number::before { content: counter(ruler, decimal-leading-zero); }
+  .scroll-ruler-label { position: absolute; right: calc(100% + 0.4rem); padding: 0.4rem 0.5rem 0.3rem; white-space: nowrap; text-shadow: none;
+    background: var(--color-ink); color: var(--color-on-ink); opacity: 0; translate: 0.35rem 0; pointer-events: none;
+    transition: opacity 0.15s, translate 0.15s; }
+  html[data-pointer] .scroll-ruler-link:hover .scroll-ruler-label, .scroll-ruler-link:focus-visible .scroll-ruler-label { opacity: 1; translate: 0 0; }
+  html[data-pointer] .scroll-ruler-link:hover, .scroll-ruler-link:focus-visible, .scroll-ruler-link[aria-current="true"] { color: var(--color-fg-strong); }
+  .scroll-ruler-link:focus-visible .scroll-ruler-number { box-shadow: 0 2px 0 var(--color-ink); }
+  .scroll-ruler-tick { width: 0.5rem; height: 1px; background: currentColor; transition: width 0.15s; }
+  .scroll-ruler-link[aria-current="true"] .scroll-ruler-tick { width: 0.9rem; background: var(--color-ink); }
+  .scroll-ruler-scale { position: relative; width: 1.6rem;
+    background: repeating-linear-gradient(to bottom, var(--color-line-strong) 0 1px, transparent 1px 2%) left / 0.35rem 100% no-repeat; }
+  .scroll-ruler-scale::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 1px; background: var(--color-line-strong); }
+  .scroll-ruler-major { position: absolute; left: 0; top: var(--at); display: flex; align-items: center; gap: 0.3rem; translate: 0 -50%;
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.06em; line-height: 1; color: var(--color-fg-muted); }
+  .scroll-ruler-major::before { content: ""; width: 0.65rem; height: 1px; background: var(--color-fg-muted); }
+  .scroll-ruler-fill { position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--color-ink);
+    transform: scaleY(var(--ruler-progress, 0)); transform-origin: top; }
+  .scroll-ruler-cursor { position: absolute; left: -0.3rem; top: calc(var(--ruler-progress, 0) * 100%); width: 0.95rem; height: 2px;
+    translate: 0 -50%; background: var(--color-ink); }
+  .content-body [id] { scroll-margin-top: 1.5rem; }
+  .content-body [tabindex="-1"]:focus { outline: none; }
+  /* Your packs as a list (user request, 2026-11-06): one row per pack, the same facts as a
+     card, the title's link stretched over the row. The toolbar's Grid / List switch is
+     two square options, the current one inverted. */
+  .layout-switch { display: inline-flex; box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .layout-option { display: inline-flex; align-items: center; gap: 0.35rem; height: 2rem; padding: 0 0.65rem; font-size: 12.5px;
+    color: var(--color-fg-secondary); transition: color 0.15s, background-color 0.15s; }
+  .layout-option[aria-current="true"] { color: var(--color-on-ink); background: var(--color-ink); }
+  html[data-pointer] .layout-option:hover, .layout-option:focus-visible { color: var(--color-on-ink); background: var(--color-ink); outline: none; }
+  .pack-rows { display: grid; gap: 0.5rem; }
+  .pack-row { position: relative; display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; gap: 0.5rem 1rem;
+    align-items: center; padding: 0.8rem 1rem; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: box-shadow 0.15s; }
+  .pack-row > .status-chip { justify-self: start; }
+  html[data-pointer] .pack-row:hover, .pack-row:has(:focus-visible) { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .pack-row-main { display: grid; gap: 0.3rem; min-width: 0; }
+  .pack-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display);
+    font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; color: var(--color-fg-strong); }
+  .pack-row-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--color-fg-weak); }
+  .pack-row-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem 1rem; }
+  @media (max-width: 40rem) {
+    .pack-row { grid-template-columns: minmax(0, 1fr); }
+    .pack-row-meta { justify-content: flex-start; }
+  }
+  .status-chip[data-visibility="public"] { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .status-chip[data-visibility="unlisted"] { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .pack-form { width: 100%; }
+  .visibility-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-left: 0.25rem; }
+  .visibility-switch [role="status"] { display: inline-flex; align-items: center; gap: 0.3rem; }
+  /* The switch, and below it while unlisted, the share link with Copy link and New link. */
+  .visibility-block { display: grid; gap: 0.6rem; flex: 1 1 28rem; min-width: 0; }
+  .share-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-left: 0.25rem; }
+  .share-link-field { flex: 1 1 18rem; min-width: 0; height: 2.25rem; background: var(--color-inset); }
+  .share-link-field input { flex: 1; min-width: 0; background: transparent; outline: none; font-family: var(--font-mono);
+    font-size: 12px; color: var(--color-fg-strong); }
+  .share-link-note { flex-basis: 100%; display: inline-flex; align-items: center; gap: 0.3rem; }
+  .builder-grid { display: grid; gap: 1.25rem; align-items: start; }
+  @media (min-width: 72rem) { .builder-grid { grid-template-columns: minmax(0, 1fr) 22rem; } }
+  .builder-section { display: grid; gap: 0.85rem; padding: 1.1rem 1.25rem; background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  @media (min-width: 72rem) { .builder-aside { position: sticky; top: 1rem; } }
+  .builder-field { display: grid; gap: 0.5rem; }
+  .builder-search { flex: none; background: var(--color-inset); }
+  .pack-items { display: grid; gap: 0.5rem; }
+  .pack-item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 0.9rem; align-items: start;
+    padding: 0.75rem; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pack-item-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; overflow: hidden;
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pack-item-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pack-item[data-kind="texture"] .pack-item-thumb img { object-fit: contain; }
+  .pack-item-main { display: grid; gap: 0.45rem; min-width: 0; }
+  .pack-item-title { font-size: 14px; font-weight: 600; color: var(--color-fg-strong); overflow-wrap: anywhere; }
+  .pack-item-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pack-item-field { height: 2.25rem; background: var(--color-inset); }
+  .pack-item-field select, .pack-item-field input { min-width: 0; background: transparent; outline: none; font-size: 13px;
+    color: var(--color-fg-strong); }
+  .pack-item-path { flex: 1 1 16rem; }
+  .pack-item-path input { flex: 1; font-family: var(--font-mono); font-size: 12px; }
+  .pack-item-path input::placeholder { color: var(--color-fg-muted); }
+  .pack-item-status { min-height: 1.1rem; font-size: 12px; }
+  .pack-item-actions { display: flex; gap: 0.25rem; }
+  .pack-item-actions form { display: contents; }
+  .pack-item-actions .card-action:disabled { cursor: not-allowed; opacity: 0.35; }
+  .pack-item-actions .card-tip { top: calc(100% + 0.3rem); }
+  /* A pack's own page: the same item rows, read-only (no actions column). */
+  /* Centred like every other column page (entry, attribution, account): user report, 2026-11-06. */
+  .pack-page { width: 100%; max-width: 60rem; margin-inline: auto; }
+  .pack-item-read { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  @media (min-width: 40rem) { .pack-item-read { grid-template-columns: 6rem minmax(0, 1fr); } }
+  .pack-item-facts { gap: 0.35rem; font-size: 12.5px; }
+  .pack-item-facts > div { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .pack-picks { display: grid; gap: 0.25rem; }
+  .pack-pick { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.65rem;
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pack-pick-title { font-size: 13px; color: var(--color-fg-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pack-pick-in { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; color: var(--color-fg-secondary); }
+
+  /* Builder polish (user request, 2026-11-05). A styled select: no native
+     arrow, the chevron icon in its place, and options on the panel colours. */
+  .ax-select { position: relative; }
+  .ax-select select { appearance: none; -webkit-appearance: none; padding-right: 1.4rem; cursor: pointer;
+    text-overflow: ellipsis; color: var(--color-fg-strong); }
+  .ax-select select:disabled { cursor: not-allowed; color: var(--color-fg-muted); }
+  .ax-select select option { color: var(--color-fg-strong); background: var(--color-elevated); }
+  .ax-select select option:disabled { color: var(--color-fg-muted); }
+  .ax-select-chevron { display: grid; margin-left: -1.4rem; pointer-events: none; color: var(--color-fg-muted); }
+  .ax-select:focus-within .ax-select-chevron { color: var(--color-fg-strong); }
+  html[data-pointer] .ax-select:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  /* The items' header: the count and Auto sort; drag and drop with a grip. */
+  .pack-items-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .pack-items-head h2 { margin-right: auto; }
+  .pack-items-sort .pack-item-field { height: 2rem; }
+  .pack-items-note { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .pack-item { grid-template-columns: 1rem 4.5rem minmax(0, 1fr) auto; }
+  .pack-item.pack-item-read { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  @media (min-width: 40rem) { .pack-item.pack-item-read { grid-template-columns: 6rem minmax(0, 1fr); } }
+  .pack-item-grip { display: grid; place-items: center; align-self: stretch; color: var(--color-fg-muted); cursor: grab;
+    touch-action: none; }
+  html[data-pointer] .pack-item-grip:hover { color: var(--color-fg-strong); }
+  /* Thumbnails sit in the middle of their row (user reports, 2026-11-06), as in every
+     other list with thumbnails (Add from my library, Similar in your library). Pinned to
+     the top, they looked misaligned beside the taller text; the grip used to stretch the
+     row's height and now sits beside its thumbnail. The type line is line-height 1 and the
+     actions stay on the title's line, at the top. An idle status line is hidden, so it no
+     longer leaves an empty band under the fields. */
+  .pack-item-thumb, .pack-item-grip { align-self: center; }
+  .pack-item-grip { height: 4.5rem; }
+  .pack-item .library-type { line-height: 1; min-height: 0.75rem; }
+  .pack-item-actions { align-self: start; }
+  .pack-item-status[data-save-status="idle"] { display: none; }
+  .lookup-item { align-items: center; }
+  /* The type icon fills a thumbnail with no image (or a sound's) evenly: it's a grid, so no
+     line box nudges it off centre. */
+  .pack-item-thumb > .result-fallback { display: grid; }
+  .pack-item[data-dragging] { opacity: 0.45; box-shadow: inset 0 0 0 1px var(--color-ink); }
+  [data-sorting] .pack-item { transition: none; }
+  [data-sorting] .pack-item-grip { cursor: grabbing; }
+  .pack-item-hint { font-size: 11.5px; color: var(--color-fg-weak); }
+  .pack-item-hint code, .import-help code { font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-secondary); }
+  .pack-item-bundle:empty { display: none; }
+  .pack-item-bundle { font-size: 12px; color: var(--color-fg-secondary); }
+  .pack-item-download { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  /* Save to library on a pack's page (Phase 11): "In your library" inverted, as in Discover's drawer. */
+  .pack-item-download form.item-save { display: contents; }
+  .item-save.is-saved { color: var(--color-on-ink); background: var(--color-ink); border-color: var(--color-ink); }
+  .pack-downloads-status:empty { display: none; }
+  .pack-downloads-status { flex-basis: 100%; }
+  [data-bundle-state="error"] [data-bundle-status] { color: var(--color-fg-strong); }
+  /* What an import path is: a folded explainer with an example tree. */
+  .import-help { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .import-help > summary { display: flex; align-items: center; gap: 0.45rem; padding: 0.6rem 0.9rem; cursor: pointer;
+    font-size: 13px; color: var(--color-fg-secondary); list-style: none; }
+  .import-help > summary::-webkit-details-marker { display: none; }
+  html[data-pointer] .import-help > summary:hover, .import-help > summary:focus-visible { color: var(--color-fg-strong); outline: none; }
+  .import-help-body { display: grid; gap: 0.6rem; padding: 0 0.9rem 0.9rem; font-size: 13px; line-height: 1.55;
+    color: var(--color-fg-secondary); }
+  .import-help-tree, .credits-example { overflow-x: auto; padding: 0.7rem 0.85rem; font-family: var(--font-mono); font-size: 12px;
+    line-height: 1.6; color: var(--color-fg-strong); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .import-help-tree span { color: var(--color-fg-muted); }
+  /* Add from my library: thumbnails (a bigger preview on hover), a pager. */
+  .pack-library-form { display: grid; gap: 0.5rem; }
+  .pack-library-show { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+  .pack-pick { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; justify-content: stretch; }
+  .pack-pick-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1;
+    background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .pack-pick-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pack-pick[data-kind="texture"] .pack-pick-thumb > img { object-fit: contain; }
+  .pack-pick-zoom { position: absolute; z-index: 5; right: calc(100% + 0.6rem); top: 50%; width: 11rem; aspect-ratio: 1 / 1;
+    background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-line-strong), 0 12px 32px color-mix(in srgb, var(--color-shade) 45%, transparent);
+    opacity: 0; visibility: hidden; transform: translateY(-50%) scale(0.96); transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+    pointer-events: none; }
+  .pack-pick-zoom img { width: 100%; height: 100%; object-fit: contain; }
+  html[data-pointer] .pack-pick-thumb:hover .pack-pick-zoom { opacity: 1; visibility: visible; transform: translateY(-50%); }
+  .pack-pick-meta { display: flex; align-items: center; gap: 0.3rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pack-picks-pager { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .pack-picks-pager .card-action:disabled { cursor: not-allowed; opacity: 0.35; }
+  /* Suggested for this pack (Phase 10): the same rows, two to a line where there's room, then Find more. */
+  .pack-suggestions { display: grid; gap: 0.75rem; }
+  @media (min-width: 48rem) { .pack-suggestions .pack-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pack-find-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+
+  /* A pack's credits and the Attribution center: monochrome blocks per license. */
+  .credits-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .credits-warnings { display: grid; gap: 0.35rem; }
+  .credits-warnings li { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.55rem 0.75rem; font-size: 13px;
+    color: var(--color-fg-strong); background: var(--color-elevated); box-shadow: inset 2px 0 0 var(--color-ink), inset 0 0 0 1px var(--color-line); }
+  .credits-warnings svg { flex: none; margin-top: 2px; }
+  .credits-groups, .license-cards { display: grid; gap: 0.6rem; }
+  .credits-group { display: grid; gap: 0.55rem; padding: 0.85rem 1rem; background: var(--color-panel);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .credits-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .credits-group-title { font-size: 15px; font-weight: 600; color: var(--color-fg-strong); margin-right: auto; }
+  .status-chip[data-credit="optional"] { color: var(--color-fg-secondary); }
+  .status-chip[data-credit="listed"] { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .status-chip[data-credit="required"] { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .license-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.35rem; }
+  .license-facts > div { display: grid; gap: 0.15rem; padding: 0.45rem 0.6rem; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .license-facts dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-fg-muted); }
+  .license-facts dd { display: flex; align-items: center; gap: 0.3rem; font-size: 13px; color: var(--color-fg-strong); }
+  .license-facts [data-fact="no"] dd { color: var(--color-fg-strong); text-decoration: underline; text-decoration-color: var(--color-fg-muted);
+    text-underline-offset: 3px; }
+  .credits-how > summary, .credits-optional > summary { cursor: pointer; font-size: 13px; color: var(--color-fg-secondary); }
+  html[data-pointer] .credits-how > summary:hover, .credits-optional > summary:hover { color: var(--color-fg-strong); }
+  .credits-how ol, .license-steps ol { display: grid; gap: 0.3rem; margin-top: 0.5rem; padding-left: 1.2rem; list-style: decimal;
+    font-size: 13px; line-height: 1.5; color: var(--color-fg-secondary); }
+  .credits-how > p { margin-top: 0.5rem; }
+  .credits-items { display: grid; gap: 0.25rem; }
+  .credits-items li { display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; font-size: 12.5px; background: var(--color-inset); }
+  .credits-item-title { color: var(--color-fg-strong); font-weight: 600; }
+  .credits-line { color: var(--color-fg-secondary); overflow-wrap: anywhere; }
+  .credits-text { display: grid; gap: 0.45rem; }
+  .credits-textarea { width: 100%; max-height: 16rem; overflow: auto; padding: 0.7rem 0.85rem; white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px;
+    line-height: 1.55; color: var(--color-fg-strong); background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line);
+    outline: none; }
+  .credits-textarea:focus-visible { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .credits-optional { display: grid; gap: 0.4rem; }
+  .credits-optional ul { display: grid; gap: 0.2rem; margin-top: 0.4rem; font-size: 12.5px; color: var(--color-fg-secondary); }
+  .attribution { width: 100%; max-width: 64rem; margin-inline: auto; }
+  .attribution-packs { display: grid; gap: 0.5rem; }
+  .attribution-pack { display: grid; gap: 0.45rem; padding: 0.8rem 0.95rem; background: var(--color-panel);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .attribution-pack-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  .attribution-pack-title { font-weight: 600; color: var(--color-fg-strong); text-decoration: underline;
+    text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
+  html[data-pointer] .attribution-pack-title:hover, .attribution-pack-title:focus-visible { text-decoration-color: currentColor; outline: none; }
+  .attribution-licenses { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .license-chip { display: inline-flex; align-items: center; gap: 0.3rem; height: 1.5rem; padding: 0 0.5rem; font-size: 12px;
+    color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  html[data-pointer] .license-chip:hover, .license-chip:focus-visible { color: var(--color-on-ink); background: var(--color-ink);
+    box-shadow: none; outline: none; }
+  html[data-pointer] .license-chip:hover span, .license-chip:focus-visible span { color: inherit; }
+  .attribution-table-wrap { overflow-x: auto; }
+  .attribution-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .attribution-table th, .attribution-table td { padding: 0.5rem 0.65rem; text-align: left; white-space: nowrap;
+    border-bottom: 1px solid var(--color-line); }
+  .attribution-table thead th { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    font-weight: 400; color: var(--color-fg-muted); }
+  .attribution-table td { color: var(--color-fg-secondary); }
+  .attribution-list { display: grid; gap: 0.4rem; padding-left: 1.1rem; list-style: disc; font-size: 13px; line-height: 1.55;
+    color: var(--color-fg-secondary); }
+  .attribution-list strong, .attribution strong { color: var(--color-fg-strong); }
+  .license-card { scroll-margin-top: 1rem; }
+  .license-card:target { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .license-steps { display: grid; gap: 0.2rem; }
+  .lookup-list { display: grid; gap: 0.4rem; }
+  .lookup-item { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.75rem; padding: 0.65rem;
+    background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .lookup-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; overflow: hidden;
+    background: var(--color-inset); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .lookup-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* A thumbnail's frame sits above its image, as a real border: the image used to cover
+     the inset shadow that drew it, so a frame lost an edge or two, worse once centring put
+     it on a half pixel. The play button stays above the frame. */
+  .pack-item-thumb, .lookup-thumb { box-shadow: none; }
+  .pack-item-thumb::after, .lookup-thumb::after { content: ""; position: absolute; inset: 0; z-index: 2;
+    border: 1px solid var(--color-line); pointer-events: none; }
+  .lookup-main { display: grid; gap: 0.3rem; min-width: 0; }
+  .lookup-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .lookup-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+    color: var(--color-fg-strong); }
+  html[data-pointer] .lookup-title:hover, .lookup-title:focus-visible { text-decoration: underline; outline: none; }
+  .lookup-credit { display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; font-size: 12.5px; color: var(--color-fg-secondary);
+    background: var(--color-inset); overflow-wrap: anywhere; }
+  /* The Attribution center's pages (user request, 2026-11-05: separate pages, formal terms,
+     filters). The formal terms in three columns: you may, you must, you may not. */
+  .license-terms { display: grid; gap: 0.4rem; }
+  @media (min-width: 48rem) { .license-terms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .license-terms-col { display: grid; align-content: start; gap: 0.35rem; padding: 0.6rem 0.75rem; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line); font-size: 12.5px; line-height: 1.5; color: var(--color-fg-secondary); }
+  .license-terms-col[data-terms="prohibits"] { box-shadow: inset 0 2px 0 var(--color-ink), inset 0 0 0 1px var(--color-line); }
+  .license-terms-head { display: flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fg-strong); }
+  .license-terms-col ul { display: grid; gap: 0.3rem; padding-left: 1rem; list-style: disc; }
+  .attribution-links { display: grid; gap: 0.5rem; }
+  @media (min-width: 48rem) { .attribution-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .attribution-link { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.9rem 1rem; color: var(--color-fg-secondary);
+    background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow 0.15s; }
+  .attribution-link > span { display: grid; gap: 0.2rem; font-size: 13px; }
+  .attribution-link strong { font-size: 14px; }
+  html[data-pointer] .attribution-link:hover, .attribution-link:focus-visible { box-shadow: inset 0 0 0 1px var(--color-ink); outline: none; }
+  .attribution-filters { display: grid; gap: 0.75rem; padding: 0.9rem 1rem; background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .attribution-filter { display: grid; gap: 0.4rem; }
+  .attribution-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .credits-summary { display: grid; gap: 0.35rem; }
+  .credits-summary li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .notice-copy .notice-text { max-height: 24rem; }
+  .notice-lines { display: grid; gap: 0.45rem; }
+  .attribution-asset-head { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+  @media (min-width: 40rem) { .attribution-asset-head { grid-template-columns: 7rem minmax(0, 1fr); } }
+  .card-action.is-disabled { opacity: 0.35; cursor: not-allowed; }
+  /* Iconography (user request, 2026-11-05): each license element's symbol, the three
+     uses with a check, a warning sign or a cross, and a pack's compatibility. All
+     monochrome: the verdict is always written beside its icon. */
+  .license-symbols { display: inline-flex; flex: none; align-items: center; gap: 0.15rem; color: var(--color-fg-strong); }
+  .license-symbol { display: grid; place-items: center; }
+  .license-symbol.is-large { width: 2.25rem; height: 2.25rem; flex: none; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .license-symbols.is-large { gap: 0.3rem; }
+  .license-symbols.is-large .license-symbol { width: 2.25rem; height: 2.25rem; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .license-chip .license-symbols { color: inherit; }
+  .license-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .license-card-head > .min-w-0 { flex: 1; }
+  .license-card-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+  .symbol-legend { display: grid; gap: 0.5rem; }
+  @media (min-width: 48rem) { .symbol-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 72rem) { .symbol-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .symbol-legend li { display: flex; align-items: center; gap: 0.65rem; font-size: 12.5px; color: var(--color-fg-secondary); }
+  .symbol-legend li:not(.symbol-legend-key) > span:last-child { display: grid; gap: 0.05rem; }
+  .symbol-legend strong { font-size: 13px; color: var(--color-fg-strong); }
+  .symbol-legend-key { flex-wrap: wrap; gap: 0.4rem 1rem !important; }
+  .use-key { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--color-fg-strong); }
+  .use-grid { display: grid; gap: 0.4rem; }
+  @media (min-width: 48rem) { .use-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .use-cell { display: grid; align-content: start; gap: 0.25rem; padding: 0.65rem 0.75rem; background: var(--color-inset);
+    box-shadow: inset 0 0 0 1px var(--color-line); }
+  .use-cell-head { display: flex; align-items: center; gap: 0.45rem; font-size: 13px; font-weight: 600; color: var(--color-fg-strong); }
+  .use-status { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-left: auto;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .use-verdict { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-fg-strong); }
+  .use-note { font-size: 12px; line-height: 1.45; color: var(--color-fg-weak); }
+  .use-cell[data-status="caution"] { box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .use-cell[data-status="caution"] .use-status { box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .use-cell[data-status="blocked"] { box-shadow: inset 0 3px 0 var(--color-ink), inset 0 0 0 1px var(--color-line-strong); }
+  .use-cell[data-status="blocked"] .use-status { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .use-cell[data-status="blocked"] .use-verdict { text-decoration: underline; text-underline-offset: 3px; }
+  .use-reasons { display: grid; gap: 0.25rem; margin-top: 0.25rem; padding-left: 1rem; list-style: disc; font-size: 12px;
+    line-height: 1.45; color: var(--color-fg-secondary); }
+  .compat-warning { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 1rem; color: var(--color-fg-strong);
+    background: var(--color-elevated); box-shadow: inset 4px 0 0 var(--color-ink), inset 0 0 0 1px var(--color-line-strong); }
+  .compat-warning > svg { flex: none; margin-top: 1px; }
+  .compat-warning-title { font-size: 15px; font-weight: 600; }
+  .compat-reasons { display: grid; gap: 0.25rem; font-size: 13px; color: var(--color-fg-secondary); }
+  .compat-reasons .micro { margin-right: 0.35rem; color: var(--color-fg-strong); }
+  .compat-clear { display: flex; align-items: center; gap: 0.4rem; }
+  #pack-items .compat { padding: 0; background: none; box-shadow: none; }
+  .use-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .use-chip { display: inline-flex; align-items: center; gap: 0.3rem; height: 1.5rem; padding: 0 0.5rem; font-size: 12px;
+    color: var(--color-fg-secondary); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+  .use-chip[data-status="caution"] { color: var(--color-fg-strong); box-shadow: inset 0 0 0 1px var(--color-fg-secondary); }
+  .use-chip[data-status="blocked"] { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+  .th-icon, .th-license, .use-td > span, .lookup-license { display: inline-flex; align-items: center; gap: 0.35rem; }
+  /* An asset's license line reads as one paragraph: the symbols and the license name stay
+     together, and the summary wraps under them, not into a column of its own (where
+     "CC0 1.0" broke onto two lines). User report, 2026-11-06. */
+  .lookup-license { display: block; }
+  .lookup-license > .license-symbols { vertical-align: -0.2em; margin-right: 0.35rem; }
+  .lookup-license > a { white-space: nowrap; }
+  .use-td[data-status="blocked"] { color: var(--color-fg-strong); font-weight: 600; }
+  .use-td[data-status="caution"] { color: var(--color-fg-strong); }
+
+  /* Sign-in and sign-up: one bordered container holding a plain form column
+     and the branding panel, which sits on a soft monochrome radial glow. */
+  .auth-card { border: 1px solid var(--color-line-strong); background: var(--color-panel); }
+  /* A step larger than the default inputs: the form is the page's focal point. */
+  .auth-form .input { height: 3rem; font-size: 15px; }
+  .auth-brand { border-left: 1px solid var(--color-line);
+    background:
+      radial-gradient(70% 55% at 50% 42%, color-mix(in srgb, var(--color-white) 7%, transparent), transparent 70%),
+      radial-gradient(120% 80% at 50% 120%, color-mix(in srgb, var(--color-white) 4%, transparent), transparent 60%),
+      var(--color-app); }
+
+  /* Password inputs: room on the right for the show/hide toggle. */
+  .password-field { position: relative; }
+  .password-field > .input { padding-right: 2.75rem; }
+  .password-toggle { position: absolute; top: 0; right: 0; height: 100%; width: 2.75rem; display: grid; place-items: center;
+    color: var(--color-fg-weak); transition: color 0.15s; }
+  .password-toggle:hover, .password-toggle:focus-visible { color: var(--color-fg-strong); }
+  .password-toggle .when-shown, .password-toggle[aria-pressed="true"] .when-hidden { display: none; }
+  .password-toggle[aria-pressed="true"] .when-shown { display: grid; }
+  .password-toggle .when-hidden { display: grid; }
+
+  /* Errors: the whole-form alert (wrong username or password) and each field's own. */
+  .form-alert { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; font-size: 14px;
+    color: var(--color-fg-strong); background: color-mix(in srgb, var(--color-error) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-error) 45%, transparent); }
+  .form-alert > svg { flex: none; margin-top: 1px; color: var(--color-error); }
+  .field-errors { display: grid; gap: 0.25rem; font-size: 13px; color: var(--color-error); }
+  .field-errors li { display: flex; gap: 0.4rem; align-items: center; }
+
+
+}
+
+#app .grid-bg { background-size: 20px 20px; background-attachment: local; }
+
+/* Font gate (see the inline script in base.html): until the mono font is ready,
+   the title-bar chips are hidden whole, so their fill and underline never show
+   without their text. The wordmark and the Sign-up button stay put. */
+html[data-fonts="loading"] #title-bar :is(.bar-item, .crumb, .crumb-sep) { visibility: hidden; }
+
+/* ---------- Sidebar: one column, the icon strip collapsed and icon + label expanded ----------
+   The activity bar and the side panel are one <aside id="side-panel"> (user
+   request, 2026-11-05). Collapsed, it's the 3.5rem icon strip, with tooltips.
+   Expanded, it's 16rem: each row's label appears beside its icon, and the
+   page's own panel (.side-panel-inner) shows below. The icon cell is 3.5rem in
+   both states, so the icons never move. Nothing on the <aside> clips (the
+   tooltips sit outside it); each label clips itself as the width changes.
+   The state is set on <html data-panel> before first paint. shell.js adds
+   data-panel-ready after the first frame, so a page load never animates. */
+#side-panel { width: 16rem; }
+html[data-panel="collapsed"] #side-panel { width: 3.5rem; }
+.act-row { display: flex; align-items: center; height: 2.75rem; }
+.act-icon { flex: none; display: grid; place-items: center; width: 3.5rem; }
+.act-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; padding-right: 1rem;
+  font-size: 15px; font-weight: 500; }
+.act[aria-current="page"] .act-label { font-weight: 600; }
+.sidebar-title { min-width: 0; overflow: hidden; white-space: nowrap; }
+/* The tooltips name the icons only while their labels are hidden. */
+html:not([data-panel="collapsed"]) .act-row > .tip { display: none; }
+html[data-panel="collapsed"] :is(.act-label, .sidebar-title) { opacity: 0; transform: translateX(-0.75rem); }
+html[data-panel="collapsed"] .side-panel-inner { opacity: 0; visibility: hidden; transform: translateX(-1.5rem); }
+/* Expanding: the width eases out over 0.5 s, then the labels slide in on a
+   short stagger and the page's panel fades in. Collapsing is quicker and all
+   at once; the page's panel leaves the tab order once it has faded. */
+html[data-panel-ready] #side-panel { transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+html[data-panel-ready][data-panel="collapsed"] #side-panel { transition: width 0.42s cubic-bezier(0.22, 0.8, 0.24, 1); }
+html[data-panel-ready] :is(.act-label, .sidebar-title) {
+  transition: opacity 0.3s ease var(--row-delay, 0s), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) var(--row-delay, 0s); }
+html[data-panel-ready][data-panel="collapsed"] :is(.act-label, .sidebar-title) { transition: opacity 0.12s ease, transform 0.3s ease; }
+html[data-panel-ready]:not([data-panel="collapsed"]) .sidebar-title { --row-delay: 0.05s; }
+html[data-panel-ready]:not([data-panel="collapsed"]) .act-row:nth-child(1) { --row-delay: 0.1s; }
+html[data-panel-ready]:not([data-panel="collapsed"]) .act-row:nth-child(2) { --row-delay: 0.15s; }
+html[data-panel-ready]:not([data-panel="collapsed"]) .act-row:nth-child(n+3) { --row-delay: 0.2s; }
+html[data-panel-ready] .side-panel-inner { transition: opacity 0.35s ease 0.15s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s, visibility 0s; }
+html[data-panel-ready][data-panel="collapsed"] .side-panel-inner {
+  transition: opacity 0.2s ease, transform 0.42s cubic-bezier(0.22, 0.8, 0.24, 1), visibility 0s linear 0.2s; }
+.when-collapsed { display: none; }
+html[data-panel="collapsed"] .when-open { display: none; }
+html[data-panel="collapsed"] .when-collapsed { display: grid; }
+
+/* ---------- Inputs: square, with a subtle focus ring ----------
+   Unlayered, to replace DaisyUI's thick offset outline. An invalid input
+   (Django sets aria-invalid) keeps a red edge and a red-tinted ring. */
+#app .input { border-radius: 0; background-color: var(--color-inset); border-color: var(--color-line-strong); }
+#app .input:focus, #app .input:focus-within { outline: none; border-color: var(--color-fg-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 12%, transparent); }
+#app .input[aria-invalid="true"] { border-color: var(--color-error); }
+#app .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 25%, transparent); }
+#app .textarea { border-radius: 0; background-color: var(--color-inset); border-color: var(--color-line-strong); }
+#app .textarea:focus { outline: none; border-color: var(--color-fg-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 12%, transparent); }
+
+/* ---------- A failed Discover shelf ----------
+   DaisyUI's alert, toned to match the form alerts: square, a faint error
+   tint and edge, with the error colour kept to the icon. Unlayered, so it
+   replaces DaisyUI's solid fill. */
+.shelf-alert { display: flex; align-items: flex-start; gap: 0.9rem; padding: 1.1rem 1.25rem; border-radius: 0;
+  color: var(--color-fg); background: color-mix(in srgb, var(--color-error) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-error) 40%, transparent); }
+.shelf-alert > svg { flex: none; margin-top: 1px; color: var(--color-error); }
+@keyframes shelf-pulse { 50% { opacity: 0.45; } }
+
+/* ---------- Ambient glow ----------
+   Soft, organic blobs in the page's three drop colours, scattered at random
+   through the whole content area, top to bottom, however long the page is
+   (user request, 2026-11-05: fluid, random and subtle). They replace the
+   symmetrical hero and footer glows with their ripple rings.
+   static/js/ambient.js places them, one or two per 420 px of page, and gives
+   each its own shape, two-colour gradient, size, drift path, speed and phase
+   through custom properties. Only transforms animate. The layer sits in
+   .content-stage, which grows with the content, so it scrolls with the page,
+   and #content clips it. The colours are set per page on <main id="content">.
+   They are decoration only, used nowhere but these rules, and never one of
+   the four asset-type colours. The chrome (bars and side panel) stays
+   monochrome. */
+#content[data-drop="home"]     { --drop-a: #FF4FA3; --drop-b: #FFC23D; --drop-c: #2EE6C5; }
+#content[data-drop="discover"] { --drop-a: #2ED8FF; --drop-b: #B04DFF; --drop-c: #FF5CC8; }
+#content[data-drop="library"]  { --drop-a: #FFD93D; --drop-b: #FF6A4D; --drop-c: #FF3D8B; }
+#content[data-drop="packs"]    { --drop-a: #9BF03B; --drop-b: #2FC8FF; --drop-c: #C15CFF; }
+#content[data-drop="account"]  { --drop-a: #FF5C8A; --drop-b: #8F5CFF; --drop-c: #3EE6E0; }
+#content[data-drop="settings"] { --drop-a: #4DE1FF; --drop-b: #FF7AD9; --drop-c: #B8FF4D; }
+#content[data-drop="attribution"] { --drop-a: #FFE14D; --drop-b: #FF4D6D; --drop-c: #4DFFB8; }
+
+/* The stage grows with the content (and fills the window when it's short). It clips
+   below its own end: the mark's layer sinks as the page scrolls (the parallax), and
+   unclipped it stretched the page, so each scroll to the bottom sank it further and
+   left blank space under the footer (user report, 2026-11-06). */
+.content-stage { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; overflow-y: clip; }
+.ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0.34; }
+/* Each blob is a drop of lava-lamp wax (user requests, 2026-11-05: water drops,
+   then bigger, looser and faster, like a lava lamp). The outer span rises and
+   falls a long way between three waypoints (ambient-drift), stretching tall
+   as it travels and squashing wide as it turns, as wax does. Inside it the
+   drop's body (.ambient-drop) wobbles loosely (ambient-wobble), stretching one
+   way as it squashes the other, with its light off-centre. Two thin shells
+   (.ambient-shell) follow the same wobble a beat and two beats behind, like
+   the layered edges of a drop settling. */
+.ambient-blob { position: absolute; top: var(--top); left: var(--left); width: var(--size);
+  aspect-ratio: var(--aspect); translate: -50% -50%; will-change: transform;
+  animation: ambient-drift var(--drift) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--delay) infinite alternate; }
+.ambient-blob > i { position: absolute; inset: 0; border-radius: var(--shape); will-change: transform;
+  animation: ambient-wobble var(--wobble) ease-in-out var(--delay) infinite; }
+.ambient-drop { opacity: var(--alpha); filter: blur(var(--blur)); mix-blend-mode: screen;
+  background: radial-gradient(farthest-side at var(--hx) var(--hy), var(--from),
+    color-mix(in srgb, var(--to) 85%, transparent) 60%, transparent 100%); }
+.ambient-blob > .ambient-shell { inset: -8%; opacity: 0.55; filter: blur(4px);
+  border: 2px solid color-mix(in srgb, var(--from) 28%, transparent);
+  background: color-mix(in srgb, var(--to) 5%, transparent);
+  animation-delay: calc(var(--delay) - 0.5s); }
+.ambient-blob > .ambient-shell + .ambient-shell { inset: -18%; opacity: 0.3;
+  animation-delay: calc(var(--delay) - 1s); }
+@keyframes ambient-drift {
+  0%   { transform: translate(0, 0) scale(var(--flat), var(--squat)); }
+  30%  { transform: translate(var(--x1), var(--y1)) scale(var(--thin), var(--tall)); }
+  65%  { transform: translate(var(--x2), var(--y2)) scale(var(--thin), var(--tall)); }
+  100% { transform: translate(var(--x3), var(--y3)) scale(var(--flat), var(--squat)); } }
+@keyframes ambient-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1, 1); }
+  22%  { transform: rotate(calc(var(--spin) * 0.35)) scale(var(--wa), var(--wb)); }
+  48%  { transform: rotate(calc(var(--spin) * 0.7)) scale(var(--wb), var(--wa)); }
+  74%  { transform: rotate(var(--spin)) scale(var(--wc), var(--wd)); } }
+
+/* ---------- Two moods: showcase and work ----------
+   <main data-surface> picks one. Showcase surfaces (Home, Discover) are for
+   discovery: a stronger glow, a soft light from the top, and the oversized
+   cropped mark. Work surfaces (Library, Packs, Account, the default) are for
+   getting things done: a subtler glow and a smaller mark tucked into the top
+   right corner, clear of the content. The mark shows on every page, above
+   the glow and never covered by it (user request, 2026-11-05). */
+.hero-atmosphere { position: absolute; inset: 0 0 auto; z-index: 0; height: 40rem; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%); }
+.hero-mark { position: absolute; top: -5rem; right: -7rem; width: min(46rem, 62%); color: var(--color-ink); opacity: 0.05; }
+#content[data-surface="showcase"] {
+  background-image: radial-gradient(90% 60% at 50% -10%, color-mix(in srgb, var(--color-white) 6%, transparent), transparent 70%),
+    radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 100% 40rem, 20px 20px; background-repeat: no-repeat, repeat; }
+#content[data-surface="showcase"] .ambient { opacity: 0.52; }
+#content[data-surface="work"] .hero-atmosphere { height: 18rem; }
+#content[data-surface="work"] .hero-mark { top: -3.5rem; right: -3rem; width: min(22rem, 30%); opacity: 0.06; }
+/* The main page's hero (Phase 12) reaches up to the content's top edge. Outside the layers,
+   so space-y-8's margin utility doesn't reset it. */
+.content-body > .home-hero { margin-top: -3.5rem; }
+/* The main page (Phase 12): the faint mark stays (every page has it) but moves below the
+   hero, which fills the first screen, so it never shows among the orbit's thumbnails. */
+#content:has(#home-orbit) .hero-atmosphere { translate: 0 calc(100dvh - var(--cover-offset, 4.5rem));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 55%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 55%, transparent); }
+/* Mid-page, the layer's top edge is in view, so it fades in (above) instead of cutting the
+   mark off in a straight line, and the mark sits lower in it (user report, 2026-11-06). */
+#content:has(#home-orbit) .hero-mark { top: 4rem; }
+
+/* ---------- Section icons (user requests, 2026-11-06) ----------
+   Each section's sidebar icon (catalog/templatetags/shell_tags.PAGE_ICONS) as a line
+   drawing: in the page header, a framed column to the left of the text; in the open
+   sidebar, a large faint watermark in its bottom right corner above the Account rows,
+   cropped a little by the edge but still easy to make out (user requests). Both draw
+   themselves in (watermark-draw) each time a page arrives. Thin strokes, ink and the
+   grey tokens only, never a type colour, never on a provider's thumbnail. */
+.page-hero.has-glyph { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.75rem; }
+.page-hero-glyph { position: relative; display: grid; place-items: center; width: 8.5rem; aspect-ratio: 1;
+  color: var(--color-fg-secondary); background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.page-hero.is-compact .page-hero-glyph { width: 6.5rem; }
+.page-hero-glyph svg { width: 64%; height: auto; stroke-width: 1; }
+/* Corner ticks, as on a drawing board: two short ink strokes at opposite corners. */
+.page-hero-glyph::before, .page-hero-glyph::after { content: ""; position: absolute; width: 0.75rem; height: 0.75rem;
+  border-color: var(--color-ink); border-style: solid; border-width: 0; opacity: 0.55; }
+.page-hero-glyph::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+.page-hero-glyph::after { right: -1px; bottom: -1px; border-right-width: 1px; border-bottom-width: 1px; }
+@media (max-width: 40rem) {
+  .page-hero.has-glyph { gap: 1rem; }
+  .page-hero-glyph, .page-hero.is-compact .page-hero-glyph { width: 4rem; }
+}
+:root { --side-watermark-alpha: 0.06; }
+:root[data-scheme="light"] { --side-watermark-alpha: 0.08; }
+.side-watermark { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  color: var(--color-ink); opacity: var(--side-watermark-alpha); transition: opacity 0.35s ease 0.15s; }
+.side-watermark svg { position: absolute; right: -2.25rem; bottom: 6.75rem; width: 13rem; height: auto; stroke-width: 1.2; }
+html[data-panel="collapsed"] .side-watermark { opacity: 0; transition: opacity 0.12s ease; }
+:is(.page-hero-glyph, .side-watermark) svg > * { stroke-dasharray: 160;
+  animation: watermark-draw 2s cubic-bezier(0.65, 0, 0.35, 1) 0.15s backwards; }
+@keyframes watermark-draw { from { stroke-dashoffset: 160; } }
+
+/* The page header's kicker: the small mark, the label, and a hairline running out to the
+   content's right edge, fading as it goes. */
+.page-hero-rule { flex: 1; min-width: 2rem; height: 1px; margin-left: 0.5rem;
+  background: linear-gradient(to right, var(--color-line-strong), color-mix(in srgb, var(--color-line-strong) 0%, transparent)); }
+.home-hero-text .page-hero-rule { display: none; }
+#content[data-surface="work"] .ambient-blob { animation-duration: calc(var(--drift) * 1.15); }
+
+/* The scroll ruler (Phase 12) is on every page from 80 rem, so the content and footer
+   keep clear of it. Outside the layers, so it beats the wrappers' lg:px-12 utility. */
+@media (min-width: 80rem) { .content-gutter { padding-right: 6rem; } }
+
+/* Keep the brand signature readable over the brightest ink. The filter
+   sits on the wrapper because the wordmark's own mask would clip it. */
+.brand-signature { filter: drop-shadow(0 1px 8px color-mix(in srgb, var(--color-shade) 80%, transparent)); }
+/* In light mode the text is dark, so its halo is the light panel colour instead. */
+:root[data-scheme="light"] .brand-signature { filter: drop-shadow(0 1px 8px color-mix(in srgb, var(--color-panel) 80%, transparent)); }
+
+@media (prefers-reduced-motion: reduce) {
+  #side-panel, .side-panel-inner, .act-label, .sidebar-title { transition: none !important; }
+  .chip-swap > span { transition: none; }
+  .ambient-blob, .ambient-blob > i { animation: none; }
+  .tip { transition: none; }
+  .result-skeleton { animation: none; }
+  .type-tile-bar { transition: none; }
+  .result-details, .sound-play { transition: none; }
+  [data-sound-card][data-sound="loading"] .sound-play { animation: none; }
+  .card-action, .card-tip, .picker-close, .picker-pack, .pack-card, .gallery-card, .panel-action { transition: none; }
+  .orbit-ring, .orbit-face { animation: none; }
+  .orbit-face, .scroll-ruler-label, .scroll-ruler-tick { transition: none; }
+  .orbit-thumb img { transition: none; }
+  .card-actions .htmx-request .card-action, .card-actions .htmx-request.card-action { animation: none; }
+  .drawer-dialog[open] { animation: none; }
+  .rate-star, .entry-notes, .entry-link { transition: none; }
+  .entry-similar-link, .filter-more-toggle, .filter-more-toggle > svg, .entry-bundle-progress, .entry-bundle-progress > span, .entry-reason input { transition: none; }
+  .pack-pick-zoom, .license-chip, .attribution-link { transition: none; }
+  .panel-row-icon, .panel-fold-chevron, .layout-option, .pack-row { transition: none; }
+  /* Phase 13: nothing at all moves. Every entry animation runs from a "from" state to the
+     element's own style, so with no animation the content simply shows as it rests. The
+     cursor spotlight goes too (a loader's still mark is set after "Motion", below). */
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :is(.result-card, .type-tile, .gallery-card, .pack-card, .pack-row)::before { display: none; }
+}
+
+/* ---------- Light mode ----------
+   The Hub's stylesheet flips every shared token (html[data-scheme="light"]); the
+   Toolbox adds the asset types' on-light accents and a softer glow. */
+html[data-scheme="light"] {
+  &, & [data-theme="axcenity"] {
+    /* Asset-type tokens: the engine's on-light accents (icons only, over 3:1 here). */
+    --color-texture: #A8460B;
+    --color-hdri: #3451D1;
+    --color-model: #1C7547;
+    --color-sound: #6741D9;
+  }
+  /* Screen blending lightens, so on white it would wash the ink out; multiply
+     keeps the glow's colour as a soft tint instead. */
+  & .ambient-drop { mix-blend-mode: multiply; }
+  & .ambient { opacity: 0.24; }
+  & #content[data-surface="showcase"] .ambient { opacity: 0.32; }
+}
+
+/* ---------- Page transitions ----------
+   Boosted navigation runs each swap through the View Transitions API
+   (htmx-config globalViewTransitions in base.html). The content area fades
+   out and rises back in, and the current-page marks (activity bar, side
+   panel, title bar) glide from the old item to the new one, because the
+   current element on each page shares a view-transition-name. Browsers
+   without View Transitions just swap. Each name is used once per page: only
+   one item in each bar is ever current. */
+#app #content { view-transition-name: content; }
+.act[aria-current="page"] { view-transition-name: current-act; }
+.panel-row[aria-current="page"] { view-transition-name: current-row; }
+.bar-item[aria-current="page"], .crumb[aria-current="page"] { view-transition-name: current-chip; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+::view-transition-old(content) { animation: page-out 0.16s ease-in both; }
+::view-transition-new(content) { animation: page-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both; }
+::view-transition-group(current-act), ::view-transition-group(current-row), ::view-transition-group(current-chip) {
+  animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(12px); } }
+/* HTMX fragment swaps (Phase 13) run as View Transitions too (globalViewTransitions),
+   but a filter, Load more or a builder save shouldn't drop and lift the whole page.
+   static/js/motion.js marks a swap that isn't boosted navigation (html[data-swap=
+   "fragment"]), and the content then crossfades in place: what's unchanged is the
+   same in both images, so only what changed visibly changes. Swaps that say
+   transition:false (the drawers, the pickers) are left alone. */
+html[data-swap="fragment"]::view-transition-old(content) { animation: swap-out 0.2s ease both; }
+html[data-swap="fragment"]::view-transition-new(content) { animation: swap-in 0.2s ease both; }
+@keyframes swap-out { to { opacity: 0; } }
+@keyframes swap-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---------- Motion (Phase 13) ----------
+   The branding's motion, in CSS with a little of static/js/motion.js. All of it stops
+   under reduced motion (the blanket rule in the reduced-motion block above). Monochrome
+   throughout: ink and the grey tokens only, never a type or drop colour. */
+
+/* The wordmark wipes in from the left, and the page's faint mark cuts in diagonally (the
+   icon tile it stands in for left the activity bar at the user's request). Both only on
+   a full page load: motion.js sets <html data-booted> once they're done, so a boosted
+   swap (which re-inserts the preserved logo in some browsers) never replays them. */
+html:not([data-booted]) .brand-link { animation: brand-wipe 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s backwards; }
+@keyframes brand-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+html:not([data-booted]) .hero-mark { animation: mark-cut 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards; }
+@keyframes mark-cut { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%); } }
+
+/* The wordmark's shine: every 12 s the letters dim a little while an ink band crosses
+   them (.brand-shine, masked to the wordmark, over the image). At rest the band waits
+   off to the left, outside the mask. It stops while the chip is hovered and inverted. */
+.brand-link { position: relative; }
+.brand-shine { position: absolute; inset: 0 0.375rem; overflow: hidden; pointer-events: none;
+  -webkit-mask: var(--word-url) center / contain no-repeat; mask: var(--word-url) center / contain no-repeat; }
+.brand-shine::before { content: ""; position: absolute; inset: 0; transform: translateX(-110%);
+  background: linear-gradient(105deg, transparent 30%, var(--color-ink) 50%, transparent 70%);
+  animation: brand-shine 12s ease-in-out 3s infinite; }
+.brand-link img { animation: brand-dim 12s ease-in-out 3s infinite; }
+@keyframes brand-shine { 0% { transform: translateX(-110%); } 12%, 100% { transform: translateX(110%); } }
+@keyframes brand-dim { 0%, 14%, 100% { opacity: 1; } 3%, 10% { opacity: 0.6; } }
+html[data-pointer] .brand-link:hover .brand-shine, .brand-link:focus-visible .brand-shine { visibility: hidden; }
+html[data-pointer] .brand-link:hover img { animation: none; }
+.brand-link:focus-visible img { animation: none; }
+
+/* The parallax watermark: the page's faint mark (its .hero-atmosphere layer) sinks 0.4×
+   as fast as the page scrolls, so it drifts behind the content. The giant wordmark the
+   PRD imagined stays gone (the user had it removed, story 104). Scroll-driven, so it
+   needs no script; a browser without scroll timelines shows the mark still. */
+@supports (animation-timeline: scroll()) {
+  #content { scroll-timeline: --page block; }
+  .hero-atmosphere { animation: atmosphere-drift linear both; animation-timeline: --page; animation-range: 0px 60rem; }
+  /* The orbit answers the scroll (see "The orbit answers the scroll", below). */
+  .orbit-ring { --scroll-turn: 28deg; }
+  .orbit-ring:nth-of-type(2) { --scroll-turn: 42deg; }
+  .orbit-ring:nth-of-type(3) { --scroll-turn: 58deg; }
+  .orbit-ring.is-reverse { --scroll-turn-sign: -1; }
+  .orbit-ring { animation: orbit-spin var(--spin) linear infinite, orbit-scroll-turn linear both;
+    animation-timeline: auto, --page; animation-range: normal, 0px 100dvh; }
+  .orbit-face { animation: orbit-spin var(--spin) linear infinite reverse, orbit-scroll-unturn linear both;
+    animation-timeline: auto, --page; animation-range: normal, 0px 100dvh; }
+  .orbit-ring.is-reverse { animation-direction: reverse, normal; }
+  .orbit-ring.is-reverse .orbit-face { animation-direction: normal, normal; }
+  .orbit:has(.orbit-thumb:hover) :is(.orbit-ring, .orbit-face),
+  .orbit:focus-within :is(.orbit-ring, .orbit-face) { animation-play-state: paused, running; }
+  .orbit-stage { animation: orbit-scroll-zoom linear both; animation-timeline: --page; animation-range: 0px 100dvh; }
+}
+@keyframes atmosphere-drift { to { transform: translateY(24rem); } }
+
+/* The logo loader (partials/loader.html): the mark in grey with a light band sweeping
+   across it, in place of any spinner. The status bar's mark becomes the same loader
+   while any htmx request runs (html[data-busy], set by motion.js after 150 ms), so every
+   loading state shows it, including saves from a card's corner, which can't carry the
+   logo (it sits on the provider's thumbnail) and keep their pulse. */
+:root { --loader-band: linear-gradient(100deg, var(--color-fg-muted) 35%, var(--color-ink) 50%, var(--color-fg-muted) 65%); }
+.ax-loader { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ax-loader-mark { flex: none; display: inline-block; width: 1rem; aspect-ratio: 1; background: var(--loader-band);
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-mask: var(--mark-url) center / contain no-repeat; mask: var(--mark-url) center / contain no-repeat;
+  animation: loader-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.ax-loader.is-small .ax-loader-mark, .entry-save-status .ax-loader-mark { width: 0.8rem; }
+/* A pending shelf's badge (from the prototype): the loader stacked large over a mono
+   "Searching <provider>", in a square, frosted box over the skeleton cards. */
+.shelf-loading-badge > .ax-loader { flex-direction: column; gap: 0.8rem; padding: 1.1rem 1.6rem;
+  background: color-mix(in srgb, var(--color-app) 88%, transparent); box-shadow: inset 0 0 0 1px var(--color-line-strong),
+  0 1.25rem 2.5rem -1.25rem color-mix(in srgb, var(--color-shade) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.shelf-loading-badge .ax-loader-mark { width: 2.5rem; }
+.shelf-loading-badge .ax-loader-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--color-fg-secondary); }
+html[data-busy] .status-mark { background: var(--loader-band); background-size: 300% 100%; background-position: 100% 0;
+  animation: loader-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes loader-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* The cursor spotlight: a soft pool of ink light that follows the mouse over cards and
+   tiles. motion.js marks the card under the pointer (data-spot) and sets --spot-x and
+   --spot-y; mouse only, behind the hover gate. It ignores the pointer, so every click
+   still lands, and sits under a card's details and corner actions. */
+:is(.result-card, .type-tile, .gallery-card, .pack-card, .pack-row)::before { content: ""; position: absolute; inset: 0;
+  z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+  background: radial-gradient(16rem circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--color-ink) var(--spot-alpha, 9%), transparent), transparent 70%); }
+html[data-pointer] :is(.result-card, .type-tile, .gallery-card, .pack-card, .pack-row)[data-spot]::before { opacity: 1; }
+html[data-scheme="light"] { --spot-alpha: 6%; }
+
+/* Cards lift on hover (from the prototype): up 4 px onto a soft shade drop, and a result's
+   thumbnail eases in by 7 %. Monochrome: the edge keeps its usual hover colour (never a
+   type colour). Mouse only, behind the hover gate. The hovered card stacks above its
+   neighbours so its corner tips still show, and a 4 px strip under it (::after) keeps
+   the hover while the card has risen off the pointer, so it never jitters. */
+html { --lift-shadow: 0 1.1rem 2.25rem -1.1rem color-mix(in srgb, var(--color-shade) 80%, transparent); }
+html[data-scheme="light"] { --lift-shadow: 0 1.1rem 2.25rem -1.1rem color-mix(in srgb, var(--color-shade) 40%, transparent); }
+:is(.result-card, .gallery-card, .pack-card) { transition: box-shadow 0.25s, transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1); }
+html[data-pointer] :is(.result-card, .gallery-card, .pack-card):hover { z-index: 2; transform: translateY(-4px); }
+html[data-pointer] :is(.result-card, .gallery-card, .pack-card):hover::after { content: ""; position: absolute;
+  inset: 100% 0 auto; height: 4px; }
+html[data-pointer] .result-card:hover { box-shadow: inset 0 0 0 1px var(--color-fg-secondary), var(--lift-shadow); }
+html[data-pointer] .result-card:hover:has(.result-link:focus-visible) { box-shadow: inset 0 0 0 2px var(--color-ink), var(--lift-shadow); }
+html[data-pointer] :is(.gallery-card, .pack-card):hover { box-shadow: inset 0 0 0 1px var(--color-ink), var(--lift-shadow); }
+.result-thumb img { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+html[data-pointer] .result-card:hover .result-thumb img { transform: scale(1.07); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-pointer] :is(.result-card, .gallery-card, .pack-card):hover,
+  html[data-pointer] .result-card:hover .result-thumb img { transform: none; }
+}
+
+/* Cards blur up into place, one after another (40 ms apart). The stagger counts within
+   each 12, a page's worth, so a batch from Load more staggers from its own first card.
+   The fill is backwards only: once in, a card holds no filter or transform. */
+:is(.result-grid > .result-card, .gallery-grid > .gallery-card, .pack-grid > .pack-card, .pack-rows > .pack-row) {
+  animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--stagger, 0) * 40ms); }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+2) { --stagger: 1; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+3) { --stagger: 2; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+4) { --stagger: 3; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+5) { --stagger: 4; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+6) { --stagger: 5; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+7) { --stagger: 6; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+8) { --stagger: 7; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+9) { --stagger: 8; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+10) { --stagger: 9; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+11) { --stagger: 10; }
+:is(.result-card, .gallery-card, .pack-card, .pack-row):nth-child(12n+12) { --stagger: 11; }
+@keyframes card-in { from { opacity: 0; filter: blur(10px); transform: translateY(10px) scale(0.985); } }
+/* Under reduced motion a loader's mark holds still in a mid grey (after the rules above,
+   which it must beat), so the status bar still shows that something is loading. */
+@media (prefers-reduced-motion: reduce) {
+  .ax-loader-mark, html[data-busy] .status-mark { background: var(--color-fg-secondary); }
+}
+
+/* ---------- The main page is all cover (user requests, 2026-11-06) ----------
+   With a mouse, the main page opens on its cover alone: the title bar and the sidebar
+   are tucked away. They come in once the cover is scrolled past (motion.js sets
+   <html data-cover="past"> when its bottom edge rises above the middle of the window)
+   and leave again on the way back up. On the cover they also float in while the
+   pointer rests on the edge they left (a 0.75 rem strip, their ::after, which travels
+   with them; behind the hover gate, so a click on Home doesn't pop them open) or
+   keyboard focus is inside them.
+   Coming in, the title bar glides down, the sidebar follows a beat later, and then
+   their items fade and slide into place one after another (--chrome-i, 35 ms apart).
+   Going out, the items fade first and the bars slide off after 0.3 s, so a pass across
+   an edge doesn't flicker. The bars float (fixed), so the cover never moves: it is
+   centred on the whole window, and everything after it is laid out with the sidebar's
+   room already kept (--side-reserve on the stage), so nothing shifts when it arrives
+   and, past the cover, the page reads like every other one. Touch screens, which can't
+   hover, keep both bars in place, and every other page is unchanged. The cover fills
+   the window above the status bar (--cover-offset). */
+@media (hover: hover) and (pointer: fine) {
+  #app:has(#home-orbit) { --cover-offset: 1.5rem; --side-reserve: 16rem; }
+  html[data-panel="collapsed"] #app:has(#home-orbit) { --side-reserve: 3.5rem; }
+  #app:has(#home-orbit) .content-stage { padding-left: var(--side-reserve); transition: padding-left 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  #app:has(#home-orbit) .home-hero { left: calc(var(--side-reserve) / -2); }
+  #app:has(#home-orbit) #title-bar { position: fixed; inset: 0 0 auto; z-index: 40; translate: 0 -100%;
+    transition: translate 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.3s, box-shadow 0.45s ease 0.3s; }
+  #app:has(#home-orbit) #side-panel { position: fixed; top: 3rem; bottom: 1.5rem; left: 0; z-index: 30; translate: -100% 0;
+    transition: translate 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.3s, box-shadow 0.45s ease 0.3s, width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  #app:has(#home-orbit) #title-bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 0.75rem; }
+  #app:has(#home-orbit) #side-panel::after { content: ""; position: absolute; inset: 0 auto 0 100%; width: 0.75rem; }
+  html[data-cover="past"] #app:has(#home-orbit) #title-bar,
+  html[data-pointer] #app:has(#home-orbit) #title-bar:hover,
+  #app:has(#home-orbit) #title-bar:focus-within,
+  html[data-pointer] #app:has(#home-orbit):has(#side-panel:hover) #title-bar,
+  #app:has(#home-orbit):has(#side-panel:focus-within) #title-bar {
+    translate: none; box-shadow: 0 0.5rem 2rem -0.75rem color-mix(in srgb, var(--color-shade) 60%, transparent);
+    transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease; }
+  html[data-cover="past"] #app:has(#home-orbit) #side-panel,
+  html[data-pointer] #app:has(#home-orbit) #side-panel:hover,
+  #app:has(#home-orbit) #side-panel:focus-within {
+    translate: none; box-shadow: 0.5rem 0 2rem -0.75rem color-mix(in srgb, var(--color-shade) 60%, transparent);
+    transition: translate 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, box-shadow 0.65s ease 0.08s, width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  /* Their items: hidden with the bar, then in one after another once it's down. */
+  #app:has(#home-orbit) #title-bar > *, #app:has(#home-orbit) #side-panel .act-row, #app:has(#home-orbit) .side-panel-inner > * { opacity: 0;
+    transition: opacity 0.2s ease, translate 0.2s ease, color 0.15s, background-color 0.15s; }
+  #app:has(#home-orbit) #title-bar > * { translate: 0 -0.4rem; }
+  #app:has(#home-orbit) #side-panel .act-row, #app:has(#home-orbit) .side-panel-inner > * { translate: -0.6rem 0; }
+  html[data-cover="past"] #app:has(#home-orbit) #title-bar > *,
+  html[data-pointer] #app:has(#home-orbit) #title-bar:hover > *,
+  #app:has(#home-orbit) #title-bar:focus-within > *,
+  html[data-pointer] #app:has(#home-orbit):has(#side-panel:hover) #title-bar > *,
+  #app:has(#home-orbit):has(#side-panel:focus-within) #title-bar > * {
+    opacity: 1; translate: none;
+    transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s, background-color 0.15s;
+    transition-delay: calc(0.18s + var(--chrome-i, 0) * 35ms), calc(0.18s + var(--chrome-i, 0) * 35ms), 0s, 0s; }
+  html[data-cover="past"] #app:has(#home-orbit) #side-panel .act-row,
+  html[data-pointer] #app:has(#home-orbit) #side-panel:hover .act-row,
+  #app:has(#home-orbit) #side-panel:focus-within .act-row,
+  html[data-cover="past"] #app:has(#home-orbit) #side-panel .side-panel-inner > *,
+  html[data-pointer] #app:has(#home-orbit) #side-panel:hover .side-panel-inner > *,
+  #app:has(#home-orbit) #side-panel:focus-within .side-panel-inner > * {
+    opacity: 1; translate: none;
+    transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s, background-color 0.15s;
+    transition-delay: calc(0.26s + var(--chrome-i, 0) * 35ms), calc(0.26s + var(--chrome-i, 0) * 35ms), 0s, 0s; }
+  #app:has(#home-orbit) #title-bar > :nth-child(2) { --chrome-i: 1; }
+  #app:has(#home-orbit) #title-bar > :nth-child(3) { --chrome-i: 2; }
+  #app:has(#home-orbit) #title-bar > :nth-child(4) { --chrome-i: 3; }
+  #app:has(#home-orbit) #title-bar > :nth-child(5) { --chrome-i: 4; }
+  #app:has(#home-orbit) #title-bar > :nth-child(6) { --chrome-i: 5; }
+  #app:has(#home-orbit) #title-bar > :nth-child(7) { --chrome-i: 6; }
+  #app:has(#home-orbit) #title-bar > :nth-child(8) { --chrome-i: 7; }
+  #app:has(#home-orbit) #side-panel .act-row:nth-child(2) { --chrome-i: 1; }
+  #app:has(#home-orbit) #side-panel .act-row:nth-child(3) { --chrome-i: 2; }
+  #app:has(#home-orbit) #side-panel .act-row:nth-child(4) { --chrome-i: 3; }
+  #app:has(#home-orbit) #side-panel .act-row:nth-child(5) { --chrome-i: 4; }
+  #app:has(#home-orbit) #side-panel .act-row:nth-child(6) { --chrome-i: 5; }
+  #app:has(#home-orbit) .side-panel-inner > * { --chrome-i: 6; }
+}
+
+/* The orbit answers the scroll (user request, 2026-11-06): as the cover scrolls away,
+   each ring turns on past its own spin (the outer rings furthest, every ring its own
+   way) while each texture counter-turns to stay upright, and the whole orbit eases in
+   closer. Scroll-driven, on #content's --page timeline, over the cover's height; the
+   rules sit in the parallax's @supports block above, and other browsers keep the plain
+   spin. They redeclare the rings' animation lists, so they restate the reverse and pause
+   rules for both entries. Reduced motion stills it all (the blanket rule). */
+@keyframes orbit-scroll-turn { to { rotate: calc(var(--scroll-turn) * var(--scroll-turn-sign, 1)); } }
+@keyframes orbit-scroll-unturn { to { rotate: calc(var(--scroll-turn) * var(--scroll-turn-sign, 1) * -1); } }
+@keyframes orbit-scroll-zoom { to { scale: 1.16; } }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-control-active); border: 3px solid var(--color-panel); border-radius: 8px; }

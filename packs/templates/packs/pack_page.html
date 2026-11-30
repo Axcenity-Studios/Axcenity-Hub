@@ -1,0 +1,129 @@
+{% extends "toolbox/base.html" %}
+{% block title %}{{ pack.title }} · Packs{% endblock %}
+{% block breadcrumb %}{% if user.is_authenticated %}{% url 'packs:list' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="packs" icon="pack" %}<span class="crumb-sep" aria-hidden="true">/</span>{% endif %}{% include "toolbox/partials/crumb.html" with href=page_url label="pack" icon="info" current=True %}{% endblock %}
+{% block side_panel %}
+  {% if user.is_authenticated %}
+    {% include "packs/partials/pack_nav.html" %}
+  {% else %}
+    <section id="pack-visitor-panel" class="mt-3 border-t border-line px-5 py-4 space-y-3" aria-label="About packs">
+      <p class="micro text-fg-secondary">Shared pack</p>
+      <p class="text-xs text-fg-muted leading-relaxed">Anyone can read and export a public pack. Sign up to save assets and build packs of your own.</p>
+      <a href="{% url 'account_signup' %}?next={{ request.path|urlencode }}" class="btn btn-quiet btn-sm w-full">Sign up</a>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{# A pack's own page, /packs/<slug>/: read-only for everyone. Anyone reads a public pack; #}
+{# a private or unlisted one is its owner's alone there (a 404 for anyone else). The same #}
+{# page serves an unlisted pack's share link, /packs/link/<token>/, to anyone holding it  #}
+{# (page_url and export_url then use the link). Only the pack, its items   #}
+{# and their stored Assets show here, never the owner's notes, ratings or statuses, nor   #}
+{# anyone's community rating. Only the owner gets Edit in builder. Download manifest is   #}
+{# a plain download (hx-boost off), the same document as the API's export. Download      #}
+{# files, and each item's Download, are zipped in the browser from the providers' URLs   #}
+{# (files_url, static/js/bundle-download.js); a one-file item is a plain link instead.   #}
+{# Credits (packs/partials/credits.html) groups the items by license, with what each     #}
+{# asks, the lines to paste and the optional thank-yous. Phase 11: each item's Save to   #}
+{# library (packs/partials/item_save.html) and Copy pack (a confirm, then a plain POST)  #}
+{# for members; a visitor gets Sign in links back here. They're the page's only forms.  #}
+{# The scroll ruler's section index (base.html). #}
+{% block ruler_sections %}
+  {% include "toolbox/partials/ruler_entry.html" with target="pack-page-title" label="Pack" %}
+  {% if items %}{% include "toolbox/partials/ruler_entry.html" with target="pack-page-items" label="Items" %}{% endif %}
+  {% include "toolbox/partials/ruler_entry.html" with target="pack-page-credits" label="Credits" %}
+{% endblock %}
+{% block content %}
+  <section class="pack-page space-y-5">
+    <header class="page-hero space-y-3 max-w-2xl">
+      <div class="micro text-fg-secondary flex items-center gap-2"><i class="mark w-3" aria-hidden="true"></i>{{ pack.get_visibility_display }} pack</div>
+      <h1 id="pack-page-title" class="headline text-[1.75rem] md:text-[2rem] text-fg-strong">{{ pack.title }}</h1>
+      <p class="pack-page-byline micro text-fg-muted">By {{ pack.owner.get_username }} · {{ items|length }} item{{ items|length|pluralize }} · Changed <time datetime="{{ pack.updated_at|date:'c' }}">{{ pack.updated_at|date:"j M Y" }}</time></p>
+      {% if pack.description %}<p class="text-sm leading-relaxed text-fg-secondary max-w-xl pack-page-description">{{ pack.description }}</p>{% endif %}
+      {% if tags %}<p class="pack-card-tags" aria-label="Tags">{% for tag in tags %}<span>{{ tag.name }}</span>{% endfor %}</p>{% endif %}
+    </header>
+
+    <div id="pack-page-actions" class="work-toolbar justify-between">
+      <div class="flex flex-wrap items-center gap-2" id="pack-downloads" data-bundle-box data-bundle-state="idle">
+        {% if has_files %}<button type="button" class="btn btn-primary btn-sm gap-1.5" data-bundle-download data-bundle-url="{{ files_url }}">{% include "toolbox/partials/icon.html" with name="download" size=15 %}<span>Download files</span></button>{% endif %}
+        <a href="{{ export_url }}" class="btn {% if has_files %}btn-quiet{% else %}btn-primary{% endif %} btn-sm gap-1.5" hx-boost="false" download="{{ pack.slug }}.axcenity-pack.json">{% include "toolbox/partials/icon.html" with name="download" size=15 %}<span>Download manifest</span></a>
+        <span class="text-xs text-fg-weak px-1" data-bundle-status role="status">{% if has_files %}Files: every item's files in one zip, in their import paths, with CREDITS.txt and the manifest. {% endif %}Manifest: JSON for the engine, with every file's URL, its import path and the credits.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2" id="pack-page-own">
+        {% if is_owner %}
+          <span class="status-chip micro" data-visibility="{{ pack.visibility }}">{% if pack.is_public %}Public{% elif pack.is_unlisted %}Unlisted · link only{% else %}Private · only you{% endif %}</span>
+          <a href="{% url 'packs:builder' pack.pk %}" class="btn btn-quiet btn-sm gap-1.5">{% include "toolbox/partials/icon.html" with name="pack-add" size=15 %}<span>Edit in builder</span></a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          <button type="button" id="pack-copy-button" class="btn btn-quiet btn-sm gap-1.5" data-dialog-open="pack-copy-dialog" aria-haspopup="dialog">{% include "toolbox/partials/icon.html" with name="copy" size=15 %}<span>Copy pack</span></button>
+        {% else %}
+          <a id="pack-copy-button" href="{% url 'account_login' %}?next={{ page_url|urlencode }}" class="btn btn-quiet btn-sm gap-1.5">{% include "toolbox/partials/icon.html" with name="login" size=15 %}<span>Sign in to copy</span></a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if items %}{% include "packs/partials/compatibility.html" %}{% endif %}
+
+    {% if items %}
+      {% include "packs/partials/import_path_help.html" %}
+      <ol id="pack-page-items" class="pack-items" aria-label="Items in this pack">
+        {% for item in items %}{% with asset=item.saved_asset.asset export=item.export %}{% with tile=asset.tile %}
+          <li class="pack-item pack-item-read" data-kind="{{ asset.kind }}"{% if asset.preview_url %} data-sound-card{% endif %} data-bundle-box data-bundle-state="idle">
+            <div class="pack-item-thumb">
+              <span class="result-fallback {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=24 %}</span>
+              {% if asset.thumbnail_url %}<img src="{{ asset.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-thumb-fallback>{% endif %}
+              {% if asset.preview_url %}{% include "catalog/partials/sound_play.html" with url=asset.preview_url title=asset.title small=True %}{% endif %}
+            </div>
+            <div class="pack-item-main">
+              <p class="library-type"><span class="library-type-icon {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=12 %}</span><span class="micro">{{ asset.get_kind_display }} · {{ asset.get_provider_display }}</span></p>
+              <p class="pack-item-title">{{ asset.title }}</p>
+              {% if asset.author %}<p class="text-xs text-fg-weak">By {{ asset.author }}</p>{% endif %}
+              <dl class="entry-facts pack-item-facts">
+                <div><dt class="micro">License</dt><dd>{% if asset.license_url %}<a href="{{ asset.license_url }}" target="_blank" rel="noopener noreferrer" class="entry-link">{{ asset.license }}</a>{% else %}{{ asset.license }}{% endif %}{% if not item.needs_credit %} <span class="text-fg-muted">· no credit needed</span>{% endif %} <a href="{% url 'packs:attribution' %}#{{ asset.license_info.anchor }}" class="entry-link text-fg-muted">What it means</a></dd></div>
+                {% if item.needs_credit %}<div><dt class="micro">Credit</dt><dd class="entry-attribution">{{ item.credit }}</dd></div>{% endif %}
+                <div><dt class="micro">Files</dt><dd>{% if export.variant %}<span class="file-badge">{{ export.variant }}</span> <span>{{ export.files|length }} file{{ export.files|length|pluralize }}{% if export.total_size %} · {{ export.total_size|filesizeformat }}{% endif %}</span>{% else %}<span class="text-fg-muted">No files listed</span>{% endif %}</dd></div>
+                <div><dt class="micro">Import path</dt><dd><span class="font-mono text-xs">{{ export.import_path }}</span> <a href="#import-path-help" class="entry-link text-fg-muted" data-open-details="import-path-help">What's this?</a></dd></div>
+                <div><dt class="micro">Source</dt><dd>{% if asset.source_url %}<a href="{{ asset.source_url }}" target="_blank" rel="noopener noreferrer" class="entry-link">View on {{ asset.get_provider_display }}</a>{% else %}{{ asset.get_provider_display }}{% endif %}</dd></div>
+              </dl>
+              <div class="pack-item-download">
+                {% include "packs/partials/item_save.html" %}
+                {% if export.files %}
+                  {% if export.files|length == 1 %}
+                    <a href="{{ export.files.0.url }}" class="btn btn-quiet btn-xs gap-1" target="_blank" rel="noopener noreferrer" download>{% include "toolbox/partials/icon.html" with name="download" size=13 %}<span>Download {{ export.files.0.filename|default:"file" }}</span></a>
+                  {% else %}
+                    <button type="button" class="btn btn-quiet btn-xs gap-1" data-bundle-download data-bundle-url="{{ files_url }}?item={{ item.pk }}" aria-label="Download {{ asset.title }}'s files">{% include "toolbox/partials/icon.html" with name="download" size=13 %}<span>Download this item</span></button>
+                  {% endif %}
+                  <span class="text-xs text-fg-weak" data-bundle-status role="status"></span>
+                {% endif %}
+              </div>
+            </div>
+          </li>
+        {% endwith %}{% endwith %}{% endfor %}
+      </ol>
+    {% else %}
+      {% if is_owner %}{% url 'packs:builder' pack.pk as builder_url %}{% endif %}
+      {% include "toolbox/partials/empty_state.html" with title="This pack is empty." body="Its items will be listed here, with their licenses and credit." link_url=builder_url link_text="Edit in builder" %}
+    {% endif %}
+
+    {% include "packs/partials/credits.html" %}
+  </section>
+
+  {% if user.is_authenticated %}
+    {# Copy pack: a plain (boosted) POST after this confirm; the copy's builder opens next. #}
+    <dialog id="pack-copy-dialog" class="picker-dialog" aria-labelledby="pack-copy-title">
+      <div class="picker-panel">
+        <header class="picker-head">
+          <div class="min-w-0 space-y-1"><p class="micro text-fg-muted">Copy pack</p><h2 id="pack-copy-title" class="picker-title">Make a private copy?</h2></div>
+          <form method="dialog"><button type="submit" value="close" class="picker-close" aria-label="Close">{% include "toolbox/partials/icon.html" with name="close" size=16 %}</button></form>
+        </header>
+        <div class="picker-body">
+          <p class="text-sm text-fg">“{{ pack.title }} (copy)” will be yours to change, {% if items %}with the same {{ items|length }} item{{ items|length|pluralize }}, variants, import paths and order{% else %}empty like this one, with the same tags{% endif %}. Only you can see it until you share it.</p>
+          <p class="picker-note" id="pack-copy-missing">{% include "toolbox/partials/icon.html" with name="info" size=14 %}<span>{% if copy_missing %}{{ copy_missing }} asset{{ copy_missing|pluralize }} you don't have yet go{{ copy_missing|pluralize:"es," }} into your library as To review.{% else %}Everything in it is already in your library, and stays as it is.{% endif %}</span></p>
+        </div>
+        <footer class="picker-foot gap-2">
+          <form method="dialog"><button type="submit" value="close" class="btn btn-quiet btn-sm">Cancel</button></form>
+          <form method="post" action="{{ copy_url }}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Copy pack</button></form>
+        </footer>
+      </div>
+    </dialog>
+  {% endif %}
+{% endblock %}

@@ -53,6 +53,7 @@ PAGES = {
     "socialaccount_connections": "connections",
     "accounts:tokens": "tokens",
     "accounts:token_create": "tokens",
+    "accounts:token_rotate": "tokens",
     # Reporting someone's post, comment or showcase belongs to no rail item.
     "reports:create": "",
     "moderation:log": "moderation_log",
@@ -259,20 +260,38 @@ TOKENS_LEDE = (
 )
 TOKENS_LIST = "Your tokens"
 TOKENS_EMPTY = "You have no API tokens yet."
-TOKENS_COUNT = "{count} of {limit}"
 TOKEN_NAME = "Name"
 TOKEN_PREFIX = "Token"
 TOKEN_CREATED_ON = "Created"
 TOKEN_LAST_USED = "Last used"
 TOKEN_NEVER_USED = "Never"
 TOKEN_REVOKE = "Revoke"
-TOKEN_REVOKE_LABEL = "Revoke {name}"
+TOKEN_ROTATE = "Rotate"
+TOKENS_ROTATE_NOTE = (
+    "If a key may have leaked, rotate its token: it gets a new key and the old one stops "
+    "working at once."
+)
+TOKEN_ROTATE_TITLE = "Rotate this token?"
+TOKEN_ROTATE_LEDE = (
+    "Rotating gives the token a new key, shown to you once. Its name stays the same."
+)
+TOKEN_ROTATE_WARNING = (
+    "The old key stops working the moment you rotate. Every application, script or editor "
+    "still using it will be refused by the API until you update it with the new key."
+)
+TOKEN_ROTATE_CONFIRM = "Rotate token"
+TOKEN_CURRENT_KEY = "Current key"
+TOKEN_CANCEL = "Cancel"
 TOKEN_REVOKED = "Token revoked. Anything using it can no longer reach the API."
 TOKEN_NEW = "New token"
 TOKEN_CREATE = "Create token"
 TOKEN_REAUTH_NOTE = (
     "You'll confirm it's you first, every time: with your authenticator app when two-factor "
     "is on, otherwise with your password."
+)
+TOKEN_ROTATE_REAUTH_NOTE = (
+    "You'll confirm it's you first: with your authenticator app when two-factor is on, "
+    "otherwise with your password."
 )
 TOKEN_USE_TITLE = "Using a token"
 TOKEN_USE_TEXT = "Send it in the Authorization header of each request to the API:"
@@ -282,6 +301,15 @@ TOKEN_CREATED_LEDE = (
     "lose it, revoke it and make another."
 )
 TOKEN_DONE = "I've copied it"
+TOKEN_DONE_WARNING = (
+    "Once you click “I've copied it”, you won't be able to see this key again: the Hub "
+    "can't show it a second time."
+)
+TOKEN_ROTATED_TITLE = "Your token's new key"
+TOKEN_ROTATED_LEDE = (
+    "The old key has stopped working. Copy the new one now and update every application, "
+    "script or editor that used the old one: until you do, the API refuses them."
+)
 COPY = "Copy"
 COPIED = "Copied"
 COPY_FAILED = "Couldn't copy"

@@ -1,0 +1,61 @@
+# The Toolbox's pages: shell, templates, styles and scripts
+
+The Toolbox's pages under `/toolbox/…` keep the standalone Toolbox's editor-style shell
+and look, on the Hub's document and theme. Server side (apps, URLs, rules):
+[../architecture/toolbox.md](../architecture/toolbox.md). Tests: `tests/toolbox/`.
+
+## Files
+
+| Path | Holds |
+|---|---|
+| `templates/toolbox/base.html` | The Toolbox's shell: title bar, sidebar (activity bar and side panel), content stage (glow, mark, content, footer, scroll ruler) and status bar. Extends the Hub's `base.html` |
+| `templates/toolbox/partials/` | The shell's partials (`icon.html`, `crumb.html`, `page_header.html`, `empty_state.html`, `loader.html`, `ruler_*.html`, `provider_status.html`, `saved_count.html`, …). Separate from the Hub's `templates/partials/`: the two icon sets differ |
+| `catalog/templates/catalog/`, `packs/templates/packs/` | The pages and their HTMX `partials/` |
+| `catalog/templatetags/toolbox_shell.py` | `page_icon` (a section's icon), `provider_status_list` and `member_saved_count` (the status bar, run only on Toolbox pages) |
+| `catalog/templatetags/catalog_extras.py` | The pages' filters |
+| `static/toolbox/js/` | `shell.js`, `motion.js`, `ambient.js`, `scroll-ruler.js`, `card-actions.js`, `entry-drawer.js`, `entry-files.js`, `bundle-download.js`, `pack-sort.js`, `sound-preview.js`, `password-toggle.js` |
+| `styles/toolbox.css` | The Toolbox's styles, imported once by `styles/source.css` |
+
+## The shell on the Hub's document
+
+- `base.html` gives every shell the theme, fonts, stylesheet and the Hub's `shell.js`.
+  The Toolbox's shell fills its `html_attrs` (`data-panel-start`), `body_attrs`
+  (`hx-boost="true"`), `font_preloads` (Inter Medium, the chips' weight), `full_title`
+  ("… · Axcenity Toolbox"), `head` (its pre-paint panel and font-gate script, htmx, its
+  scripts) and `body` blocks.
+- **Navigation is boosted:** links and forms swap `<body>`, so the document and scripts
+  stay loaded. `toolbox/js/shell.js` loads a page in full when its versioned assets
+  differ. Links that leave the Toolbox say `hx-boost="false"`: the wordmark (to the Hub's
+  Home), Sign in and Sign up (allauth's entrance, `?next=` this page), the account chip and
+  the sidebar's Account row (Account settings), and Sign out (a POST to `account_logout`).
+- **The theme switch** posts to `marketing:theme` with `next` without JavaScript. The Hub's
+  `shell.js` steps the title bar's switch; the Toolbox's `shell.js` only handles the
+  Settings page's Appearance chips and re-syncs both after a swap, so a click never steps
+  twice.
+- **The CSRF header** sits on `#app` (`hx-headers`), so it always comes from the newest page.
+- **Settings** (`/toolbox/settings/`): Appearance (System, Light, Dark) and the download
+  defaults, one form per group of chips, each posting on change; the side panel links to
+  the Hub's Account settings.
+
+## Styles
+
+- `toolbox.css` holds only Toolbox selectors. The Hub's `source.css` owns the palette,
+  both schemes' shared tokens, fonts, buttons (the primary is the Hub's accent), the logo
+  primitives (`.display`, `.headline`, `.micro`, `.mark`, `.word`) and the theme switch's
+  icons; `toolbox.css` redefines none of them.
+- Rules that would reach Hub pages are scoped to the shell: `#app .input`,
+  `#app .textarea`, `#app .grid-bg` (the finer 20 px dots), `#app #content`'s view-transition
+  name. `#content[data-drop]` and `[data-surface]` only match the Toolbox's `<main>`.
+- **Colour:** the chrome is monochrome. The four asset types (`--color-texture`, `-hdri`,
+  `-model`, `-sound`, in `toolbox.css`'s `@theme`, with on-light values under
+  `html[data-scheme="light"]`) mean type and nothing else. Each page's glow
+  (`#content[data-drop="…"]`, three colours each) is the only other colour.
+- Hover styles wait for `html[data-pointer]` (the Hub's hover gate) except the Toolbox's
+  own orbit and card hovers, as in the standalone Toolbox.
+
+## Scripts
+
+All load once in the shell's `head`, deferred and versioned (`versioned_static`), and
+listen on the document so boosted swaps keep working. `motion.js` marks
+`html[data-busy]` while htmx works (the status bar's mark is the loader) and
+`html[data-swap="fragment"]` for in-place swaps. Under reduced motion nothing moves.

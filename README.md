@@ -132,6 +132,20 @@ Each of these commands creates the demo members if they don't exist yet. Sign in
 
 All six can post in the forums, publish showcases, send reports and make API tokens (Account settings → API tokens).
 
+**The Toolbox** (`/toolbox/gallery/`, `/toolbox/discover/`, `/toolbox/library/`, `/toolbox/packs/`) has its own demo members, with libraries and packs built offline from a committed snapshot of real assets:
+
+```bash
+uv run python manage.py seed_toolbox_demo     # 3 members, 53 library entries, 7 packs
+```
+
+Sign in with the member's email and the password **`toolbox-demo`**. Every email is already verified.
+
+| Email | Their packs |
+|---|---|
+| `demo_mira@example.com` | Medieval Village and Golden Hour Skies (public), Castle Siege (private) |
+| `demo_otto@example.com` | Sci-fi Corridor and Desert Outpost (public) |
+| `demo_juno@example.com` | Forest Ambience and Bakery Props (public; the bakery's market sound is non-commercial) |
+
 **Moderating** needs an admin, which no seed creates. Make one with `uv run python manage.py createsuperuser`, then sign in to the Hub with that email and password to use the moderation queue at `/moderation/` (the admin is at `/admin/`).
 
 > These accounts are for development only. The seed commands refuse to run unless `DJANGO_DEBUG` is on, and the password is published here on purpose. The demo members get no staff, superuser, group or permission.

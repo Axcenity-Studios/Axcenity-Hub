@@ -93,6 +93,10 @@ INSTALLED_APPS = [
     "notifications",
     "rest_framework",
     "api",
+    # The Toolbox's apps (catalog: Discover and the library; packs: packs, the gallery,
+    # attribution), mounted under /toolbox/. providers/ is plain Python, not an app.
+    "catalog",
+    "packs",
 ]
 
 MIDDLEWARE = [
@@ -170,6 +174,15 @@ else:
             "LOCATION": "axcenity_cache",
         }
     }
+
+# Provider failures show members a safe ProviderError message; the details (exception,
+# status, the start of the body) are logged under "providers" instead.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"providers": {"handlers": ["console"], "level": "WARNING"}},
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

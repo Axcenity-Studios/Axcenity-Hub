@@ -1,0 +1,10 @@
+{# Remove from library, the drawer's Delete. In the drawer it opens the library's Remove    #}
+{# dialog, which lists the packs the entry will leave; confirming swaps the results for the #}
+{# same view and closes the drawer. On the full page it's a link to the same confirm as a  #}
+{# page, which returns to the library.                                                     #}
+{% url 'catalog:remove' entry.pk as remove_url %}
+{% if as_page %}
+  <a href="{{ remove_url }}" class="btn btn-quiet btn-sm gap-1.5">{% include "toolbox/partials/icon.html" with name="trash" size=15 %}<span>Remove from library</span></a>
+{% else %}
+  <button type="button" class="btn btn-quiet btn-sm gap-1.5" hx-get="{{ remove_url }}" hx-target="#remove-dialog" hx-swap="innerHTML transition:false" aria-haspopup="dialog">{% include "toolbox/partials/icon.html" with name="trash" size=15 %}<span>Remove from library</span></button>
+{% endif %}

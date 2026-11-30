@@ -1,0 +1,4 @@
+{# A license's symbols (`info.symbols`): one small monochrome badge per element, named   #}
+{# for screen readers and on hover. CC BY-NC-SA shows attribution, non-commercial and    #}
+{# share-alike. `large` boxes them (the guide's cards); `small` is for a card's meta line. #}
+<span class="license-symbols{% if large %} is-large{% elif small %} is-small{% endif %}" role="img" aria-label="{{ info.name }}: {% for icon, name, meaning in info.symbols %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for icon, name, meaning in info.symbols %}<span class="license-symbol" title="{{ name }}: {{ meaning }}">{% if large %}{% include "toolbox/partials/icon.html" with name=icon size=22 %}{% elif small %}{% include "toolbox/partials/icon.html" with name=icon size=13 %}{% else %}{% include "toolbox/partials/icon.html" with name=icon size=16 %}{% endif %}</span>{% endfor %}</span>

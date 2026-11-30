@@ -1,0 +1,10 @@
+{# Add to pack: opens the page's pack picker (catalog/partials/pack_picker.html) for this #}
+{# card's asset, given `title`. The picker loads the member's packs from               #}
+{# data-picker-url: a library card's entry, or a Discover result's provider and ID.     #}
+{# A visitor gets a link to sign in instead, coming back to `next`.                     #}
+{% if user.is_authenticated %}
+  {% url 'packs:picker' as picker_url %}
+  <button type="button" class="card-action" data-picker="pack-picker" data-picker-asset="{{ title }}" data-picker-url="{{ picker_url }}?{% if entry %}entry={{ entry.pk }}{% else %}provider={{ record.provider|urlencode }}&amp;external_id={{ record.external_id|urlencode }}{% endif %}" aria-haspopup="dialog" aria-label="Add {{ title }} to a pack">{% include "toolbox/partials/icon.html" with name="pack-add" size=15 %}<span class="card-tip" aria-hidden="true">Add to pack</span></button>
+{% else %}
+  <a class="card-action" href="{% url 'account_login' %}?next={{ next|urlencode }}" aria-label="Sign in to add {{ title }} to a pack">{% include "toolbox/partials/icon.html" with name="pack-add" size=15 %}<span class="card-tip" aria-hidden="true">Add to pack</span></a>
+{% endif %}

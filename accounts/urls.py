@@ -13,6 +13,8 @@ urlpatterns = [
     # API tokens: the list and form; POST only: make one (after re-authenticating), revoke one.
     path("tokens/", views.TokensView.as_view(), name="tokens"),
     path("tokens/new/", views.TokenCreateView.as_view(), name="token_create"),
+    # GET: confirm; POST: a new key for the token (after re-authenticating), shown once.
+    path("tokens/<int:pk>/rotate/", views.TokenRotateView.as_view(), name="token_rotate"),
     path("tokens/<int:pk>/revoke/", views.TokenRevokeView.as_view(), name="token_revoke"),
 ]
 

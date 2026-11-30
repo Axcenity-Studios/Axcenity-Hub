@@ -19,7 +19,7 @@ from accounts.limits import LimitReached
 from api import reauth
 from api import strings as api_strings
 from api.models import ApiToken
-from api.tokens import authenticate_key, create_token, new_key, revoke_token
+from api.tokens import authenticate_key, create_token, new_key, revoke_token, rotate_token
 from projects.models import Project, ProjectInvitation, ProjectMembership, Role
 
 User = get_user_model()
@@ -45,7 +45,7 @@ def create_token_through_the_pages(client, name="Laptop") -> str:
     assert response.status_code == 302, response.status_code
     response = client.post(response["Location"], {"password": PASSWORD})
     assert response.status_code == 201, response.status_code
-    return re.search(r"data-token-key>([^<]+)<", response.content.decode())[1]
+    return re.search(r"data-token-key[^>]*>([^<]+)<", response.content.decode())[1]
 
 
 # ---------- TDD 2: a token works only as the key shown once ----------
@@ -397,7 +397,7 @@ def test_the_token_pages_and_the_new_key_are_never_stored_by_the_browser(client)
     response = client.post(response["Location"], {"password": PASSWORD})
     assert response.status_code == 201
     assert "no-store" in response["Cache-Control"] and "private" in response["Cache-Control"]
-    key = re.search(r"data-token-key>([^<]+)<", response.content.decode())[1]
+    key = re.search(r"data-token-key[^>]*>([^<]+)<", response.content.decode())[1]
     # The key is in the page's body only: no redirect, no URL, no cookie.
     assert key not in response.get("Location", "") and key not in str(response.cookies)
 
@@ -529,3 +529,108 @@ def test_the_admin_lists_tokens_but_cant_make_or_show_them(admin_client):
     html = admin_client.get(reverse("admin:api_apitoken_change", args=[token.pk])).content
     assert key.encode() not in html and token.digest.encode() not in html
     assert admin_client.get(reverse("admin:api_apitoken_add")).status_code == 403
+
+
+# ---------- Rotating a token ----------
+
+
+def rotate_through_the_pages(client, token) -> str:
+    """Rotate as a member does: confirm, re-authenticate with the password, read the new key."""
+    response = client.post(reverse("accounts:token_rotate", args=[token.pk]))
+    assert response.status_code == 302, response.status_code
+    assert response["Location"].startswith(reverse("account_reauthenticate"))
+    response = client.post(response["Location"], {"password": PASSWORD})
+    assert response.status_code == 200, response.status_code
+    assert "no-store" in response["Cache-Control"]
+    html = response.content.decode()
+    assert "data-token-rotated" in html and "The old key has stopped working" in html
+    return re.search(r"data-token-key[^>]*>([^<]+)<", html)[1]
+
+
+@pytest.mark.django_db
+def test_rotating_gives_a_token_a_new_key_and_the_old_one_stops_at_once(client):
+    member = make_member()
+    token, old_key = create_token(member, "Laptop")
+    path = reverse("api:project_list")
+    assert api_get(path, old_key).status_code == 200
+    client.force_login(member)
+
+    # The confirmation says what happens to everything using the old key.
+    page = unescape(client.get(reverse("accounts:token_rotate", args=[token.pk])).content.decode())
+    assert "The old key stops working the moment you rotate" in page
+    assert "until you update it with the new key" in page
+    assert old_key not in page
+
+    new_key = rotate_through_the_pages(client, token)
+    assert new_key != old_key and new_key.startswith("axh_")
+    assert api_get(path, old_key).status_code == 401
+    assert api_get(path, new_key).status_code == 200
+    # Same token, same name and place; only its key (and so its prefix) changed.
+    rotated = ApiToken.objects.get()
+    assert (rotated.pk, rotated.name) == (token.pk, "Laptop")
+    assert rotated.prefix == new_key[: len(rotated.prefix)] != token.prefix
+    stored = " ".join(str(value) for value in ApiToken.objects.values().get().values())
+    assert new_key not in stored
+    assert new_key not in client.get(reverse("accounts:tokens")).content.decode()
+
+
+@pytest.mark.django_db
+def test_rotating_restarts_last_used():
+    member = make_member()
+    token, key = create_token(member, "Laptop")
+    api_get(reverse("api:project_list"), key)
+    assert ApiToken.objects.get().last_used is not None
+    rotate_token(member, token.pk)
+    assert ApiToken.objects.get().last_used is None
+
+
+@pytest.mark.django_db
+def test_rotating_needs_its_own_fresh_check(client):
+    member = make_member()
+    client.force_login(member)
+    create_token_through_the_pages(client)  # spends one re-authentication
+    token = ApiToken.objects.get()
+    response = client.post(reverse("accounts:token_rotate", args=[token.pk]))
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("account_reauthenticate"))
+    assert ApiToken.objects.get().digest == token.digest
+    # A wrong password rotates nothing.
+    client.post(response["Location"], {"password": "wrong-password-1"})
+    assert ApiToken.objects.get().digest == token.digest
+
+
+@pytest.mark.django_db
+def test_only_the_owner_can_rotate_a_token():
+    ada, bob = make_member("ada"), make_member("bob")
+    token, key = create_token(ada, "Laptop")
+    client = Client()
+    client.force_login(bob)
+    assert client.get(reverse("accounts:token_rotate", args=[token.pk])).status_code == 404
+    assert client.post(reverse("accounts:token_rotate", args=[token.pk])).status_code == 404
+    assert client.get(reverse("accounts:token_rotate", args=[999])).status_code == 404
+    assert rotate_token(bob, token.pk) is None
+    assert api_get(reverse("api:project_list"), key).status_code == 200
+    csrf = Client(enforce_csrf_checks=True)
+    csrf.force_login(ada)
+    assert csrf.post(reverse("accounts:token_rotate", args=[token.pk])).status_code == 403
+    assert ApiToken.objects.get().digest == token.digest
+
+
+@pytest.mark.django_db
+def test_the_new_key_page_warns_the_key_goes_once_you_click_ive_copied_it(client):
+    client.force_login(make_member())
+    response = client.post(reverse("accounts:token_create"), {"name": "Laptop"})
+    html = unescape(client.post(response["Location"], {"password": PASSWORD}).content.decode())
+    assert "Once you click “I've copied it”, you won't be able to see this key again" in html
+    assert html.index("data-token-done-warning") < html.index("I've copied it</a>")
+
+
+@pytest.mark.django_db
+def test_the_list_offers_rotate_and_revoke_for_each_token(client):
+    member = make_member()
+    token, _ = create_token(member, "Laptop")
+    client.force_login(member)
+    html = client.get(reverse("accounts:tokens")).content.decode()
+    assert f'href="{reverse("accounts:token_rotate", args=[token.pk])}"' in html
+    assert f'action="{reverse("accounts:token_revoke", args=[token.pk])}"' in html
+    assert "it gets a new key and the old one stops working at once" in unescape(html)

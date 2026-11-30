@@ -725,11 +725,15 @@ None of its own: the ported test suite is the specification.
 
 ### Acceptance criteria
 
-- [ ] **Feature parity:** Discover, library, packs, gallery, attribution and exports behave as in the standalone Toolbox
-- [ ] **Providers:** the ambientCG, Poly Haven and Openverse integrations keep their existing `search()` and `get_details()` behaviour and error handling
-- [ ] **Packs:** pack export and import formats stay byte-for-byte compatible with what the engine imports; packs made before the port still import
-- [ ] **Tests:** the Toolbox's test suite is ported and passes in the Hub unchanged in intent; the network guard stays on
-- [ ] **Demo accounts:** the Toolbox's `seed_demo` members (published demo password) are never created by migrations or in a production release; wherever they are seeded they stay regular members with no staff, superuser, group or permission (tested)
+- [x] **Feature parity:** Discover, library, packs, gallery, attribution and exports behave as in the standalone Toolbox
+- [x] **Providers:** the ambientCG, Poly Haven and Openverse integrations keep their existing `search()` and `get_details()` behaviour and error handling
+- [x] **Packs:** pack export and import formats stay byte-for-byte compatible with what the engine imports; packs made before the port still import
+- [x] **Tests:** the Toolbox's test suite is ported and passes in the Hub unchanged in intent; the network guard stays on
+- [x] **Demo accounts:** the Toolbox's `seed_demo` members (published demo password) are never created by migrations or in a production release; wherever they are seeded they stay regular members with no staff, superuser, group or permission (tested)
+
+Built 2026-11-30. The Toolbox's main page is at `/toolbox/gallery/` (`/toolbox/` stays the marketing
+overview until 17C); its account, sign-in, token and theme views are replaced by the Hub's. Making a
+pack public or unlisted goes through the Hub's contribution gate (verified, not restricted).
 
 ---
 
@@ -766,6 +770,10 @@ page as the way into the live tool.
 ### TDD behaviors
 
 None of its own: Phase 16's visibility rule and the Toolbox's API tests cover it.
+
+Carried over from 17A: the Toolbox's `catalog/api.py`, `packs/api.py` and serializers, its tests
+(`test_api_library.py`, `test_api_packs.py`) and the API halves removed from `test_status_history.py`
+(`via="api"`), `test_pack_share.py`, `test_pack_public.py` and `test_pack_copy.py`.
 
 ### Acceptance criteria
 

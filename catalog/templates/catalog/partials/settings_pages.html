@@ -1,0 +1,5 @@
+{# The Settings page's side panel: this page, and the member's Hub account pages. #}
+<ul class="flex flex-col gap-1 mt-3 pt-1 border-t border-line" aria-label="Settings pages">
+  <li><a class="panel-row" href="{% url 'catalog:settings' %}" aria-current="page"><span class="panel-row-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="gear" size=16 %}</span><span class="truncate">Toolbox settings</span></a></li>
+  <li><a class="panel-row" href="{% url 'accounts:profile' %}"><span class="panel-row-icon" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="user" size=16 %}</span><span class="truncate">Account settings</span></a></li>
+</ul>

@@ -17,8 +17,8 @@
     <div class="ac-body">
       {% if tokens %}
       <div class="pj-table-wrap">
-        <table class="pj-table">
-          <thead><tr><th scope="col">{{ copy.TOKEN_NAME }}</th><th scope="col">{{ copy.TOKEN_PREFIX }}</th><th scope="col">{{ copy.TOKEN_CREATED_ON }}</th><th scope="col">{{ copy.TOKEN_LAST_USED }}</th><th scope="col"><span class="sr-only">{{ copy.TOKEN_REVOKE }}</span></th></tr></thead>
+        <table class="pj-table ac-tokens">
+          <thead><tr><th scope="col">{{ copy.TOKEN_NAME }}</th><th scope="col">{{ copy.TOKEN_PREFIX }}</th><th scope="col">{{ copy.TOKEN_CREATED_ON }}</th><th scope="col">{{ copy.TOKEN_LAST_USED }}</th><th scope="col"><span class="sr-only">{{ copy.TOKEN_ROTATE }}, {{ copy.TOKEN_REVOKE|lower }}</span></th></tr></thead>
           <tbody>
             {% for token in tokens %}
             <tr data-token="{{ token.pk }}">
@@ -27,16 +27,20 @@
               <td>{{ token.created|date:"j M Y" }}</td>
               <td>{% if token.last_used %}{{ token.last_used|date:"j M Y, H:i" }}{% else %}{{ copy.TOKEN_NEVER_USED }}{% endif %}</td>
               <td>
-                <form method="post" action="{% url 'accounts:token_revoke' token.pk %}">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-quiet btn-sm" aria-label="{{ copy.TOKEN_REVOKE }} {{ token.name }}">{{ copy.TOKEN_REVOKE }}</button>
-                </form>
+                <div class="ac-token-actions">
+                  <a class="btn btn-quiet btn-sm" href="{% url 'accounts:token_rotate' token.pk %}" aria-label="{{ copy.TOKEN_ROTATE }} {{ token.name }}">{{ copy.TOKEN_ROTATE }}</a>
+                  <form method="post" action="{% url 'accounts:token_revoke' token.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-quiet btn-sm" aria-label="{{ copy.TOKEN_REVOKE }} {{ token.name }}">{{ copy.TOKEN_REVOKE }}</button>
+                  </form>
+                </div>
               </td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+      <p class="app-help">{{ copy.TOKENS_ROTATE_NOTE }}</p>
       {% else %}
       <p class="text-fg-secondary">{{ copy.TOKENS_EMPTY }}</p>
       {% endif %}

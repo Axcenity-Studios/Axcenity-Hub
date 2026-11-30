@@ -1,0 +1,84 @@
+{# One library entry in full: the drawer's body, and the full page at /library/<id>/       #}
+{# (as_page=True makes the title the page's h1). Drawn only from the stored Asset, so it  #}
+{# renders with every provider down. The thumbnail is the provider's URL over the type   #}
+{# icon, as on the cards.                                                                 #}
+{#                                                                                        #}
+{# The community rating (every member's average) sits under the member's own stars.     #}
+{# Your review: three separate forms, so each posts only its own field to catalog:update #}
+{# and two quick changes never overwrite each other. Status and stars save on change;    #}
+{# notes save 0.7 s after typing stops, and on leaving the box. Each reply replaces      #}
+{# #entry-save-status only, never the notes, so a failed save keeps the text (and        #}
+{# static/js/entry-drawer.js keeps a draft in this browser until it saves).              #}
+{# After "License and credit": the packs the entry is in, each opening its builder.     #}
+{# Under the status chips: who set it, when and why, with a reason box and the history. #}
+{# Files: catalog/partials/entry_files.html (the member's bundle, filters, map types).  #}
+{% with asset=entry.asset %}{% with tile=asset.tile %}{% url 'catalog:update' entry.pk as update_url %}
+<article class="entry" data-kind="{{ asset.kind }}"{% if asset.preview_url %} data-sound-card{% endif %} aria-labelledby="entry-title">
+  <div class="entry-thumb">
+    <span class="result-fallback {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=36 %}</span>
+    {% if asset.thumbnail_url %}<img src="{{ asset.thumbnail_url }}" alt="" referrerpolicy="no-referrer" data-thumb-fallback>{% endif %}
+    {% if asset.preview_url %}{% include "catalog/partials/sound_play.html" with url=asset.preview_url title=asset.title %}{% endif %}
+  </div>
+
+  <header class="entry-head">
+    <p class="library-type"><span class="library-type-icon {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=12 %}</span><span class="micro">{{ asset.get_kind_display }} · {{ asset.get_provider_display }}</span></p>
+    {% if as_page %}<h1 id="entry-title" class="entry-title">{{ asset.title }}</h1>{% else %}<h2 id="entry-title" class="entry-title">{{ asset.title }}</h2>{% endif %}
+    {% if asset.author %}<p class="entry-byline">By {{ asset.author }}</p>{% endif %}
+  </header>
+
+  <section class="entry-section" aria-labelledby="entry-review-title">
+    <h3 id="entry-review-title" class="micro text-fg-secondary">Your review</h3>
+    <form class="entry-form" method="post" action="{{ update_url }}" hx-post="{{ update_url }}" hx-trigger="change" hx-target="#entry-save-status" hx-swap="outerHTML transition:false" data-autosave="status">{% csrf_token %}
+      <fieldset class="entry-field"><legend class="micro text-fg-muted">Status</legend>
+        <div class="flex flex-wrap gap-1.5">{% for value, label in status_choices %}<label class="filter-chip"><input type="radio" class="sr-only" name="status" value="{{ value }}"{% if value == entry.status %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+      </fieldset>
+    </form>
+    <div class="entry-status-detail">
+      {% include "catalog/partials/entry_status_note.html" %}
+      {% include "catalog/partials/entry_status_reason.html" %}
+    </div>
+    <form class="entry-form" method="post" action="{{ update_url }}" hx-post="{{ update_url }}" hx-trigger="change" hx-target="#entry-save-status" hx-swap="outerHTML transition:false" data-autosave="rating">{% csrf_token %}
+      <fieldset class="entry-field"><legend class="micro text-fg-muted">Rating</legend>
+        <div class="flex items-center gap-3">
+          <div class="rate-stars">{% for value in star_values %}<label class="rate-star"><input type="radio" class="sr-only" name="rating" value="{{ value }}"{% if value == entry.rating %} checked{% endif %}><span class="sr-only">{{ value }} star{{ value|pluralize }}</span>{% include "toolbox/partials/icon.html" with name="star" size=20 %}</label>{% endfor %}</div>
+          <label class="rate-clear"><input type="radio" class="sr-only" name="rating" value=""{% if not entry.rating %} checked{% endif %}><span class="when-rated">Clear rating</span><span class="when-unrated">Not rated</span></label>
+        </div>
+      </fieldset>
+    </form>
+    {% include "catalog/partials/entry_community.html" %}
+    <form class="entry-form" method="post" action="{{ update_url }}" hx-post="{{ update_url }}" hx-trigger="input changed delay:700ms, change" hx-sync="this:queue last" hx-request='{"timeout": 15000}' hx-target="#entry-save-status" hx-swap="outerHTML transition:false" data-autosave="notes" data-draft-key="ax-notes-{{ entry.pk }}">{% csrf_token %}
+      <div class="entry-field">
+        <label for="entry-notes" class="micro text-fg-muted">Notes</label>
+        <textarea id="entry-notes" name="notes" class="entry-notes" rows="5" maxlength="{{ notes_max_length }}" placeholder="What did you test? Which project is it for?">{{ entry.notes }}</textarea>
+      </div>
+    </form>
+    {% include "catalog/partials/entry_save_status.html" with state="idle" %}
+  </section>
+
+  <section class="entry-section" aria-labelledby="entry-license-title">
+    <h3 id="entry-license-title" class="micro text-fg-secondary">License and credit</h3>
+    <dl class="entry-facts">
+      <div><dt class="micro">License</dt><dd>{% if asset.license_url %}<a href="{{ asset.license_url }}" target="_blank" rel="noopener noreferrer" class="entry-link">{{ asset.license }}</a>{% else %}{{ asset.license }}{% endif %} <span class="text-fg-muted">· {{ asset.license_info.credit_label }} ·</span> <a href="{% url 'packs:attribution' %}#{{ asset.license_info.anchor }}" class="entry-link text-fg-muted">What it means</a></dd></div>
+      {% if asset.attribution %}<div><dt class="micro">Attribution</dt><dd class="entry-attribution">{{ asset.attribution }}</dd></div>{% endif %}
+      <div><dt class="micro">Source</dt><dd>{% if asset.source_url %}<a href="{{ asset.source_url }}" target="_blank" rel="noopener noreferrer" class="entry-link">View on {{ asset.get_provider_display }}</a>{% else %}{{ asset.get_provider_display }}{% endif %}</dd></div>
+      {% with tags=asset.tags.all %}{% if tags %}<div><dt class="micro">Tags</dt><dd>{{ tags|join:", " }}</dd></div>{% endif %}{% endwith %}
+      <div><dt class="micro">Saved</dt><dd><time datetime="{{ entry.saved_at|date:'c' }}">{{ entry.saved_at|date:"j M Y" }}</time></dd></div>
+    </dl>
+  </section>
+
+  <section class="entry-section" aria-labelledby="entry-packs-title">
+    <h3 id="entry-packs-title" class="micro text-fg-secondary">Your packs</h3>
+    {% with pack_items=entry.pack_items.all %}{% if pack_items %}
+      <ul id="entry-packs" class="entry-packs">
+        {% for item in pack_items %}<li><a href="{% url 'packs:builder' item.pack_id %}" class="entry-link">{{ item.pack.title }}</a>{% if item.preferred_variant %}<span>{{ item.preferred_variant }}</span>{% endif %}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-fg-weak">It isn't in any of your packs yet. Use Add to pack on its card.</p>
+    {% endif %}{% endwith %}
+  </section>
+
+  {% include "catalog/partials/entry_files.html" %}
+
+  <footer class="entry-foot">{% include "catalog/partials/entry_remove.html" %}</footer>
+</article>
+{% endwith %}{% endwith %}

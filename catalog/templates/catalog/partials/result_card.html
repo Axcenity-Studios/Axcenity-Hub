@@ -1,0 +1,38 @@
+{# One search result: the provider's thumbnail (linked, never copied; the logo never   #}
+{# sits on it), then title, author and license. The title's link is stretched over   #}
+{# the whole card. It opens the result in Discover's drawer (#discover-drawer, like  #}
+{# the library's, user request 2026-11-06); as a plain link (no JavaScript, Ctrl-     #}
+{# click, Copy link) it's the result's own page. A sound's play button and the       #}
+{# corner actions sit above it. The type icon sits under the image: it shows when    #}
+{# there is no thumbnail URL, and shell.js removes an image that fails to load. A    #}
+{# texture's thumbnail is square and shown whole (data-kind).                         #}
+{# The corner actions (.card-actions), top right over the thumbnail: Save, Add to   #}
+{# pack, View on <provider> (the source site, in a new tab), and Details, which      #}
+{# keeps .result-details open. Hovering the card, or keyboard focus inside it, shows #}
+{# .result-details too: the full title, author, license, source and tags that the   #}
+{# card itself cuts short. The license shows as its symbols beside its name. Once   #}
+{# any member has rated the asset, its community rating shows under the author.     #}
+{% load catalog_extras %}{% with info=record.license|license_info %}<li class="result-card" data-kind="{{ record.kind }}"{% if record.preview_url %} data-sound-card{% endif %}>
+  <div class="result-thumb">
+    <span class="result-fallback {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=28 %}</span>
+    {% if record.thumbnail_url %}<img src="{{ record.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-thumb-fallback>{% endif %}
+    {% if record.preview_url %}{% include "catalog/partials/sound_play.html" with url=record.preview_url title=record.title %}{% endif %}
+  </div>
+  <div class="result-body">
+    {% url 'catalog:discover_asset' record.provider record.external_id as asset_url %}
+    <h3 class="result-title"><a href="{{ asset_url }}" hx-get="{{ asset_url }}" hx-target="#discover-drawer" hx-swap="innerHTML transition:false" aria-haspopup="dialog" class="result-link">{{ record.title }}</a></h3>
+    <p class="result-meta"><span class="result-author">{{ record.author }}</span><span class="result-license">{% include "packs/partials/license_symbols.html" with small=True %}<span class="micro">{{ info.name }}</span></span></p>
+    {% with community=community_ratings|lookup:record.external_id %}{% if community %}<p class="result-community">{% include "catalog/partials/community_rating.html" %}</p>{% endif %}{% endwith %}
+  </div>
+  <div class="card-actions">{% include "catalog/partials/save_button.html" %}{% include "catalog/partials/pack_button.html" with title=record.title next=shelf.page_url %}{% if record.source_url %}<a href="{{ record.source_url }}" target="_blank" rel="noopener noreferrer" class="card-action" aria-label="View {{ record.title }} on {{ source_name }} (opens in a new tab)">{% include "toolbox/partials/icon.html" with name="external" size=15 %}<span class="card-tip" aria-hidden="true">View on {{ source_name }}</span></a>{% endif %}{% include "catalog/partials/details_button.html" with title=record.title %}</div>
+  <div class="result-details" aria-hidden="true">
+    <p class="result-details-title">{{ record.title }}</p>
+    <dl class="result-details-list">
+      <div><dt class="micro">By</dt><dd>{{ record.author }}</dd></div>
+      <div><dt class="micro">License</dt><dd>{{ record.license }}</dd></div>
+      {% with verdict=info.uses.0 %}<div><dt class="micro">Commercial</dt><dd>{{ verdict.status_label }}. {{ verdict.note }}</dd></div>{% endwith %}
+      <div><dt class="micro">From</dt><dd>{{ source_name }}</dd></div>
+      {% if record.tags %}<div><dt class="micro">Tags</dt><dd>{{ record.tags|join:", " }}</dd></div>{% endif %}
+    </dl>
+  </div>
+</li>{% endwith %}

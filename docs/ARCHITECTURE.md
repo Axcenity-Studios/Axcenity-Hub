@@ -16,6 +16,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/reports.md](architecture/reports.md) | the moderation states (`visible_to`, `published`, `can_see_moderated`) for any members' content; reporting a post or comment (the targets, the 404s, one report each in the database); bug reports and feedback (who sees and handles them, the transition table, assignees, the timeline, the daily limit) |
 | [architecture/moderation.md](architecture/moderation.md) | moderating: who moderates (the permission), the append-only log, hiding, removing, restoring and dismissing, the queue, warnings, restrictions and what they block, a member's standing |
 | [architecture/api.md](architecture/api.md) | the REST API (`/api/v1/`): its endpoints and fields, token sign-in, hashed tokens and the limit, the fresh check before making one, throttles, pages, adding an endpoint |
+| [architecture/toolbox.md](architecture/toolbox.md) | the Toolbox's apps under `/toolbox/…` (`providers`, `catalog`, `packs`): what lives where, their URLs, Hub accounts, the publishing gate, the fixed export format, download defaults, the demo seed, what 17C adds |
 
 ## Layout
 
@@ -33,10 +34,11 @@ index:** the rules below apply everywhere; topic files under
 | `moderation/` | `ModerationAction` (the append-only log), `services.py` (who moderates, every action, restrictions, the queue, telling reporters), `automatic.py` (the automatic rules), the moderators' pages and the member's standing, `moderation_tags` (the shell's banner, Moderate links), `seed_moderation_demo` (development only) ([architecture/moderation.md](architecture/moderation.md)) |
 | `notifications/` | In-app notifications: `Notification` (a member's message, link, read or not), `services.py` (`notify`, `unread_count`, `mark_all_read`), the list, the bell's tag. Reporters hear what happened to their reports ([architecture/moderation.md](architecture/moderation.md#telling-reporters)) |
 | `api/` | The REST API at `/api/v1/` (Django REST Framework): `ApiToken` and `tokens.py` (hashed keys, the limit, `authenticate_key`), `authentication.py`, `reauth.py` (the fresh check before making a token), read-only views over the web pages' querysets ([architecture/api.md](architecture/api.md)) |
+| `providers/`, `catalog/`, `packs/` | The Toolbox, ported: the asset APIs' clients (plain Python), Discover and the library, packs, the gallery, attribution, exports and `seed_toolbox_demo` (development only) ([architecture/toolbox.md](architecture/toolbox.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
 | `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads, and `toolbox-capture.json`, the Toolbox screenshots' capture record |
 | `templates/` | `base.html` (shared by every shell), `marketing/` (the marketing shell and its pages), `documentation/` (the docs layout and pages), `app/` (the app shell and the entrance), `allauth/` (allauth's layouts and elements), `accounts/`, `projects/`, `forums/` (pages and `partials/`, the HTMX answers), `showcases/`, `reports/`, `partials/` |
-| `styles/source.css` | The Tailwind source; built into `static/css/tailwind.css` (git-ignored) |
+| `styles/source.css` | The Tailwind source; built into `static/css/tailwind.css` (git-ignored). It imports `styles/toolbox.css`, the Toolbox's styles ([frontend/toolbox-app.md](frontend/toolbox-app.md)) |
 | `static/` | `js/`, `reel/` (the canvas kit and `reel/loops/`, the Home's animated recreations), `fonts/`, `brand/`, `marketing/media/` (the captures' derivatives, written by `make_media`, and the hero's film in `homestead/`) |
 | `tests/` | Every test (see [TESTING.md](TESTING.md)) |
 
@@ -91,6 +93,7 @@ index:** the rules below apply everywhere; topic files under
 |---|---|---|
 | `/` | `marketing:home` | `HomeView` |
 | `/toolbox/` | `marketing:toolbox` | `ToolboxView`: the Toolbox overview ([frontend/toolbox.md](frontend/toolbox.md)) |
+| `/toolbox/gallery/`, `/toolbox/discover/…`, `/toolbox/library/…`, `/toolbox/settings/…`, `/toolbox/packs/…`, `/toolbox/attribution/…` | `packs:*`, `catalog:*` | The Toolbox's pages: the gallery, Discover and the license guide for anyone, the rest members only ([architecture/toolbox.md](architecture/toolbox.md#urls)) |
 | `/download/agree/` | `marketing:download_agree` | `DownloadAgreeView`: the license agreement for `?file=<name>` (GET: terms and form; POST with CSRF and `agree=yes`: 303 to that file on GitHub). A file not in the current release is a 404 |
 | `/credits/` | `marketing:credits` | `CreditsView`: the engine's NOTICE, every Rust crate and every Python package ([frontend/credits.md](frontend/credits.md)) |
 | `/download/` | `marketing:download` | `DownloadView`: the engine's newest release from GitHub, its builds by system ([frontend/download.md](frontend/download.md)); varies on `User-Agent` and `Sec-CH-UA-Platform` |
@@ -102,6 +105,7 @@ index:** the rules below apply everywhere; topic files under
 | `/accounts/email/` | `account_email` | `EmailView`: the address, its status and a resend button (replaces allauth's page) |
 | `/accounts/tokens/` | `accounts:tokens` | `TokensView`: the member's API tokens (name, first characters, created, last used; never the key) and the form; never cached |
 | `/accounts/tokens/new/`, `/tokens/<pk>/revoke/` | `accounts:token_create`, `accounts:token_revoke` | POST: make a token after a fresh re-authentication, answered with its key once (201, never cached); revoke one of your own (others 404) ([architecture/api.md](architecture/api.md#tokens)) |
+| `/accounts/tokens/<pk>/rotate/` | `accounts:token_rotate` | `TokenRotateView`: one of your tokens (others 404). GET: the confirmation and its warning; POST: a new key after a fresh re-authentication, shown once; the old key stops working at once |
 | `/accounts/3rdparty/` | `socialaccount_connections` | `ConnectionsView`: Connected accounts, the linked GitHub account's state (checked with GitHub), link, reconnect, and unlink (POST, after re-authentication); replaces allauth's page |
 | `/accounts/github/login/` | `github_login` | `GitHubConnectView`: POST starts linking GitHub (never a sign-in); replaces allauth's view |
 | `/accounts/github/login/callback/` | `github_callback` | allauth: GitHub's return; links only for the signed-in member (`SocialAccountAdapter`) |

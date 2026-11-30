@@ -1,0 +1,38 @@
+{# The orbit hero (packs.hero.hero_orbit, Phase 12), behind the main page's hero text,    #}
+{# which fills the first screen as a cover (user requests, 2026-11-06, after Artcraft's  #}
+{# hero). Textures only, as they look the best: up to three rings in the texture colour  #}
+{# (type colour means type here), the busiest outermost, its tiles bigger the further    #}
+{# out. Faint grey guide rings add depth, and the whole layer fades into the page. Each  #}
+{# tile is a texture from a public pack, its render floating with no tile behind it,     #}
+{# opening the newest public pack holding it; with no image it shows the texture icon.  #}
+{# Below six such textures, texture-icon tiles open Discover's textures. The rings turn  #}
+{# (CSS only), pausing while a tile is hovered or the orbit holds keyboard focus;        #}
+{# reduced motion stills them. Never a logo in here (the page's faint mark sits below    #}
+{# the hero on this page). Each ring is a list of links, so a screen reader hears them.  #}
+<div id="home-orbit" class="orbit{% if orbit.is_fallback %} is-fallback{% endif %}">
+  <div class="orbit-stage">
+    <span class="orbit-guides" aria-hidden="true">
+      <span class="orbit-guide" style="--ring-size: 30%;"></span>
+      <span class="orbit-guide is-dashed" style="--ring-size: 37%;"></span>
+      <span class="orbit-guide" style="--ring-size: 56%;"></span>
+      <span class="orbit-guide is-dashed" style="--ring-size: 76%;"></span>
+      <span class="orbit-guide" style="--ring-size: 96%;"></span>
+      <span class="orbit-guide is-dashed" style="--ring-size: 108%;"></span>
+    </span>
+    {% for ring in orbit.rings %}
+      <ul class="orbit-ring {{ ring.ring_class }}{% if ring.reverse %} is-reverse{% endif %}" data-kind="{{ ring.kind }}"
+          style="--ring-size: {{ ring.size }}%; --spin: {{ ring.spin }}s; --tile: {{ ring.tile_rem }};" aria-label="Textures from public packs">
+        {% for thumb in ring.thumbs %}
+          <li class="orbit-arm" style="--angle: {{ thumb.angle }}deg;">
+            <a href="{{ thumb.url }}" class="orbit-thumb{% if thumb.is_cutout %} is-cutout{% endif %}" aria-label="{{ thumb.label }}" title="{{ thumb.label }}" data-kind="{{ thumb.kind }}">
+              <span class="orbit-face">
+                <span class="result-fallback {{ thumb.tile.text_class }}">{% include "toolbox/partials/icon.html" with name=thumb.kind size=24 %}</span>
+                {% if thumb.asset.thumbnail_url %}<img src="{{ thumb.asset.thumbnail_url }}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-thumb-fallback>{% endif %}
+              </span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </div>
+</div>

@@ -28,6 +28,150 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-30 — Axcenity Hub: Phase 17A/17, Port the Toolbox apps
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 17a`.
+2. The brief's two questions: "Gate public packs (Recommended)" (publishing a pack goes
+   through the Hub's contribution gate) and "Approve".
+
+### Summary
+
+- **Outcome:** The Toolbox's `providers`, `catalog` and `packs` apps (from its HEAD
+  `5b17c1d`) now run in the Hub under `/toolbox/…` on Hub accounts. That covers Discover,
+  the library, packs and the builder, the gallery, attribution, exports and download
+  bundles, the Toolbox's settings and download defaults, its shell, styles and scripts,
+  its test suite and its demo seed. The fast suite has 2908 passing tests (1112 of them in
+  `tests/toolbox/`), and all 143 browser tests pass. Ruff is clean.
+- **Changes:**
+  - `providers/`, `catalog/`, `packs/`: copied in with their migrations unchanged. Not
+    copied: the DRF API files (`api.py`, `serializers.py`, left for 17C).
+    `StyledFieldsMixin` and `DownloadPreferencesForm` moved to `catalog/forms.py`. The
+    Toolbox Settings views moved to `catalog/views.py`. The context processor became the
+    `toolbox_shell` tags (`provider_status_list`, `member_saved_count`). The main page
+    moved to `/toolbox/gallery/`.
+  - `packs/services.py`, `packs/views.py`: `set_pack_visibility` puts publishing (public
+    or unlisted) behind `ensure_can_contribute`. The visibility switch answers like
+    `VerifiedEmailRequiredMixin`.
+  - `packs/demo.py`, `packs/management/commands/seed_toolbox_demo.py` (was `seed_demo`):
+    development only (`DEBUG`). Demo members get verified `@example.com` emails, and an
+    existing account with a demo name is never changed.
+  - `accounts/models.py`, `admin.py`, `migrations/0006_download_preferences.py`:
+    `DownloadPreferences`, keeping the table name `accounts_downloadpreferences` for 17B.
+  - `config/settings.py` (the apps, the `providers` logger), `config/urls.py` (both apps
+    under `toolbox/`).
+  - `templates/base.html`: new `html_attrs`, `body_attrs` and `font_preloads` blocks.
+    `templates/toolbox/base.html` (the Toolbox's shell on the Hub's document) and
+    `templates/toolbox/partials/`. The shell links to allauth, the Hub's Home and Account
+    settings with the boost off.
+  - `styles/toolbox.css`, imported by `styles/source.css`. Primitives the Hub already
+    defines were dropped, its buttons are now the Hub's, the type tokens and glow were
+    kept, and rules that could reach Hub pages are scoped to `#app`.
+  - `static/toolbox/js/`: the Toolbox's scripts. `shell.js` no longer steps the title
+    bar's theme switch (the Hub's script does).
+  - `tests/toolbox/` (37 test files, a `conftest.py` and the golden manifest).
+    `tests/test_accounts_security.py` lists the Toolbox's public pages.
+    `tests/test_accounts.py`'s migration cleanup now uses SQL.
+  - Docs: `docs/architecture/toolbox.md` and `docs/frontend/toolbox-app.md` are new.
+    `ARCHITECTURE.md`, `FRONTEND.md`, `TESTING.md`, `frontend/toolbox.md`, `CLAUDE.md`
+    (reference repo paths, a Read-before row) and `README.md` (the Toolbox demo
+    accounts) are updated. The plan's 17A boxes are ticked, and the API tests left for
+    17C are listed under 17C.
+- **TDD:** skipped. The plan says the ported suite is the specification. The publishing
+  gate got ordinary tests (`test_pack_publishing.py`, 11).
+- **Decisions:**
+  - The Toolbox keeps its own shell inside the Hub rather than moving to the app shell.
+  - `/toolbox/` stays the marketing page, so the Toolbox's home is `/toolbox/gallery/`.
+  - Settings live at `/toolbox/settings/`, not as an Account settings tab. This keeps the
+    Toolbox sidebar's Settings and avoids files that already had uncommitted changes. It
+    differs from the brief.
+  - Toolbox buttons take the Hub's accent primary.
+  - The ported tests use verified Hub members.
+  - Removed from the port because the Hub covers them: the Toolbox's own sign-up, sign-in
+    and profile tests, and its `ThemeView` and `versioned_static` tests.
+  - The golden manifest's input URL stays the standalone Toolbox's, so the export is
+    compared byte for byte.
+- **Deviations:** none from the recommendations. The user chose the gate.
+- **Sideways:**
+  - A broad path rewrite in the tests changed the golden test's input URL. Restoring it
+    fixed the "mismatch".
+  - Both shell scripts handled the theme button and would have stepped it twice. The
+    Toolbox's handler was removed.
+  - The new `accounts` model broke a Hub migration test whose cleanup cascades at
+    `accounts 0001`.
+  - The first screenshot script clicked the theme button instead of Sign In.
+
+## 2026-11-30 — Axcenity Hub: Demo accounts in the README, token page polish and rotation
+
+### Prompts
+
+1. "Ok I was able to get it pushed, can you add the demo accounts to the readme page to make
+   it easier for people wanting to test"
+2. "Ok so a few things pretty much all visual, tokens seem to work fine my only issues is just
+   button allignment, the actual token field could oriented more to the left rather than
+   randomly in the center. When clikcing I have copied it make it known that as soons as they
+   click the button they will not be able to see the key any longer. Then for the revoke
+   button the height allignment is a little off from the other fields also similar to the
+   toolbox make it to where userss can rotate tokens in case of a leak, and again make it
+   known that all othe rapplications using the old token will no longer work until they have
+   been updated. Also append conversations to PROMPTS.md"
+
+### Summary
+
+- **Outcome:**
+  - **README:** a Demo accounts section listing the five demo seed commands, the six
+    members (`alice`, `bob`, `cara`, `erin`, `dan`, `dana` at `example.com`, password
+    `axcenity-team-demo`) with each one's role and what to try with them, how to make a
+    moderator with `createsuperuser`, and that the seeds are development-only.
+  - **Token pages:** the new key now starts at the left edge under its label. A notice
+    before "I've copied it" says the key can't be seen again once it's clicked. Each row's
+    text and buttons are centred on one line.
+  - **Rotation:** members can rotate a token. A confirmation page warns that every
+    application using the old key is refused until it's updated. Rotating needs a fresh
+    re-authentication and shows the new key once.
+  - **Checks:** 1796 fast tests pass, and the 12 account browser tests; Ruff is clean.
+- **Changes:**
+  - `README.md` — the Demo accounts section, under Install and run (committed by the user as
+    `d817e39 Demo Accounts`).
+  - `api/tokens.py` — `rotate_token`: the same row gets a new digest and prefix, with
+    `last_used` cleared, under `select_for_update`.
+  - `accounts/views.py`, `urls.py`, `strings.py` — `TokenRotateView` at
+    `/accounts/tokens/<pk>/rotate/` (GET confirms; POST rotates after the fresh check;
+    anyone else's 404), and the copy for the warnings and the rotated key.
+  - `templates/accounts/token_rotate.html` (new); `token_created.html` (`.ac-key` layout,
+    the warning, the rotated wording); `tokens.html` (Rotate beside Revoke, the rotation
+    note).
+  - `styles/source.css` — `.ac-key`, `.ac-key-row`, `.pj-table.ac-tokens td` (middle),
+    `.ac-token-actions`.
+  - `tests/test_api.py` — 6 rotation and warning tests; the key regex follows the span's
+    new attribute. `tests/test_accounts_browser.py` — the key's left edge, rows centred by
+    their text, the rotate flow, the copy button awaited.
+  - `docs/architecture/api.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`,
+    `docs/frontend/app-shell.md`.
+- **TDD:** none. These are layout and copy fixes, plus rotation, which follows the tested
+  token pattern (the same fresh check, the same shown-once page).
+- **Decisions:**
+  - Rotation keeps the token's row, so its name and place in the list stay, and only the
+    key changes.
+  - It needs its own fresh re-authentication, because it issues a key.
+  - It confirms on a page, not a dialog, so it works without JavaScript, like deleting a
+    project.
+  - Revoking stays one click, since its effect needs no update on the member's side.
+- **Deviations:** the README's Project status table is still out of date (Phases 14–16
+  shown as Planned). I offered to update it and the user moved on to the token fixes, so
+  it's unchanged.
+- **Sideways:**
+  - The first alignment rule (`.ac-tokens td`) lost to `.pj-table td`: same specificity,
+    earlier in the file. The browser test passed anyway because it compared cell boxes,
+    which are always equal; the screenshot showed the problem. The rule became
+    `.pj-table.ac-tokens td`, and the test now measures the text's own box. Restoring the
+    old rule made it fail, as it should.
+  - The rotate page's tag upper-cased the key's prefix (`AXH_…`); the prefix moved to the
+    body, shown as stored.
+  - One browser run checked the Copy button before the deferred script had shown it; the
+    test now waits for it.
+
 ## 2026-11-30 — Axcenity Hub: Phase 16/17, REST API
 
 ### Prompts

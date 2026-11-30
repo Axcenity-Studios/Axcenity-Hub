@@ -35,8 +35,8 @@ uv run ruff check . && uv run ruff format .
   decal**, and their real Luau translation (`part.Touched:Connect(function(otherPart)
   … workspace:SpawnDecal(…))`). There is no OnTriggerEnter block.
 - **Reference repos are read-only:** the engine
-  (`~/Documents/VSCode Projects/Axcenity-Engine`) and the Toolbox
-  (`~/Documents/VSCode Projects/project-two-building-with-apis`). Copy
+  (`~/Documents/Axcenity-Engine`) and the Toolbox
+  (`~/Documents/project-two-building-with-apis`). Copy
   assets in; never edit them.
 
 ## Read before…
@@ -51,6 +51,7 @@ invent their contents.
 | touch templates, CSS, theme, motion | `docs/FRONTEND.md` |
 | work on the animated loops' canvas kit (`static/reel/`) | `docs/frontend/canvas.md` |
 | add or change media, captures, the hero's film or the loops | `docs/frontend/media.md` |
+| work on the Toolbox's apps (`providers`, `catalog`, `packs`) | `docs/architecture/toolbox.md`, then `docs/frontend/toolbox-app.md` for its templates and styles |
 | write or change tests | `docs/TESTING.md` |
 
 ## Keeping docs lean

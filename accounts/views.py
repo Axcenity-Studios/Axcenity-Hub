@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -224,6 +224,35 @@ class TokenCreateView(TokensView):
             {"token": token, "key": key, "api_url": self.api_url()},
             status=201,
         )
+
+
+@method_decorator(never_cache, name="dispatch")
+class TokenRotateView(LoginRequiredMixin, TemplateView):
+    """Rotate one of the member's tokens: GET asks them to confirm (the old key stops working
+    and everything using it must be updated); POST gives it a new key after a fresh
+    re-authentication (api.reauth, as for a new token) and shows that key once. Anyone
+    else's token, or one that's gone, is a 404."""
+
+    template_name = "accounts/token_rotate.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["token"] = get_object_or_404(ApiToken, user=self.request.user, pk=kwargs["pk"])
+        return context
+
+    def post(self, request, pk: int):
+        get_object_or_404(ApiToken, user=request.user, pk=pk)
+        fresh = reauth.fresh_reauthentication(request)
+        if fresh is None:
+            return reauth.ask(request)
+        rotated = tokens.rotate_token(request.user, pk)
+        if rotated is None:  # revoked while the member was re-authenticating
+            raise Http404
+        reauth.use(request, fresh)
+        token, key = rotated
+        api_url = request.build_absolute_uri(reverse("api:project_list"))
+        context = {"token": token, "key": key, "api_url": api_url, "rotated": True}
+        return render(request, "accounts/token_created.html", context)
 
 
 class TokenRevokeView(LoginRequiredMixin, View):

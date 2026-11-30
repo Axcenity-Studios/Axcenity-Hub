@@ -151,7 +151,14 @@ def test_the_index_migration_stops_on_existing_case_duplicates_and_changes_nothi
         assert list(User.objects.order_by("pk").values_list("pk", "username", "email")) == before
         assert EmailAddress.objects.count() == 2
     finally:
-        User.objects.filter(username="Ann").delete()
+        # Plain SQL: the ORM's delete would also look in every table that points at users,
+        # and those added after 0001 (accounts_downloadpreferences) don't exist here yet.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM account_emailaddress WHERE user_id IN "
+                "(SELECT id FROM auth_user WHERE username = 'Ann')"
+            )
+            cursor.execute("DELETE FROM auth_user WHERE username = 'Ann'")
         _migrate_accounts()  # back to the latest, for the tests after this one
         post_save.connect(account_signals.create_profile, sender=settings.AUTH_USER_MODEL)
         post_delete.connect(account_signals.delete_photo, sender=Profile)

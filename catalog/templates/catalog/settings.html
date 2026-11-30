@@ -1,0 +1,58 @@
+{% extends "toolbox/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block breadcrumb %}{% url 'catalog:settings' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="settings" icon="gear" current=True %}{% endblock %}
+{% block panel_title %}Settings{% endblock %}
+{% block side_panel %}
+  {% include "catalog/partials/settings_pages.html" %}
+{% endblock %}
+{# Download defaults: one form per group of chips, each posting only its own field to    #}
+{# catalog:download_preferences on change, so there's no Save button. The maps group   #}
+{# sends maps_posted too, so unticking every map is still a change (and refused).       #}
+{# The scroll ruler's section index (base.html). #}
+{% block ruler_sections %}
+  {% include "toolbox/partials/ruler_entry.html" with target="page-top" label="Settings" %}
+  {% include "toolbox/partials/ruler_entry.html" with target="appearance" label="Appearance" %}
+  {% include "toolbox/partials/ruler_entry.html" with target="download-defaults" label="Download defaults" %}
+{% endblock %}
+{% block content %}
+<div class="account-page max-w-3xl mx-auto w-full space-y-8">
+  {% include "toolbox/partials/page_header.html" with label="Settings" heading="Settings." compact=True %}
+  {# Appearance: System follows the computer's setting; Light and Dark override it. The   #}
+  {# chips switch at once (shell.js) and save the ax-theme cookie; without JavaScript the #}
+  {# form posts to marketing:theme. The title bar's switch steps through the same three.  #}
+  <section id="appearance" class="settings-panel" aria-labelledby="appearance-title">
+    <header class="settings-panel-head">
+      <h2 id="appearance-title" class="settings-panel-title">Appearance</h2>
+      <p class="text-sm text-fg-weak">The Axcenity theme, light or dark. System follows your computer's setting. The sun and moon in the title bar switch it too.</p>
+    </header>
+    <form class="settings-group" method="post" action="{% url 'marketing:theme' %}" hx-boost="false" data-theme-form>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <fieldset>
+        <legend class="micro text-fg-secondary">Theme</legend>
+        <div class="flex flex-wrap gap-1.5">{% for value, label in theme_choices %}<label class="filter-chip"><input type="radio" class="sr-only" name="choice" value="{{ value }}" data-theme-choice{% if value == theme_choice %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+      </fieldset>
+      <noscript><button type="submit" class="btn btn-quiet btn-sm rounded-none">Save theme</button></noscript>
+    </form>
+    <p class="settings-hint">Side panel: toggle it with the panel button at the top of the sidebar.</p>
+  </section>
+
+  <section id="download-defaults" class="settings-panel" aria-labelledby="download-defaults-title">
+    <header class="settings-panel-head">
+      <h2 id="download-defaults-title" class="settings-panel-title">Download defaults</h2>
+      <p class="text-sm text-fg-weak">What "Download bundle" in your library takes, and which files it marks as your default. Each file still has its own link.</p>
+    </header>
+    {% url 'catalog:download_preferences' as save_url %}
+    {% for group in preference_groups %}
+      <form class="settings-group" method="post" action="{{ save_url }}" hx-post="{{ save_url }}" hx-trigger="change" hx-sync="this:replace" hx-target="#settings-save-status" hx-swap="outerHTML transition:false">{% csrf_token %}
+        {% if group.multiple %}<input type="hidden" name="maps_posted" value="1">{% endif %}
+        <fieldset>
+          <legend class="micro text-fg-secondary">{{ group.title }}</legend>
+          <div class="flex flex-wrap gap-1.5">{% for value, label, checked in group.chips %}<label class="filter-chip"><input type="{% if group.multiple %}checkbox{% else %}radio{% endif %}" class="sr-only" name="{{ group.name }}" value="{{ value }}"{% if checked %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+          <p class="settings-hint">{{ group.hint }}</p>
+        </fieldset>
+        <noscript><button type="submit" class="btn btn-quiet btn-sm rounded-none">Save {{ group.title|lower }}</button></noscript>
+      </form>
+    {% endfor %}
+    {% include "catalog/partials/settings_save_status.html" with state="idle" %}
+  </section>
+</div>
+{% endblock %}

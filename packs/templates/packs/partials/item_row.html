@@ -1,0 +1,45 @@
+{# One item: a grip to drag it by, the stored Asset's thumbnail over its type icon (in the  #}
+{# type colour, as it shows the type), then this pack's variant and import path, each     #}
+{# saving on change into the item's own status line. Download fetches this item's files   #}
+{# (packs:files?item=, zipped in the browser when there are several). Move up, Move down  #}
+{# and Remove swap the whole list. Nothing private from the library entry (notes, rating, #}
+{# status) shows here. A sound plays from its thumbnail (user request, 2026-11-06).         #}
+{% with asset=item.saved_asset.asset %}{% with tile=asset.tile %}
+{% url 'packs:item_update' pack.pk item.pk as update_url %}{% url 'packs:item_move' pack.pk item.pk as move_url %}{% url 'packs:item_remove' pack.pk item.pk as remove_url %}{% url 'packs:files' pack.slug as files_url %}
+<li class="pack-item" id="item-{{ item.pk }}" data-kind="{{ asset.kind }}"{% if asset.preview_url %} data-sound-card{% endif %} data-sortable-item data-item-id="{{ item.pk }}" data-bundle-box data-bundle-state="idle">
+  <span class="pack-item-grip" data-drag-handle title="Drag to reorder" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="grip" size=16 %}</span>
+  <div class="pack-item-thumb">
+    <span class="result-fallback {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=24 %}</span>
+    {% if asset.thumbnail_url %}<img src="{{ asset.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-thumb-fallback draggable="false">{% endif %}
+    {% if asset.preview_url %}{% include "catalog/partials/sound_play.html" with url=asset.preview_url title=asset.title small=True %}{% endif %}
+  </div>
+  <div class="pack-item-main">
+    <p class="library-type"><span class="library-type-icon {{ tile.text_class }}" aria-hidden="true">{% include "toolbox/partials/icon.html" with name=tile.key size=12 %}</span><span class="micro">{{ asset.get_kind_display }} · {{ asset.get_provider_display }} · {{ asset.license }}</span></p>
+    <p class="pack-item-title">{{ asset.title }}</p>
+    <div class="pack-item-fields">
+      <form method="post" action="{{ update_url }}" hx-post="{{ update_url }}" hx-trigger="change" hx-target="#item-{{ item.pk }}-status" hx-swap="outerHTML transition:false">{% csrf_token %}
+        <label class="toolbar-field pack-item-field ax-select"><span class="micro text-fg-muted">Variant</span>
+          <select name="preferred_variant"{% if not item.variant_options %} disabled{% endif %}>
+            {% for option in item.variant_options %}<option value="{{ option.label }}"{% if option.label == item.preferred_variant %} selected{% endif %}>{{ option.label }}{% if option.count %} · {{ option.count }} file{{ option.count|pluralize }}{% endif %}{% if option.size %} · {{ option.size|filesizeformat }}{% endif %}</option>{% empty %}<option value="">No files listed</option>{% endfor %}
+          </select>
+          <span class="ax-select-chevron" aria-hidden="true">{% include "toolbox/partials/icon.html" with name="chevron-down" size=14 %}</span>
+        </label>
+      </form>
+      <form method="post" action="{{ update_url }}" hx-post="{{ update_url }}" hx-trigger="change" hx-target="#item-{{ item.pk }}-status" hx-swap="outerHTML transition:false">{% csrf_token %}
+        <label class="toolbar-field pack-item-field pack-item-path"><span class="micro text-fg-muted">Import path</span>
+          <input type="text" name="import_path" value="{{ item.import_path }}" placeholder="{{ item.default_import_path }}" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="item-{{ item.pk }}-path-hint">
+        </label>
+      </form>
+    </div>
+    <p id="item-{{ item.pk }}-path-hint" class="pack-item-hint">The folder in your project these files go to. Blank means <code>{{ item.default_import_path }}</code>.</p>
+    {% include "packs/partials/item_status.html" with state="idle" %}
+    <p class="pack-item-bundle" data-bundle-status role="status"></p>
+  </div>
+  <div class="pack-item-actions">
+    {% if item.variant_options %}<button type="button" class="card-action" data-bundle-download data-bundle-url="{{ files_url }}?item={{ item.pk }}" aria-label="Download {{ asset.title }}'s files">{% include "toolbox/partials/icon.html" with name="download" size=15 %}<span class="card-tip" aria-hidden="true">Download</span></button>{% endif %}
+    <form method="post" action="{{ move_url }}" hx-post="{{ move_url }}" hx-target="#pack-items" hx-swap="outerHTML transition:false">{% csrf_token %}<input type="hidden" name="direction" value="up"><button type="submit" class="card-action" aria-label="Move {{ asset.title }} up"{% if forloop.first %} disabled{% endif %}>{% include "toolbox/partials/icon.html" with name="arrow-up" size=15 %}<span class="card-tip" aria-hidden="true">Move up</span></button></form>
+    <form method="post" action="{{ move_url }}" hx-post="{{ move_url }}" hx-target="#pack-items" hx-swap="outerHTML transition:false">{% csrf_token %}<input type="hidden" name="direction" value="down"><button type="submit" class="card-action" aria-label="Move {{ asset.title }} down"{% if forloop.last %} disabled{% endif %}>{% include "toolbox/partials/icon.html" with name="arrow-down" size=15 %}<span class="card-tip" aria-hidden="true">Move down</span></button></form>
+    <form method="post" action="{{ remove_url }}" hx-post="{{ remove_url }}" hx-target="#pack-items" hx-swap="outerHTML transition:false">{% csrf_token %}<button type="submit" class="card-action" aria-label="Remove {{ asset.title }} from this pack">{% include "toolbox/partials/icon.html" with name="close" size=15 %}<span class="card-tip" aria-hidden="true">Remove</span></button></form>
+  </div>
+</li>
+{% endwith %}{% endwith %}

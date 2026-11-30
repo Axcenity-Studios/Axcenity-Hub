@@ -7,7 +7,7 @@ Toolbox's asset endpoints under the same rules.
 | Module | Holds |
 |---|---|
 | `api/models.py` | `ApiToken`: a member's token by the SHA-256 of its key, its name, `prefix`, `created`, `last_used` |
-| `api/tokens.py` | `create_token` (the limit), `revoke_token`, `authenticate_key` (the one place a key is checked), `digest`, `new_key` |
+| `api/tokens.py` | `create_token` (the limit), `rotate_token`, `revoke_token`, `authenticate_key` (the one place a key is checked), `digest`, `new_key` |
 | `api/authentication.py` | `HashedTokenAuthentication`: the `Authorization: Token <key>` header |
 | `api/reauth.py` | The fresh check before a token is made |
 | `api/views.py` | The endpoints, and `RefusalThrottleMixin` |
@@ -51,11 +51,18 @@ A test pins each reply's exact keys.
   can tell their tokens apart. The key appears once, in the body of the
   201 page that made it. It is never put in a URL, a cookie or the
   database, and that page and the list are `never_cache` (`no-store`).
-  There's no way to show it again; a lost key is revoked and replaced.
+  There's no way to show it again; a lost key is rotated or revoked. The
+  page warns that clicking "I've copied it" hides the key for good.
 - **At most 10 per member** (`ApiToken.LIMIT_PER_MEMBER`). The count and
   insert run under `accounts.limits.lock_member`, so tokens made at once
   can't pass the limit. The page refuses an eleventh before asking to
   re-authenticate.
+- **Rotating** (`rotate_token`, for a key that may have leaked) gives
+  the same token a new key: same row, name and place in the list, a new
+  digest and prefix, and `last_used` cleared. The old key fails on the
+  next request. The confirmation page (GET) warns that every application
+  using the old key is refused until it's updated. The POST needs the
+  same fresh check as a new token, and shows the new key once (200).
 - **Revoking deletes the row:** the key fails on the next request.
   Deleting an account deletes its tokens.
 - **Inactive members' tokens are refused** (401, "Invalid token.").
@@ -66,8 +73,8 @@ A test pins each reply's exact keys.
 
 ### The fresh check
 
-A token bypasses two-factor, so each one needs its own fresh
-re-authentication (`api/reauth.py`). This is stricter than allauth's
+A token bypasses two-factor, so each new key (a new token or a rotated
+one) needs its own fresh re-authentication (`api/reauth.py`). This is stricter than allauth's
 `reauthentication_required`:
 
 - **Signing in doesn't count.** Only allauth's records marked

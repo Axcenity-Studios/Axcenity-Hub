@@ -27,6 +27,9 @@ urlpatterns = [
     path("moderation/", include("moderation.urls")),
     path("notifications/", include("notifications.urls")),
     path("api/v1/", include("api.urls")),
+    # The Toolbox's apps (catalog, packs) under /toolbox/; /toolbox/ itself is marketing's.
+    path("toolbox/", include("catalog.urls")),
+    path("toolbox/", include("packs.urls")),
     # A development server's preview of each error page (a 404 when DEBUG is off).
     path(
         "errors/",

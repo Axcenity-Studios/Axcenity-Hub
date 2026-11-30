@@ -1,0 +1,22 @@
+{% extends "toolbox/base.html" %}
+{% block title %}{{ entry.asset.title }} · Library{% endblock %}
+{% block breadcrumb %}{% url 'catalog:library' as crumb1_url %}{% include "toolbox/partials/crumb.html" with href=crumb1_url label="library" icon="library" %}<span class="crumb-sep" aria-hidden="true">/</span>{% url 'catalog:entry' entry.pk as crumb2_url %}{% include "toolbox/partials/crumb.html" with href=crumb2_url label="entry" icon="info" current=True %}{% endblock %}
+
+{# One library entry as a full page: what a direct visit, a bookmark or "Open as page" gets. #}
+{# The same body as the drawer (catalog/partials/entry_detail.html).                         #}
+{# Centred, like the rest of the content: the entry in the main column and what's around #}
+{# it (similar entries, featuring packs, Find more) in a side column on wide screens.     #}
+{# The scroll ruler's section index (base.html). #}
+{% block ruler_sections %}
+  {% include "toolbox/partials/ruler_entry.html" with target="entry-title" label="Entry" %}
+  {% include "toolbox/partials/ruler_entry.html" with target="entry-related" label="Related" %}
+  {% include "toolbox/partials/ruler_entry.html" with target="page-footer" label="End" %}
+{% endblock %}
+{% block content %}
+  <section class="entry-layout">
+    {% url 'catalog:library' as library_url %}
+    <a href="{{ library_url }}" class="btn btn-quiet btn-sm entry-back">Back to your library</a>
+    <div class="entry-page">{% include "catalog/partials/entry_detail.html" with as_page=True %}</div>
+    <aside class="entry-aside" id="entry-related" aria-label="Related">{% include "catalog/partials/entry_related.html" with as_page=True %}</aside>
+  </section>
+{% endblock %}

@@ -1,0 +1,5 @@
+{# "In library": a filled check in the card's corner, in place of Save once a result is   #}
+{# saved, linking to the library. No logo mark: the corner sits on the provider's image. #}
+{# After a save it also brings the status bar's saved count up to date, out of band.     #}
+<a href="{% url 'catalog:library' %}" class="save-slot in-library card-action is-on" aria-label="In library. Open your library">{% include "toolbox/partials/icon.html" with name="check" size=15 %}<span class="card-tip" aria-hidden="true">In library</span></a>
+{% if count_oob %}{% include "toolbox/partials/saved_count.html" with oob=True %}{% endif %}

@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 
-from .models import AuthAttempt, Profile
+from .models import AuthAttempt, DownloadPreferences, Profile
 
 User = get_user_model()
 
@@ -85,3 +85,18 @@ class AuthAttemptAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(DownloadPreferences)
+class DownloadPreferencesAdmin(admin.ModelAdmin):
+    """A member's Toolbox download defaults."""
+
+    list_display = [
+        "user",
+        "resolution",
+        "texture_format",
+        "hdri_format",
+        "model_format",
+        "sound_format",
+    ]
+    list_select_related = ["user"]

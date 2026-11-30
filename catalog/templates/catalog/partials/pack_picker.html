@@ -1,0 +1,20 @@
+{# The pack picker, once per page (Discover for members, and the library). A card's Add  #}
+{# to pack button fills in the asset's title, opens it, and loads the member's own packs #}
+{# into #pack-picker-list from its data-picker-url (static/js/card-actions.js), so the   #}
+{# list is always current. Choosing a pack calls add_to_pack() (packs:picker_add).       #}
+<dialog id="pack-picker" class="picker-dialog" aria-labelledby="pack-picker-title">
+  <div class="picker-panel">
+    <header class="picker-head">
+      <div class="min-w-0 space-y-1">
+        <p class="micro text-fg-muted">Add to pack</p>
+        <h2 id="pack-picker-title" class="picker-title" data-picker-asset>This asset</h2>
+      </div>
+      <form method="dialog"><button type="submit" value="close" class="picker-close" aria-label="Close">{% include "toolbox/partials/icon.html" with name="close" size=16 %}</button></form>
+    </header>
+    <div class="picker-body">
+      <p class="micro text-fg-secondary">Your packs</p>
+      <div id="pack-picker-list" class="picker-body-list" aria-live="polite"><p class="picker-empty">Loading your packs…</p></div>
+    </div>
+    <footer class="picker-foot"><form method="dialog"><button type="submit" value="close" class="btn btn-quiet btn-sm">Close</button></form></footer>
+  </div>
+</dialog>
