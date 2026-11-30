@@ -108,6 +108,34 @@ uv run python manage.py tailwind runserver
 
 Open <http://127.0.0.1:8000/>. The first `tailwind` command downloads the standalone Tailwind binary and DaisyUI into `.django_tailwind_cli/`, which needs network access once; after that it works offline. The built stylesheet, `static/css/tailwind.css`, is git-ignored and rebuilt by the watcher.
 
+### Demo accounts
+
+To try the signed-in parts of the Hub without signing up, seed the demo data. Each command adds only what's missing (running one again changes nothing) and deletes nothing:
+
+```bash
+uv run python manage.py seed_team_demo        # the members below and the project "Demo Space Game"
+uv run python manage.py seed_forum_demo       # 45 forum posts, with comments and ratings
+uv run python manage.py seed_showcase_demo    # 30 showcases, with tags and likes
+uv run python manage.py seed_report_demo      # 24 bug reports and feedback items
+uv run python manage.py seed_moderation_demo  # abuse reports waiting in the moderation queue
+```
+
+Each of these commands creates the demo members if they don't exist yet. Sign in at <http://127.0.0.1:8000/accounts/login/> with the member's email and the shared password **`axcenity-team-demo`**. Every email is already verified.
+
+| Email | Who they are | Good for trying |
+|---|---|---|
+| `alice@example.com` | Owner of "Demo Space Game" | Managing the team (invite, change roles, remove), linking a repository, handling the project's bug reports; she has already used today's showcase |
+| `bob@example.com` | Its Maintainer | Editing the project and handling its reports, without the Owner's controls |
+| `cara@example.com` | Its Viewer | Read-only access to the project |
+| `erin@example.com` | Invited as a Maintainer, not yet answered | Accepting or declining an invitation; until then the project is a 404 for her |
+| `dan@example.com`, `dana@example.com` | In no project | Being invited (both start with "da", to try the invite field's suggestions); sending engine bug reports |
+
+All six can post in the forums, publish showcases, send reports and make API tokens (Account settings → API tokens).
+
+**Moderating** needs an admin, which no seed creates. Make one with `uv run python manage.py createsuperuser`, then sign in to the Hub with that email and password to use the moderation queue at `/moderation/` (the admin is at `/admin/`).
+
+> These accounts are for development only. The seed commands refuse to run unless `DJANGO_DEBUG` is on, and the password is published here on purpose. The demo members get no staff, superuser, group or permission.
+
 For browser tests, install Chromium once:
 
 ```bash
