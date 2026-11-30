@@ -752,10 +752,18 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 ### Acceptance criteria
 
-- [ ] **Data and models:** existing Toolbox models are kept (same fields and relationships). A documented, rehearsed migration moves existing data (users, library entries, packs, preferences, API tokens) into the Hub's database, with a dry run, row-count and integrity checks, and a rollback path
-- [ ] **Accounts:** existing Toolbox users can sign in to the Hub with their existing credentials (password hashes carried over); accounts are matched or merged by verified email without duplicates or lost data; collisions are reported, not silently merged
-- [ ] Migrated Toolbox API tokens are hashed into `ApiToken` (Phase 16) and keep working
-- [ ] **No regressions in the standalone Toolbox** while the migration runs: its repository and test suite stay green, and both run side by side until cut-over is signed off
+- [x] **Data and models:** existing Toolbox models are kept (same fields and relationships). A documented, rehearsed migration moves existing data (users, library entries, packs, preferences, API tokens) into the Hub's database, with a dry run, row-count and integrity checks, and a rollback path
+- [x] **Accounts:** existing Toolbox users can sign in to the Hub with their existing credentials (password hashes carried over); accounts are matched or merged by verified email without duplicates or lost data; collisions are reported, not silently merged
+- [x] Migrated Toolbox API tokens are hashed into `ApiToken` (Phase 16) and keep working
+- [x] **No regressions in the standalone Toolbox** while the migration runs: its repository and test suite stay green, and both run side by side until cut-over is signed off
+
+Built 2026-11-30 (`toolbox_import`, `manage.py import_toolbox`; runbook and rehearsal in
+`docs/architecture/toolbox-migration.md`). Decided while building: accounts merge only when
+the email is verified in the source **and** the Hub (today's Toolbox never verifies one, so
+every email match is a collision the operator resolves with `--rename` or `--skip`); the
+Toolbox's demo members are never imported; a rollback is refused whole unless the full
+delete cascade reaches only rows the run created, unchanged since. Sign-in takes a username
+or an email for everyone, and allauth's backend is the only one.
 
 ---
 

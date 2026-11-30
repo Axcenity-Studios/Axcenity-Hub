@@ -97,6 +97,8 @@ INSTALLED_APPS = [
     # attribution), mounted under /toolbox/. providers/ is plain Python, not an app.
     "catalog",
     "packs",
+    # Moving a standalone Toolbox database into the Hub (manage.py import_toolbox).
+    "toolbox_import",
 ]
 
 MIDDLEWARE = [
@@ -107,6 +109,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.SessionAgeMiddleware",
+    # An account the Toolbox import made must add and verify an email first.
+    "accounts.middleware.EmailRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -258,18 +262,18 @@ REST_FRAMEWORK = {
 
 # ---------- Sign-in (django-allauth) ----------
 # The policy and the reasons behind each setting: docs/architecture/accounts.md.
-AUTHENTICATION_BACKENDS = [
-    # The admin's own login form (username and password).
-    "django.contrib.auth.backends.ModelBackend",
-    # The Hub's sign-in (email and password, then two-factor when enrolled).
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
+# allauth's backend alone: it signs in by email or username (the Hub's form and the admin's)
+# and checks permissions as Django's ModelBackend does. A second backend would check every
+# failed username sign-in twice, so it would cost more than an unknown one.
+AUTHENTICATION_BACKENDS = ["allauth.account.auth_backends.AuthenticationBackend"]
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "accounts:profile"
 ACCOUNT_LOGOUT_REDIRECT_URL = "marketing:home"
 
 ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
-ACCOUNT_LOGIN_METHODS = {"email"}
+# Email or username: an account the Toolbox import made may have no email yet
+# (accounts.forms.LoginForm keeps one rate-limit key per account either way).
+ACCOUNT_LOGIN_METHODS = {"email", "username"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 # Mandatory at signup (enumeration-safe and email-unique); a password login by an
 # unverified account is allowed (accounts.stages), and accounts.access gates contributions.

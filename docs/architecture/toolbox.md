@@ -8,8 +8,8 @@ the demo seed). The templates, shell, styles and scripts are in
 main page; the marketing site's nav, footer and Home banner all lead there.
 
 The standalone Toolbox keeps running from its own repository until the move is signed
-off; its models, fields and relationships are kept here unchanged so its data can be
-moved across.
+off; its models, fields and relationships are kept here unchanged so its data moves across
+as it is: `manage.py import_toolbox` ([toolbox-migration.md](toolbox-migration.md)).
 
 ## What lives where
 
@@ -51,7 +51,8 @@ URL sends a visitor to the Hub's sign-in and back (`?next=`), an HTMX request th
 ## Rules
 
 - **Accounts are the Hub's.** Members-only views use `LoginRequiredMixin`, so sign-in is
-  allauth's (by email) and `LOGIN_URL` is `account_login`. The Toolbox's own sign-up,
+  allauth's (by email or username) and `LOGIN_URL` is `account_login`. Toolbox accounts
+  and their data come across with `import_toolbox` ([toolbox-migration.md](toolbox-migration.md)). The Toolbox's own sign-up,
   sign-in, profile, token and theme views are not ported.
 - **404, never 403**, for anything the caller doesn't own: every write looks its object up
   through the member's own entries or packs.
@@ -81,6 +82,7 @@ puts the demo packs back.
 
 ## Not here yet
 
-The Toolbox's REST API (library and packs) and its token page arrive in Phase 17C on the
-Hub's `/api/v1/` and its hashed tokens; the `via="api"` status changes are recorded then.
+The Toolbox's REST API (library and packs) arrives in Phase 17C on the Hub's `/api/v1/`;
+the `via="api"` status changes are recorded then. Imported Toolbox tokens already sign in
+there, hashed into `ApiToken`; members manage them on the Hub's token page.
 Its console scripts (`asset_search.py`, `library_client.py`) stay in its repository.

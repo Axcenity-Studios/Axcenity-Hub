@@ -1,5 +1,6 @@
 """Signal receivers for accounts."""
 
+from allauth.account import signals as account_signals
 from allauth.mfa import signals as mfa_signals
 from allauth.socialaccount import signals as social_signals
 from django.conf import settings
@@ -14,6 +15,17 @@ def create_profile(sender, instance, created: bool, **kwargs) -> None:
     """Every user gets a Profile when they're created, however they're created."""
     if created:
         Profile.objects.get_or_create(user=instance)
+
+
+@receiver(account_signals.email_confirmed)
+def clear_email_requirement(sender, request, email_address, **kwargs) -> None:
+    """A confirmed address lifts the Toolbox import's "add and verify an email" gate.
+
+    allauth sends this only once a confirmation has succeeded, never for a bad or
+    expired link."""
+    Profile.objects.filter(user_id=email_address.user_id, must_verify_email=True).update(
+        must_verify_email=False
+    )
 
 
 @receiver(post_delete, sender=Profile)

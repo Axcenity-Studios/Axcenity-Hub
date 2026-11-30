@@ -48,6 +48,7 @@ PAGES = {
     "accounts:profile": "profile",
     "account_email": "email",
     "accounts:verify_email": "email",
+    "accounts:add_email": "email",
     "account_change_password": "password",
     "account_set_password": "password",
     "socialaccount_connections": "connections",
@@ -138,6 +139,24 @@ EMAIL_SENDS = [
 RESEND = "Send the verification link again"
 VERIFY_TITLE = "Verify your email"
 CONTINUE = "Continue"
+
+# Adding an email (accounts:add_email): an account the Toolbox import made, until it has a
+# verified address (accounts.middleware.EmailRequiredMiddleware).
+ADD_EMAIL_TITLE = "Add your email"
+ADD_EMAIL_LEDE = (
+    "Your Toolbox account has moved to the Hub. Add an email address and verify it to "
+    "carry on: it's where the Hub sends verification links and password resets."
+)
+ADD_EMAIL_FIELD = "Email address"
+ADD_EMAIL_SUBMIT = "Send me a verification link"
+ADD_EMAIL_CHANGE = "Use a different address"
+ADD_EMAIL_NONE = "No address yet."
+ADD_EMAIL_SENT = "We've sent a verification link to {email}. Open it to finish."
+ADD_EMAIL_TOO_MANY = "Too many attempts. Wait a minute, then try again."
+ADD_EMAIL_HELP = (
+    "Until it's verified, the Hub shows you only this page. You can still sign out, and "
+    "your API tokens keep working."
+)
 
 # Password (templates/account/password_change.html). The rules are the validators in
 # settings.AUTH_PASSWORD_VALIDATORS, in words.

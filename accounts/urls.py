@@ -10,6 +10,8 @@ app_name = "accounts"
 urlpatterns = [
     path("profile/", views.ProfileView.as_view(), name="profile"),
     path("verify-email/", views.VerifyEmailView.as_view(), name="verify_email"),
+    # An account the Toolbox import made: add and verify an address before anything else.
+    path("add-email/", views.AddEmailView.as_view(), name="add_email"),
     # API tokens: the list and form; POST only: make one (after re-authenticating), revoke one.
     path("tokens/", views.TokensView.as_view(), name="tokens"),
     path("tokens/new/", views.TokenCreateView.as_view(), name="token_create"),

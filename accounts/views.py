@@ -3,6 +3,7 @@
 from allauth.account.decorators import reauthentication_required
 from allauth.account.internal.flows.email_verification import send_verification_email_for_user
 from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
 from allauth.socialaccount.adapter import get_adapter as get_social_adapter
 from allauth.socialaccount.internal.flows import connect as connect_flows
 from allauth.socialaccount.models import SocialAccount
@@ -28,7 +29,8 @@ from api.models import ApiToken
 from . import crypto, github, strings
 from .access import has_verified_email
 from .adapter import GITHUB
-from .forms import ProfileForm
+from .emails import set_address
+from .forms import AddEmailForm, ProfileForm
 from .models import GitHubLink, Profile
 
 
@@ -172,6 +174,44 @@ class VerifyEmailView(EmailView):
 
     template_name = "accounts/verify_email.html"
     lede = strings.VERIFY_TO_CONTRIBUTE
+
+
+class AddEmailView(EmailView):
+    """Add (or replace) the address of an account the Toolbox import made, then verify it.
+
+    Only for a member who must still verify (`Profile.must_verify_email`); everyone else
+    goes to their email page. A taken address gets the same answer as a free one
+    (accounts.emails). allauth's `manage_email` limit caps how often the address changes.
+    """
+
+    template_name = "accounts/add_email.html"
+    lede = strings.ADD_EMAIL_LEDE
+
+    def dispatch(self, request, *args, **kwargs):
+        if (
+            request.user.is_authenticated
+            and not Profile.objects.filter(user=request.user, must_verify_email=True).exists()
+        ):
+            return HttpResponseRedirect(reverse("account_email"))
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault("form", AddEmailForm())
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if "email" not in request.POST:  # "send the link again"
+            return super().post(request, *args, **kwargs)
+        form = AddEmailForm(request.POST)
+        if form.is_valid():
+            if not ratelimit.consume(request, action="manage_email", user=request.user):
+                form.add_error("email", strings.ADD_EMAIL_TOO_MANY)
+            else:
+                email = set_address(request, request.user, form.cleaned_data["email"])
+                messages.info(request, strings.ADD_EMAIL_SENT.format(email=email))
+                return HttpResponseRedirect(request.path)
+        return self.render_to_response(self.get_context_data(form=form))
 
 
 @method_decorator(never_cache, name="dispatch")

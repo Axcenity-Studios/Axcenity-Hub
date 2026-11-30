@@ -55,11 +55,48 @@ def honeypot_field() -> forms.CharField:
     )
 
 
+def login_key(login: str) -> str:
+    """One name per account for the sign-in limits, whichever way the member signs in: a
+    username becomes its account's email when the account has one. Anything else (an email,
+    an unknown name, an account with no email) is itself, lower-cased. Every username login
+    runs the same one lookup, so it takes the same time whether or not the account exists."""
+    login = login.strip().lower()
+    if "@" in login:
+        return login
+    from django.contrib.auth import get_user_model
+
+    email = (
+        get_user_model()
+        .objects.filter(username__iexact=login)
+        .exclude(email="")
+        .values_list("email", flat=True)
+        .first()
+    )
+    return email.lower() if email else login
+
+
 class LoginForm(allauth_forms.LoginForm):
-    """Sign in by email and password, with the database backstop on failures."""
+    """Sign in by email or username and password, with the database backstop on failures.
+
+    A username is handed to allauth as its account's email when the account has one, so
+    allauth's per-account limit and the backstop count one key per account. An account the
+    Toolbox import made without an email signs in by its username.
+    """
+
+    def clean_login(self) -> str:
+        return login_key(super().clean_login())
+
+    def user_credentials(self) -> dict:
+        """allauth also tries an email-shaped login as a username, which would hash the
+        password again. Hub usernames never hold "@", so an email is tried as an email only:
+        a failed sign-in hashes once whichever way it was typed."""
+        credentials = super().user_credentials()
+        if "email" in credentials:
+            credentials.pop("username", None)
+        return credentials
 
     def clean(self):
-        ip, account = client_ip(), str(self.data.get("login", ""))
+        ip, account = client_ip(), login_key(str(self.data.get("login", "")))
         if throttle.is_blocked(Kind.LOGIN_FAILED, ip=ip, account=account):
             raise ValidationError(TOO_MANY_ATTEMPTS, code="too_many_login_attempts")
         try:
@@ -125,6 +162,12 @@ class MFAAuthenticateForm(MFABackstopMixin, mfa_forms.AuthenticateForm):
 
 class MFAReauthenticateForm(MFABackstopMixin, mfa_forms.ReauthenticateForm):
     """Confirming it's you with a code before a sensitive change."""
+
+
+class AddEmailForm(forms.Form):
+    """An address for an account that has none verified (accounts.emails.set_address)."""
+
+    email = forms.EmailField(label="Email address", max_length=254)
 
 
 class ProfileForm(forms.ModelForm):

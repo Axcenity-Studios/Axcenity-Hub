@@ -28,6 +28,100 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-30 — Axcenity Hub: Phase 17B/17, Data migration and accounts
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 17b`.
+2. (Approving the brief, with changes) "Looks good just make the following changes:"
+   (pasted)
+   1. Verified-email matching needs stricter rules: match only when the source email and
+      the Hub email are both verified; an unverified Hub email match is a collision; an
+      unverified Toolbox email never merges; normalize emails consistently.
+   2. Rollback must account for indirect changes: record every created row and
+      relationship; inspect the complete cascade and protect pre-existing records and
+      post-import content; refuse the whole rollback when it can't prove deletion is safe;
+      test that a refused rollback leaves the database unchanged.
+   3. Token migration needs an explicit security check: the old token never in plain text
+      in the database, the report, logs or `ImportedRow`; the SHA-256 is compatible with
+      `ApiToken` authentication; the original token still authenticates against `/api/v1/`.
+   4. The email gate needs API and middleware boundary tests: flagged accounts use the API
+      by token without being redirected; anonymous users, static files, logout and email
+      confirmation behave; confirming clears `must_verify_email` only on success.
+   5. Make the import atomic across all models: a collision, failed check or unexpected
+      exception leaves no partial data; persist the run's report and failure status
+      without committing imported rows; a failed apply doesn't stop a retry.
+3. (Approving TDD behavior 1's red test) "Looks good make this test pass and move to next
+   red phase".
+4. (Approving TDD behavior 2's red test, with additions) "Looks good just include the
+   following:" (pasted) all 11 tables in the report, empty ones included; skipped
+   members' dependent records excluded consistently; after both dry runs, nothing imported,
+   no `ImportRun`, and the source byte-for-byte unchanged; the cross-member pack-item check
+   independent of the foreign-key and count checks.
+5. "Yes move to development".
+
+### Summary
+
+- **Outcome:** `manage.py import_toolbox` moves a standalone Toolbox database into the Hub:
+  a dry run by default, `--apply`, `--rename`/`--skip` for collisions, `--rollback`. The
+  source is opened read-only; every run imports inside one transaction and checks counts
+  (all 11 tables), integrity and ownership against what it wrote. Rehearsed on a copy of
+  the development database against the real Toolbox file (apply, refused re-apply,
+  rollback back to identical counts). Sign-in takes a username or an email, and accounts
+  the import makes must add and verify an email before using the Hub. Tests: 2874 fast and 122 browser passed (4 skipped: the engine checkout path). Ruff
+  clean. The standalone Toolbox's suite (1302) passes, its file and working tree unchanged.
+- **Changes:**
+  - `toolbox_import/` (new app): `source.py` (read-only SQLite, schema and integrity
+    checks, verified emails when a source records them), `plan.py` (account decisions),
+    `importer.py` (`run_import`, `left_behind`, `staged_delete`, `cascade`), `checks.py`
+    (counts, integrity, ownership, the Hub's foreign keys), `rollback.py`, `report.py`
+    (with `redact`), `models.py` (`ImportRun`, `ImportedRow`), the command, migration 0001.
+  - `accounts/`: `Profile.must_verify_email` (migration 0007); `EmailRequiredMiddleware`;
+    `AddEmailView` at `accounts:add_email` and `templates/accounts/add_email.html`;
+    `emails.set_address` (enumeration-safe); `forms.login_key`, `LoginForm.clean_login`
+    and `user_credentials` (one rate-limit key and one hash per sign-in either way);
+    `AddEmailForm`; `signals.clear_email_requirement` on `email_confirmed`; strings.
+  - `config/settings.py`: the app; the middleware; `ACCOUNT_LOGIN_METHODS = {"email",
+    "username"}`; `AUTHENTICATION_BACKENDS` is allauth's alone.
+  - `tests/test_toolbox_import.py`, `tests/toolbox_db.py` (a fake Toolbox database),
+    `tests/test_accounts_email_required.py`.
+  - Docs: `docs/architecture/toolbox-migration.md` (new: runbook, rules, checks, rollback,
+    rehearsal), `accounts.md`, `toolbox.md`, `ARCHITECTURE.md`, `TESTING.md`, `CLAUDE.md`'s
+    table; the plan's 17B criteria ticked with a note.
+- **TDD:** (1) accounts merge only on an email verified on both sides, carry their password
+  hashes, and every other clash is a reported collision that blocks the apply until the
+  operator renames or skips; (2) the dry run counts every table, checks integrity and
+  ownership, names each mismatch, and writes nothing.
+- **Decisions:** dry run is the default and `--apply` explicit; the Toolbox's demo members
+  are never imported; collisions block an apply rather than being skipped; one applied run
+  at a time; a merged member's existing entries and preferences are kept and listed, and
+  no pre-existing row is ever changed; packs get a new slug or share token only on a clash
+  (noted); tokens are named "Toolbox token" with a six-character prefix and recorded by
+  owner (`user:<id>`), since DRF's primary key is the key itself; the gate's page lets an
+  imported member add or replace an unverified address (taken addresses read the same);
+  a rollback is refused once a created row has changed (a sign-in included).
+- **Deviations:** the user tightened the plan's merge rule (verified in the source as well
+  as the Hub), so with today's Toolbox no account ever merges; an operator-directed merge
+  (`--merge`) was noted as possible follow-up, not built. The user also asked for the
+  rollback, token, gate-boundary and atomicity checks above, and for the second TDD test's
+  additions (empty tables, skipped dependents, isolation, independent ownership check).
+- **Sideways:**
+  - The test helper's schema editor opened a transaction on an unregistered alias;
+    `atomic=False` fixed it. A circular import between `importer` and `checks` was broken
+    by importing `checks` inside `run_import`.
+  - The rehearsal's first rollback was refused wrongly: Django's Collector raises PROTECT
+    even when the protecting rows (the import's own library entries) are being deleted
+    too. Rollback now deletes in reverse creation order a model at a time, and checks the
+    cascade by running that delete in a savepoint that's always rolled back.
+  - Username sign-in broke `test_sign_in_hashes_once_whether_or_not_the_account_exists`:
+    allauth also tried email logins as usernames. An email is now tried as an email only.
+    The new username timing test then showed a failed username sign-in hashing twice
+    (Django's `ModelBackend` and allauth's); `ModelBackend` was removed and a test pins the
+    admin's username sign-in.
+  - `--rename`/`--skip` first matched case-insensitively, which caught both of two Toolbox
+    accounts differing only in case; they match exactly now (a test caught it). A schema
+    test tried to drop a unique column, which SQLite can't; it drops another.
+
 ## 2026-11-30 — Axcenity Hub: /toolbox/ becomes the Toolbox itself, under the Hub's top bar
 
 ### Prompts

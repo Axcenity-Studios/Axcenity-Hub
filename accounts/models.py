@@ -47,6 +47,10 @@ class Profile(models.Model):
     )
     # Always a square WebP the Hub made itself (accounts.avatars.process), never the upload.
     avatar = models.ImageField(upload_to=avatars.upload_to, blank=True)
+    # Set for an account the Toolbox import made (toolbox_import): until the member has a
+    # verified address, every page sends them to add and verify one
+    # (accounts.middleware.EmailRequiredMiddleware). Cleared when they confirm one.
+    must_verify_email = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

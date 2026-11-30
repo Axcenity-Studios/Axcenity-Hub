@@ -10,16 +10,17 @@ Hub's policy around it:
 
 | Module | Does |
 |---|---|
-| `models.py` | `Profile` (display name, bio, photo; one per user, made by `signals.create_profile`), `AuthAttempt` (the rate-limit backstop's rows) |
+| `models.py` | `Profile` (display name, bio, photo, `must_verify_email`; one per user, made by `signals.create_profile`), `AuthAttempt` (the rate-limit backstop's rows) |
 | `avatars.py` | Profile photos: `check` (an upload's rules) and `process` (the one image the Hub keeps) |
 | `stages.py`, `adapter.py` | The verification policy (below); `AccountAdapter`, `MFAAdapter` (QR code with its own white paper) |
 | `access.py` | The contribution gate: `has_verified_email`, `ensure_can_contribute`, `VerifiedEmailRequiredMixin`; with moderation's restrictions, `restriction_message`, `AccountRestricted`, `restricted_redirect` |
 | `integrity.py` | Case-insensitive unique indexes and the duplicate check migration 0002 runs first |
-| `forms.py` | allauth's forms plus the backstop, Turnstile and the reset honeypot; `ProfileForm` |
+| `forms.py` | allauth's forms plus the backstop, Turnstile and the reset honeypot; `login_key` (one sign-in key per account); `ProfileForm`, `AddEmailForm` |
+| `emails.py` | `set_address`: an imported account's address, enumeration-safe (below) |
 | `throttle.py`, `turnstile.py` | The database rate-limit backstop; the Cloudflare Turnstile client |
 | `mail.py` | The development mailer: each email printed decoded where runserver runs, its links whole (quoted-printable would split them) and clickable |
-| `middleware.py` | `SessionAgeMiddleware`: idle and absolute session limits |
-| `views.py`, `urls.py`, `strings.py` | Profile, email status and verify pages; copy as data |
+| `middleware.py` | `SessionAgeMiddleware`: idle and absolute session limits; `EmailRequiredMiddleware`: the email gate for imported accounts |
+| `views.py`, `urls.py`, `strings.py` | Profile, email status, verify and add-email pages; copy as data |
 
 ## Profile photos
 
@@ -70,9 +71,17 @@ until their email is verified.**
 
 ## Usernames and emails
 
-- Sign-in is by **email** only (one key per account for the rate limits). Usernames are
-  public handles: 3–30 letters, digits, `-` or `_` (`validators.py`), a reserved list in
-  `ACCOUNT_USERNAME_BLACKLIST`, stored as typed. Emails are stored lower-cased.
+- Sign-in is by **email or username** (`ACCOUNT_LOGIN_METHODS`), so an account the
+  Toolbox import made without an email can sign in. Still **one key per account** for both
+  rate-limit layers: `forms.login_key` turns a username into its account's email when it
+  has one (`LoginForm.clean_login` hands allauth that email), and an email is tried as an
+  email only (Hub usernames never hold `@`).
+- **One backend**, allauth's (`AUTHENTICATION_BACKENDS`): it signs in the Hub's form and
+  the admin's (by username) and checks permissions. Django's `ModelBackend` beside it
+  would check every failed username sign-in a second time.
+- Usernames are public handles: 3–30 letters, digits, `-` or `_` (`validators.py`), a
+  reserved list in `ACCOUNT_USERNAME_BLACKLIST`, stored as typed. Emails are stored
+  lower-cased.
 - **Unique whatever the case**, three layers: allauth's forms, the admin's forms
   (`admin.CaseInsensitiveUniqueMixin`), and unique indexes on `LOWER(auth_user.username)`,
   `LOWER(auth_user.email)` (non-blank) and `LOWER(account_emailaddress.email)`.
@@ -82,6 +91,26 @@ until their email is verified.**
 - One address per account: the Hub's `EmailView` replaces allauth's `account_email` page
   (status and resend only), because allauth's add-email form would accept another
   account's address unverified.
+
+## The email gate for imported accounts
+
+An account the Toolbox import made ([toolbox-migration.md](toolbox-migration.md)) has
+`Profile.must_verify_email` set: it signs in with its Toolbox username and password, then
+must add and verify an email before using the Hub.
+
+- `EmailRequiredMiddleware` sends it from every page to `accounts:add_email`
+  (`/accounts/add-email/`; an HTMX request gets `HX-Redirect`). Left open: that page,
+  signing out, allauth's confirmation link (`account_confirm_email`) and "sent" page,
+  static files and uploads, and the API (`api:*`), which signs in by token, never by the
+  session. Anonymous visitors and other members never meet it (one indexed query a request).
+- The page shows the address (if the import brought one), resends its link, and takes a
+  new address (`emails.set_address`): it replaces any unverified one and sends the link. A
+  taken address gets the same answer, changes nothing, and its owner gets allauth's
+  "account already exists" email. allauth's `manage_email` limit (10 a minute) applies.
+  Other members are sent to their email page.
+- **Only a successful confirmation lifts it:** `signals.clear_email_requirement` on
+  allauth's `email_confirmed` (never sent for a bad link). The middleware also clears it
+  if a verified address exists however it got there.
 
 ## Sessions and cookies
 
@@ -125,8 +154,8 @@ processes. The rate-limit tests run on both local memory and the database cache.
 ## Enumeration and timing
 
 Login, signup and reset give the same response whether or not the account exists. For an
-unknown email allauth's backend still hashes the password once, as for a wrong one
-(tested by counting hashes). A reset for an unknown address sends an "unknown account"
+unknown email or username allauth's backend still hashes the password once, as for a wrong
+one (tested by counting hashes, both ways of signing in). A reset for an unknown address sends an "unknown account"
 email, so each request sends exactly one.
 
 ## Two-factor sign-in

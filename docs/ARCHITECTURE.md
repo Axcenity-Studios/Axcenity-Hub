@@ -17,6 +17,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/moderation.md](architecture/moderation.md) | moderating: who moderates (the permission), the append-only log, hiding, removing, restoring and dismissing, the queue, warnings, restrictions and what they block, a member's standing |
 | [architecture/api.md](architecture/api.md) | the REST API (`/api/v1/`): its endpoints and fields, token sign-in, hashed tokens and the limit, the fresh check before making one, throttles, pages, adding an endpoint |
 | [architecture/toolbox.md](architecture/toolbox.md) | the Toolbox's apps under `/toolbox/…` (`providers`, `catalog`, `packs`): what lives where, their URLs, Hub accounts, the publishing gate, the fixed export format, download defaults, the demo seed, what 17C adds |
+| [architecture/toolbox-migration.md](architecture/toolbox-migration.md) | moving a Toolbox database into the Hub (`toolbox_import`, `import_toolbox`): the runbook, account matching and collisions, the checks, atomic applies, rollback, the rehearsal |
 
 ## Layout
 
@@ -35,6 +36,7 @@ index:** the rules below apply everywhere; topic files under
 | `notifications/` | In-app notifications: `Notification` (a member's message, link, read or not), `services.py` (`notify`, `unread_count`, `mark_all_read`), the list, the bell's tag. Reporters hear what happened to their reports ([architecture/moderation.md](architecture/moderation.md#telling-reporters)) |
 | `api/` | The REST API at `/api/v1/` (Django REST Framework): `ApiToken` and `tokens.py` (hashed keys, the limit, `authenticate_key`), `authentication.py`, `reauth.py` (the fresh check before making a token), read-only views over the web pages' querysets ([architecture/api.md](architecture/api.md)) |
 | `providers/`, `catalog/`, `packs/` | The Toolbox, ported: the asset APIs' clients (plain Python), Discover and the library, packs, the gallery, attribution, exports and `seed_toolbox_demo` (development only) ([architecture/toolbox.md](architecture/toolbox.md)) |
+| `toolbox_import/` | `manage.py import_toolbox`: a Toolbox database into the Hub, read-only at the source, checked, atomic, with `ImportRun`/`ImportedRow` and a provable rollback ([architecture/toolbox-migration.md](architecture/toolbox-migration.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
 | `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads |
 | `templates/` | `base.html` (shared by every shell), `marketing/` (the marketing shell and its pages), `documentation/` (the docs layout and pages), `app/` (the app shell and the entrance), `allauth/` (allauth's layouts and elements), `accounts/`, `projects/`, `forums/` (pages and `partials/`, the HTMX answers), `showcases/`, `reports/`, `partials/` |
@@ -101,6 +103,7 @@ index:** the rules below apply everywhere; topic files under
 | `/docs/<path>/` | `documentation:page` | `DocsPageView`: a snapshot page by its lower-cased path without `.md` (`/docs/api/classes/part/`); a README is its folder; API pages get their own templates; unknown paths 404 |
 | `/accounts/profile/` | `accounts:profile` | `ProfileView`: the member's own profile, its photo and its form (members only); the first tab of Account settings |
 | `/accounts/verify-email/` | `accounts:verify_email` | `VerifyEmailView`: where the contribution gate sends an unverified member (`?next=`, same-site only) |
+| `/accounts/add-email/` | `accounts:add_email` | `AddEmailView`: an account the Toolbox import made adds (or replaces) its address and resends the link; every other page sends it here until one is verified (other members go to `account_email`) ([architecture/accounts.md](architecture/accounts.md#the-email-gate-for-imported-accounts)) |
 | `/accounts/email/` | `account_email` | `EmailView`: the address, its status and a resend button (replaces allauth's page) |
 | `/accounts/tokens/` | `accounts:tokens` | `TokensView`: the member's API tokens (name, first characters, created, last used; never the key) and the form; never cached |
 | `/accounts/tokens/new/`, `/tokens/<pk>/revoke/` | `accounts:token_create`, `accounts:token_revoke` | POST: make a token after a fresh re-authentication, answered with its key once (201, never cached); revoke one of your own (others 404) ([architecture/api.md](architecture/api.md#tokens)) |
