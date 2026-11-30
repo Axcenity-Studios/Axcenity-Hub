@@ -15,6 +15,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/lists.md](architecture/lists.md) | search, filters, sorting and pages on any list: the query string, `config/listing.py`, how each bad parameter falls back, stable ordering, query counts, adding a list |
 | [architecture/reports.md](architecture/reports.md) | the moderation states (`visible_to`, `published`, `can_see_moderated`) for any members' content; reporting a post or comment (the targets, the 404s, one report each in the database); bug reports and feedback (who sees and handles them, the transition table, assignees, the timeline, the daily limit) |
 | [architecture/moderation.md](architecture/moderation.md) | moderating: who moderates (the permission), the append-only log, hiding, removing, restoring and dismissing, the queue, warnings, restrictions and what they block, a member's standing |
+| [architecture/api.md](architecture/api.md) | the REST API (`/api/v1/`): its endpoints and fields, token sign-in, hashed tokens and the limit, the fresh check before making one, throttles, pages, adding an endpoint |
 
 ## Layout
 
@@ -31,6 +32,7 @@ index:** the rules below apply everywhere; topic files under
 | `reports/` | `moderation.py` (content states and who sees them), `Report` and its services, `targets.py` (what can be reported), the report page; `BugReport` and `BugActivity`, `bugs.py` (sending, the transition table, assigning, comments, the daily limit), `listing.py`, `seed_report_demo` (development only) ([architecture/reports.md](architecture/reports.md)) |
 | `moderation/` | `ModerationAction` (the append-only log), `services.py` (who moderates, every action, restrictions, the queue, telling reporters), `automatic.py` (the automatic rules), the moderators' pages and the member's standing, `moderation_tags` (the shell's banner, Moderate links), `seed_moderation_demo` (development only) ([architecture/moderation.md](architecture/moderation.md)) |
 | `notifications/` | In-app notifications: `Notification` (a member's message, link, read or not), `services.py` (`notify`, `unread_count`, `mark_all_read`), the list, the bell's tag. Reporters hear what happened to their reports ([architecture/moderation.md](architecture/moderation.md#telling-reporters)) |
+| `api/` | The REST API at `/api/v1/` (Django REST Framework): `ApiToken` and `tokens.py` (hashed keys, the limit, `authenticate_key`), `authentication.py`, `reauth.py` (the fresh check before making a token), read-only views over the web pages' querysets ([architecture/api.md](architecture/api.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
 | `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads, and `toolbox-capture.json`, the Toolbox screenshots' capture record |
 | `templates/` | `base.html` (shared by every shell), `marketing/` (the marketing shell and its pages), `documentation/` (the docs layout and pages), `app/` (the app shell and the entrance), `allauth/` (allauth's layouts and elements), `accounts/`, `projects/`, `forums/` (pages and `partials/`, the HTMX answers), `showcases/`, `reports/`, `partials/` |
@@ -38,7 +40,7 @@ index:** the rules below apply everywhere; topic files under
 | `static/` | `js/`, `reel/` (the canvas kit and `reel/loops/`, the Home's animated recreations), `fonts/`, `brand/`, `marketing/media/` (the captures' derivatives, written by `make_media`, and the hero's film in `homestead/`) |
 | `tests/` | Every test (see [TESTING.md](TESTING.md)) |
 
-A later phase adds `api` (see the plan's architectural decisions).
+
 
 ## Rules
 
@@ -51,7 +53,8 @@ A later phase adds `api` (see the plan's architectural decisions).
 - **Access:** members-only views use `LoginRequiredMixin`; anything the
   caller can't see is a 404, never a 403. Every write is CSRF protected.
   Nothing is `csrf_exempt` except the repository webhook (`projects:webhook`), which
-  authenticates each delivery by its signature instead.
+  authenticates each delivery by its signature instead, and the API's views (`api:*`), which
+  read no cookies: they sign in by token only ([architecture/api.md](architecture/api.md)).
   Views that post, create or report use `accounts.access.VerifiedEmailRequiredMixin`,
   and their services call `ensure_can_contribute(user)`: unverified and restricted members
   are refused ([architecture/moderation.md](architecture/moderation.md#restrictions)).
@@ -97,6 +100,8 @@ A later phase adds `api` (see the plan's architectural decisions).
 | `/accounts/profile/` | `accounts:profile` | `ProfileView`: the member's own profile, its photo and its form (members only); the first tab of Account settings |
 | `/accounts/verify-email/` | `accounts:verify_email` | `VerifyEmailView`: where the contribution gate sends an unverified member (`?next=`, same-site only) |
 | `/accounts/email/` | `account_email` | `EmailView`: the address, its status and a resend button (replaces allauth's page) |
+| `/accounts/tokens/` | `accounts:tokens` | `TokensView`: the member's API tokens (name, first characters, created, last used; never the key) and the form; never cached |
+| `/accounts/tokens/new/`, `/tokens/<pk>/revoke/` | `accounts:token_create`, `accounts:token_revoke` | POST: make a token after a fresh re-authentication, answered with its key once (201, never cached); revoke one of your own (others 404) ([architecture/api.md](architecture/api.md#tokens)) |
 | `/accounts/3rdparty/` | `socialaccount_connections` | `ConnectionsView`: Connected accounts, the linked GitHub account's state (checked with GitHub), link, reconnect, and unlink (POST, after re-authentication); replaces allauth's page |
 | `/accounts/github/login/` | `github_login` | `GitHubConnectView`: POST starts linking GitHub (never a sign-in); replaces allauth's view |
 | `/accounts/github/login/callback/` | `github_callback` | allauth: GitHub's return; links only for the signed-in member (`SocialAccountAdapter`) |
@@ -138,6 +143,8 @@ A later phase adds `api` (see the plan's architectural decisions).
 | `/moderation/log/` | `moderation:log` | `LogView`: every action, 20 a page; `?q=`, `&kind=`, `&sort=`, `&page=`; an HTMX request gets the list's part; moderators only |
 | `/moderation/standing/` | `moderation:standing` | `StandingView`: the member's own restriction, warnings and content taken down, with reasons; members only |
 | `/notifications/` | `notifications:list` | `NotificationListView`: the member's own notifications, newest first, 20 a page; members only |
+| `/api/v1/projects/` | `api:project_list` | `ProjectListAPI`: the caller's projects by token, 20 a page (`page_size` up to 100) ([architecture/api.md](architecture/api.md)) |
+| `/api/v1/projects/<slug>/` | `api:project_detail` | `ProjectDetailAPI`: one of them with its repository and team; anyone else's 404 |
 | `/notifications/read/` | `notifications:read` | POST: mark all of the member's notifications read |
 | `/errors/<kind>/` | `errors:preview` | A development server's preview of an error page (`400`, `403`, `csrf`, `404`, `405`, `429`, `500`); a 404 when `DEBUG` is off |
 | `/media/<path>` | `media` | `config.media.development_media`: members' uploads (profile photos, showcase images) from `MEDIA_ROOT` on a development server; a 404 when `DEBUG` is off (production's web server serves the folder) |

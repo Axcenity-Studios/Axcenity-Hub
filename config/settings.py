@@ -91,6 +91,8 @@ INSTALLED_APPS = [
     "reports",
     "moderation",
     "notifications",
+    "rest_framework",
+    "api",
 ]
 
 MIDDLEWARE = [
@@ -220,6 +222,26 @@ if PRODUCTION:
     if env_bool("DJANGO_BEHIND_PROXY", False):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
         ALLAUTH_TRUSTED_PROXY_COUNT = int(os.environ.get("DJANGO_TRUSTED_PROXY_COUNT", "1"))
+
+# ---------- The REST API (/api/v1/, docs/architecture/api.md) ----------
+# Token sign-in only (no session, so cookies never authenticate an API request), JSON only,
+# signed-in callers only (a 401 with `WWW-Authenticate: Token` otherwise), pages of 20 (up
+# to 100), and throttles on the shared cache: per address for signed-out requests, per
+# member otherwise. Behind a proxy, the client's address is that many hops back.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["api.authentication.HashedTokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PAGINATION_CLASS": "api.pagination.HubPagination",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "20/minute", "user": "120/minute"},
+    "NUM_PROXIES": globals().get("ALLAUTH_TRUSTED_PROXY_COUNT"),
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+}
 
 # ---------- Sign-in (django-allauth) ----------
 # The policy and the reasons behind each setting: docs/architecture/accounts.md.

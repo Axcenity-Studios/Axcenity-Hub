@@ -10,6 +10,10 @@ app_name = "accounts"
 urlpatterns = [
     path("profile/", views.ProfileView.as_view(), name="profile"),
     path("verify-email/", views.VerifyEmailView.as_view(), name="verify_email"),
+    # API tokens: the list and form; POST only: make one (after re-authenticating), revoke one.
+    path("tokens/", views.TokensView.as_view(), name="tokens"),
+    path("tokens/new/", views.TokenCreateView.as_view(), name="token_create"),
+    path("tokens/<int:pk>/revoke/", views.TokenRevokeView.as_view(), name="token_revoke"),
 ]
 
 # Replace allauth's own pages (same URLs and names), mounted ahead of allauth's URLs in

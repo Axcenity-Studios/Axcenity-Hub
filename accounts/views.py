@@ -11,11 +11,19 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponseRedirect
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView, UpdateView
+
+from accounts.limits import LimitReached
+from api import reauth, tokens
+from api import strings as api_strings
+from api.forms import TokenForm
+from api.models import ApiToken
 
 from . import crypto, github, strings
 from .access import has_verified_email
@@ -164,3 +172,68 @@ class VerifyEmailView(EmailView):
 
     template_name = "accounts/verify_email.html"
     lede = strings.VERIFY_TO_CONTRIBUTE
+
+
+@method_decorator(never_cache, name="dispatch")
+class TokensView(LoginRequiredMixin, TemplateView):
+    """The member's API tokens (names, first characters, when made and last used, never the
+    keys) and the form to make one. Never cached."""
+
+    template_name = "accounts/tokens.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault("form", TokenForm())
+        context.update(
+            tokens=ApiToken.objects.filter(user=self.request.user),
+            limit=ApiToken.LIMIT_PER_MEMBER,
+            api_url=self.api_url(),
+        )
+        return context
+
+    def api_url(self) -> str:
+        return self.request.build_absolute_uri(reverse("api:project_list"))
+
+
+@method_decorator(never_cache, name="dispatch")
+class TokenCreateView(TokensView):
+    """POST: make a token after a fresh re-authentication (api.reauth), then show its key
+    once, on this response. The key is never stored, cached or put in a URL."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        form = TokenForm(request.POST)
+        full = ApiToken.objects.filter(user=request.user).count() >= ApiToken.LIMIT_PER_MEMBER
+        if full:
+            form.add_error(None, api_strings.TOKEN_LIMIT)
+        if not form.is_valid():
+            return self.render_to_response(self.get_context_data(form=form), status=400)
+        fresh = reauth.fresh_reauthentication(request)
+        if fresh is None:
+            return reauth.ask(request)
+        try:
+            token, key = tokens.create_token(request.user, form.cleaned_data["name"])
+        except LimitReached as error:
+            form.add_error(None, str(error))
+            return self.render_to_response(self.get_context_data(form=form), status=400)
+        reauth.use(request, fresh)
+        return render(
+            request,
+            "accounts/token_created.html",
+            {"token": token, "key": key, "api_url": self.api_url()},
+            status=201,
+        )
+
+
+class TokenRevokeView(LoginRequiredMixin, View):
+    """POST: revoke one of the member's tokens; its key stops working at once. Anyone
+    else's token, or one that's gone, is a 404."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk: int):
+        if not tokens.revoke_token(request.user, pk):
+            raise Http404
+        messages.success(request, strings.TOKEN_REVOKED)
+        return HttpResponseRedirect(reverse("accounts:tokens"))

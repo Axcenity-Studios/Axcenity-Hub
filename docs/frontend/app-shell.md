@@ -44,7 +44,7 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
 
 ## Account settings
 
-Profile, Email, Password, Two-factor and Connected accounts are tabs of one page.
+Profile, Email, Password, Two-factor, Connected accounts and API tokens are tabs of one page.
 `accounts/base.html` fills the shell's `before_content` block with the header (`.ac-head`):
 the photo, name, handle and "Member since", the three states (`.ac-status`, each a link to
 its tab; "on" is a filled dot, never a colour), and the tabs (`.ac-tabs`, from
@@ -59,6 +59,7 @@ strip and the states become rows). The Hub's pages extend it; allauth's reach it
 | Password | `account/password_change.html` (allauth's, overridden) | The form beside "A good password" (the validators in words) |
 | Two-factor | `mfa/index.html` (allauth's, overridden) | The authenticator app and recovery codes as numbered steps (`.pj-step`), each with its state tag and actions; allauth's activate, deactivate and codes pages keep its own templates |
 | Connected accounts | `accounts/connections.html` | The GitHub panel (`data-github-state`), then "What linking does" (`strings.GITHUB_WHAT`) |
+| API tokens | `accounts/tokens.html` | The member's tokens (`.pj-table`, name, first characters, dates, Revoke), the New token form, and a `curl` example (`.ac-code`); a new token's key is shown once on `accounts/token_created.html` (`data-token-key`, a copy button from `js/projects.js`) |
 
 The bodies reuse the projects' parts (`.pj-panel`, `.pj-bar`, `.pj-facts`, `.pj-steps`,
 `.pj-tag`). `{% fill copy.X key=value %}` fills copy with `{placeholders}`. Photos are

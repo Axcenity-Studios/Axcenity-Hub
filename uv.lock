@@ -21,6 +21,7 @@ dependencies = [
     { name = "django-allauth", extra = ["mfa"] },
     { name = "django-htmx" },
     { name = "django-tailwind-cli" },
+    { name = "djangorestframework" },
     { name = "markdown-it-py" },
     { name = "pillow" },
     { name = "pygments" },
@@ -44,6 +45,7 @@ requires-dist = [
     { name = "django-allauth", extras = ["mfa"], specifier = ">=65.22.1" },
     { name = "django-htmx", specifier = ">=1.29.0" },
     { name = "django-tailwind-cli", specifier = ">=4.10.0" },
+    { name = "djangorestframework", specifier = ">=3.18.3" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pygments", specifier = ">=2.21.0" },
@@ -409,6 +411,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ae/10/fbdeae97ab4a5b6eb4814d6e9519b46205014a270dcb672c33c6cbcf5cac/django_tailwind_cli-4.10.0.tar.gz", hash = "sha256:cce11cf65c749e98a837acc3bb020bfdff5274e21d1e610d92e5d0219fab221e", size = 186774, upload-time = "2026-11-22T13:21:47.352Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/9c/3315bf20984ba94da8a06a5721cdf20cb65bbe3f7e3b3aaf6fb9f49ca478/django_tailwind_cli-4.10.0-py3-none-any.whl", hash = "sha256:f10048b7c610df37137cebf82e1f5ff5866071e6e2e2ad815854473e2e75a826", size = 56735, upload-time = "2026-11-22T13:21:46.042Z" },
+]
+
+[[package]]
+name = "djangorestframework"
+version = "3.18.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8d/b2/1cee76b188301f7d03169ca77fab2b3d3ec5d01b3469189f944af2d7f11a/djangorestframework-3.18.3.tar.gz", hash = "sha256:446a9b352e7eff630421ab3f2328bd2401b109a9470afa4a31189994911ed030", size = 923563, upload-time = "2026-10-06T21:33:51.521Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c4/dd/de5f4543765bec94e036a5e9593a42f8fa7efec8de78eb56b9ca834385f3/djangorestframework-3.18.3-py3-none-any.whl", hash = "sha256:8544bb674846731b1e3c9b309236ee1dc412905a0aa725be2ec193ca950a7d12", size = 903986, upload-time = "2026-10-06T21:33:49.917Z" },
 ]
 
 [[package]]

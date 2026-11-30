@@ -433,6 +433,7 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         ("account_change_password", "Password"),
         ("mfa_index", "Two-factor"),
         ("socialaccount_connections", "Connected accounts"),
+        ("accounts:tokens", "API tokens"),
     ]:
         html = client.get(reverse(name)).content.decode()
         assert 'class="app-bar"' in html and 'id="app-rail"' in html, name
@@ -457,6 +458,7 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
             "Password",
             "Two-factor",
             "Connected accounts",
+            "API tokens",
         ]
         assert re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', tabs, re.S) == [
             current

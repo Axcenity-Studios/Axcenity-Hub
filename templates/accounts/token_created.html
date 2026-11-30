@@ -1,0 +1,31 @@
+{% extends "accounts/base.html" %}
+{% load app_shell shell_tags %}
+{% block head_title %}Your new token{% endblock %}
+{% block content %}
+{% account_copy as copy %}
+<div class="app-page">
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ copy.TOKEN_CREATED_TITLE }}</h1>
+    <p class="app-lede">{{ copy.TOKEN_CREATED_LEDE }}</p>
+  </header>
+
+  <section class="panel pj-panel" aria-labelledby="token-created-title" data-token-created>
+    <div class="pj-bar"><h2 id="token-created-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="key" size=14 %}{{ token.name }}</h2></div>
+    <div class="ac-body">
+      <dl class="pj-fields">
+        <div>
+          <dt>{{ copy.TOKEN_PREFIX }}</dt>
+          <dd>
+            <span id="token-key" class="pj-value" data-token-key>{{ key }}</span>
+            <button type="button" class="pj-copy" data-copy="token-key" data-copied="{{ copy.COPIED }}" data-copy-failed="{{ copy.COPY_FAILED }}" aria-label="{{ copy.COPY }} {{ copy.TOKEN_PREFIX|lower }}" hidden>{% include "partials/icon.html" with name="copy" size=14 %}<span data-copy-text aria-live="polite">{{ copy.COPY }}</span></button>
+          </dd>
+        </div>
+      </dl>
+      <p class="text-fg">{{ copy.TOKEN_USE_TEXT }}</p>
+      <pre class="ac-code"><code>curl -H "Authorization: Token {{ key }}" {{ api_url }}</code></pre>
+      <div class="app-actions"><a class="btn btn-primary" href="{% url 'accounts:tokens' %}">{{ copy.TOKEN_DONE }}</a></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% versioned_static 'js/projects.js' %}" defer></script>{% endblock %}

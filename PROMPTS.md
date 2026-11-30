@@ -28,6 +28,85 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-11-30 — Axcenity Hub: Phase 16/17, REST API
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 17`.
+2. Answers to three questions: build Phase 16 first (it wasn't built, and Phase 17's asset
+   endpoints sit on it); split Phase 17 into 17A/17B/17C; migrated Toolbox users sign in
+   by username, then add and verify an email.
+3. "Approved but make the following additions" (approving the brief and both TDD
+   behaviors): explicit page size, max page size and stable ordering; re-authentication
+   that a recent session can't bypass and that needs MFA when it's on; a test that neither
+   endpoint exposes `hook_id`, `etag`, webhook secrets, `linked_by` or emails; tests for
+   inactive accounts, the 10-token limit under concurrent creation, immediate revocation,
+   `Cache-Control: no-store` and `last_used` at most once a minute; invited-only users
+   seeing nothing, and the team listing members, not invitations.
+4. "Looks good make it pass and move on" (after the token test's RED).
+5. "Looks good make it pass and move on" (after the visibility test's RED).
+
+### Summary
+
+- **Outcome:** Phase 16 instead of 17, at the user's choice. A read-only, versioned API at
+  `/api/v1/` (`projects/` and `projects/<slug>/`) with token sign-in only. Members make,
+  name and revoke tokens on a new API tokens tab in Account settings. Each token needs its
+  own fresh re-authentication (the second factor when two-factor is on), and its key is
+  shown once and stored only as a SHA-256. 1790 fast tests pass, plus the 12 account
+  browser tests (4 new); Ruff is clean. Phase 17 is split into 17A/17B/17C in the plan.
+- **Changes:**
+  - `api/` (new app): `ApiToken` (digest, prefix, name, created, last used; migration
+    `0001_initial`); `tokens.py` (`create_token` under `lock_member` with the 10-token limit,
+    `revoke_token`, `authenticate_key`, `last_used` once a minute); `authentication.py`
+    (`HashedTokenAuthentication`); `reauth.py` (the fresh check); `views.py` (the two
+    endpoints over `Project.objects.visible_to`, `RefusalThrottleMixin`); `serializers.py`
+    (explicit fields); `pagination.py` (20, up to 100); `forms.py`, `strings.py`, `admin.py`
+    (read-only, no add), `urls.py`.
+  - `accounts/views.py`, `urls.py`, `strings.py`: `TokensView`, `TokenCreateView`,
+    `TokenRevokeView` at `/accounts/tokens/…`, the API tokens tab and its copy.
+  - `templates/accounts/tokens.html`, `token_created.html` (new); `styles/source.css`
+    (`.ac-code`).
+  - `config/settings.py`: `rest_framework` and `api` installed; `REST_FRAMEWORK` (token only,
+    JSON only, throttles 20/min signed out and 120/min per member, `NUM_PROXIES` behind a
+    proxy). `config/urls.py`: `api/v1/`.
+  - `pyproject.toml`, `uv.lock`: `djangorestframework`. `marketing/legal/hub.json`: its credit.
+  - `tests/test_api.py` (new, 29 tests); `tests/test_accounts.py` (the new tab);
+    `tests/test_accounts_security.py` (the walks accept `api:*` as token-only, 401);
+    `tests/test_accounts_browser.py` (the tokens tab and making a token, 360/1280, dark and
+    light).
+  - `docs/architecture/api.md` (new); `docs/ARCHITECTURE.md`, `docs/TESTING.md`,
+    `docs/frontend/app-shell.md`; `plans/axcenity-hub.md` (Phase 16 ticked; Phase 17 split).
+- **TDD:** (1) the API shows a member exactly the projects the web app does, and a 404
+  otherwise, with an invitation not counting (RED: the scaffold read every project, so
+  Ada saw Charlie; GREEN: `visible_to`); (2) a token works only as the key shown once,
+  hashed, and is refused the moment it's revoked (RED: 401 from a stub; GREEN: lookup by
+  digest).
+- **Decisions:**
+  - The Hub's own hashed `ApiToken` instead of DRF's `authtoken`. It keeps the same
+    `Token` header, so the Toolbox's tokens can be hashed in during 17B.
+  - Token sign-in only (no session), so the API has no CSRF surface.
+  - Up to 10 named tokens per member; revoking deletes.
+  - A stricter fresh check than allauth's `reauthentication_required`. That one accepts a
+    password from an MFA account, and one re-authentication covers five minutes of
+    tokens. Here only an `mfa` re-authentication counts when two-factor is on, and each
+    re-authentication makes one token.
+  - The 201 page shows the key with `never_cache`.
+  - Refused sign-ins count against the signed-out throttle.
+  - The page refuses an eleventh token before asking to re-authenticate.
+- **Deviations:** the user asked for Phase 17 and chose to build Phase 16 first. The user
+  added five sets of requirements to the brief (prompt 3), all built and tested.
+- **Sideways:**
+  - The signed-out throttle never fired: DRF checks permissions before throttles, so
+    refused requests skipped it. Caught by the new test and fixed with
+    `RefusalThrottleMixin`.
+  - The credits test failed on the new package. The automatic refresh couldn't run because
+    the default engine path (`~/Documents/VSCode Projects/…`) is stale. A manual refresh
+    against `~/Documents/Axcenity-Engine` also pulled in engine changes (its NOTICE, 33
+    crates gone), which were reverted to keep the phase in scope; only `hub.json` changed.
+  - The browser test clicked the theme toggle instead of the re-authentication form's
+    button.
+  - Playwright's Chromium wasn't installed and was installed once.
+
 ## 2026-11-29 — Axcenity Hub: Phase 15/17, Moderation
 
 ### Prompts

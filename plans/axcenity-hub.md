@@ -681,8 +681,8 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 ### Acceptance criteria
 
-- [ ] Tests: unauthenticated requests are refused; users see only what they could see in the web app (404 otherwise); throttling on
-- [ ] Tokens are never returned after creation; tokens can be revoked
+- [x] Tests: unauthenticated requests are refused; users see only what they could see in the web app (404 otherwise); throttling on
+- [x] Tokens are never returned after creation; tokens can be revoked
 
 ---
 
@@ -690,12 +690,55 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 **User stories**: 68, 67 (assets)
 
-### What to build
+Split into 17A, 17B and 17C (decided 2026-11-30): the Toolbox is ~24k lines of Python, ~93 templates and 48 test
+files, and its data migration and account merging deserve their own phase.
+
+### What to build (all three)
 
 Bring the Toolbox's `catalog`, `packs` and `providers` apps into the Hub under `/toolbox/…`, keeping every existing
 feature and its data. Follow an explicit migration strategy that preserves the existing models and records, and
 integrate Hub authentication without breaking existing Toolbox accounts. The standalone Toolbox stays fully working
 until the migration is complete and signed off.
+
+**Signing in with Toolbox credentials** (decided 2026-11-30): Toolbox accounts have a username and password only (its
+sign-up never asked for email), while the Hub signs in by email. The Hub's sign-in accepts a username or an email. A
+migrated account with no verified email signs in with its Toolbox username and password, then must add and verify an
+email before using the Hub. A Toolbox account whose email matches a Hub account's verified email is merged into it;
+any other username or email clash is reported, not merged.
+
+The Toolbox repository now lives at `~/Documents/project-two-building-with-apis` and the engine at
+`~/Documents/Axcenity-Engine` (`CLAUDE.md` and `AXCENITY_ENGINE_DIR`'s default still name the old
+`~/Documents/VSCode Projects/` folder).
+
+---
+
+## Phase 17A: Port the Toolbox apps
+
+### What to build
+
+`catalog`, `packs` and `providers` (and the Toolbox's download preferences) in the Hub under `/toolbox/…`, on Hub
+accounts, with the Toolbox's styles, its test suite and its demo seed.
+
+### TDD behaviors
+
+None of its own: the ported test suite is the specification.
+
+### Acceptance criteria
+
+- [ ] **Feature parity:** Discover, library, packs, gallery, attribution and exports behave as in the standalone Toolbox
+- [ ] **Providers:** the ambientCG, Poly Haven and Openverse integrations keep their existing `search()` and `get_details()` behaviour and error handling
+- [ ] **Packs:** pack export and import formats stay byte-for-byte compatible with what the engine imports; packs made before the port still import
+- [ ] **Tests:** the Toolbox's test suite is ported and passes in the Hub unchanged in intent; the network guard stays on
+- [ ] **Demo accounts:** the Toolbox's `seed_demo` members (published demo password) are never created by migrations or in a production release; wherever they are seeded they stay regular members with no staff, superuser, group or permission (tested)
+
+---
+
+## Phase 17B: Data migration and accounts
+
+### What to build
+
+A management command that moves a Toolbox database into the Hub's, with a dry run, row-count and integrity checks
+and a rollback path, and the username-then-email sign-in for migrated accounts.
 
 ### TDD behaviors
 
@@ -706,13 +749,25 @@ Built test-first with the `tdd` skill; the rest of the phase is built and tested
 
 ### Acceptance criteria
 
-- [ ] **Feature parity:** Discover, library, packs, gallery, attribution and exports behave as in the standalone Toolbox
 - [ ] **Data and models:** existing Toolbox models are kept (same fields and relationships). A documented, rehearsed migration moves existing data (users, library entries, packs, preferences, API tokens) into the Hub's database, with a dry run, row-count and integrity checks, and a rollback path
 - [ ] **Accounts:** existing Toolbox users can sign in to the Hub with their existing credentials (password hashes carried over); accounts are matched or merged by verified email without duplicates or lost data; collisions are reported, not silently merged
-- [ ] **Providers:** the ambientCG, Poly Haven and Openverse integrations keep their existing `search()` and `get_details()` behaviour and error handling
-- [ ] **Packs:** pack export and import formats stay byte-for-byte compatible with what the engine imports; packs made before the port still import
-- [ ] **Tests:** the Toolbox's test suite is ported and passes in the Hub unchanged in intent; the network guard stays on
+- [ ] Migrated Toolbox API tokens are hashed into `ApiToken` (Phase 16) and keep working
 - [ ] **No regressions in the standalone Toolbox** while the migration runs: its repository and test suite stay green, and both run side by side until cut-over is signed off
+
+---
+
+## Phase 17C: Asset API and the entry point
+
+### What to build
+
+The Toolbox's library and pack endpoints under `/api/v1/` on Phase 16's token auth, and the marketing `/toolbox/`
+page as the way into the live tool.
+
+### TDD behaviors
+
+None of its own: Phase 16's visibility rule and the Toolbox's API tests cover it.
+
+### Acceptance criteria
+
 - [ ] **API:** `/api/v1/` gains asset endpoints (library and packs) under Phase 16's token auth and permission rules, with tests
 - [ ] The marketing `/toolbox/` overview page becomes the entry point to the live tool
-- [ ] **Demo accounts:** the Toolbox's `seed_demo` members (published demo password) are never created by migrations or in a production release; wherever they are seeded they stay regular members with no staff, superuser, group or permission (tested)

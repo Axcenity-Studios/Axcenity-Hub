@@ -122,6 +122,16 @@
    "url": "https://github.com/django-commons/django-tailwind-cli"
   },
   {
+   "name": "djangorestframework",
+   "version": "3.18.3",
+   "group": "runtime",
+   "license": "BSD-3-Clause",
+   "authors": [
+    "Tom Christie"
+   ],
+   "url": "https://github.com/encode/django-rest-framework"
+  },
+  {
    "name": "fido2",
    "version": "2.2.1",
    "group": "runtime",

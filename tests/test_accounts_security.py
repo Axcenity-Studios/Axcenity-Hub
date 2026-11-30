@@ -177,8 +177,14 @@ def _routes():
 def test_only_the_repository_webhook_is_csrf_exempt(settings):
     # GitHub can't send a CSRF token: the webhook authenticates each delivery by its
     # signature instead (tests/test_projects_webhooks.py). Nothing else is exempt.
+    # The API's views (api:*) are exempt the way every DRF view is: they read no cookies (token
+    # sign-in only, api.authentication), so there's no session for a forged request to ride
+    # (tests/test_api.py checks a browser session can't reach them).
     exempt = [name for _, name, callback, _ in _routes() if getattr(callback, "csrf_exempt", False)]
-    assert exempt == ["projects:webhook"]
+    assert [name for name in exempt if not name.startswith("api:")] == ["projects:webhook"]
+    assert settings.REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] == [
+        "api.authentication.HashedTokenAuthentication"
+    ]
     allowed = settings.BASE_DIR / "projects" / "views.py"
     for folder in [
         "accounts", "config", "marketing", "documentation", "projects", "forums", "showcases",
@@ -201,7 +207,9 @@ def test_every_post_without_a_csrf_token_is_refused_htmx_included(signed_in):
     for path in paths:
         for headers in [{}, {"HX-Request": "true"}]:
             response = client.post(path, {"x": "1"}, headers=headers)
-            assert response.status_code == 403, (path, headers)
+            # The API takes no cookies: without a token, signed in or not, it's a 401.
+            expected = 401 if path.startswith("/api/") else 403
+            assert response.status_code == expected, (path, headers)
     assert User.objects.count() == (1 if signed_in else 0)
 
 
@@ -524,6 +532,11 @@ def test_every_members_only_url_sends_an_anonymous_visitor_to_sign_in(client):
             # /3rdparty/ pages, which this walk checks under their own names.
             assert response.status_code == 301, path
             assert response["Location"].startswith("/accounts/3rdparty/"), path
+            continue
+        if (name or "").startswith("api:"):
+            # The API answers for itself: a 401 asking for a token, never a sign-in page.
+            assert response.status_code == 401, name
+            assert response["WWW-Authenticate"] == "Token", name
             continue
         assert response.status_code in (302, 404), (name, response.status_code)
         if response.status_code == 302:

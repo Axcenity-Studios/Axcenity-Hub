@@ -40,6 +40,7 @@ ACCOUNT_TABS = [
     ("password", "Password", "account_change_password", "lock"),
     ("two_factor", "Two-factor", "mfa_index", "shield"),
     ("connections", "Connected accounts", "socialaccount_connections", "link"),
+    ("tokens", "API tokens", "accounts:tokens", "key"),
 ]
 # Which page a view is, by its view name (allauth's pages included; every mfa_* page is
 # two_factor).
@@ -50,6 +51,8 @@ PAGES = {
     "account_change_password": "password",
     "account_set_password": "password",
     "socialaccount_connections": "connections",
+    "accounts:tokens": "tokens",
+    "accounts:token_create": "tokens",
     # Reporting someone's post, comment or showcase belongs to no rail item.
     "reports:create": "",
     "moderation:log": "moderation_log",
@@ -247,3 +250,38 @@ GITHUB_BACK = "Back to Connected accounts"
 GITHUB_LINKED = "GitHub account linked."
 GITHUB_RECONNECTED = "GitHub account reconnected."
 GITHUB_UNLINKED = "GitHub account unlinked. Its token has been deleted from the Hub."
+
+# ---------- API tokens (accounts:tokens) ----------
+TOKENS_TITLE = "API tokens"
+TOKENS_LEDE = (
+    "A token lets the engine, or a script of yours, read your projects through the Hub's API. "
+    "Treat each one like a password."
+)
+TOKENS_LIST = "Your tokens"
+TOKENS_EMPTY = "You have no API tokens yet."
+TOKENS_COUNT = "{count} of {limit}"
+TOKEN_NAME = "Name"
+TOKEN_PREFIX = "Token"
+TOKEN_CREATED_ON = "Created"
+TOKEN_LAST_USED = "Last used"
+TOKEN_NEVER_USED = "Never"
+TOKEN_REVOKE = "Revoke"
+TOKEN_REVOKE_LABEL = "Revoke {name}"
+TOKEN_REVOKED = "Token revoked. Anything using it can no longer reach the API."
+TOKEN_NEW = "New token"
+TOKEN_CREATE = "Create token"
+TOKEN_REAUTH_NOTE = (
+    "You'll confirm it's you first, every time: with your authenticator app when two-factor "
+    "is on, otherwise with your password."
+)
+TOKEN_USE_TITLE = "Using a token"
+TOKEN_USE_TEXT = "Send it in the Authorization header of each request to the API:"
+TOKEN_CREATED_TITLE = "Your new token"
+TOKEN_CREATED_LEDE = (
+    "Copy it now: it won't be shown again. The Hub keeps only a fingerprint of it, so if you "
+    "lose it, revoke it and make another."
+)
+TOKEN_DONE = "I've copied it"
+COPY = "Copy"
+COPIED = "Copied"
+COPY_FAILED = "Couldn't copy"

@@ -159,3 +159,49 @@ def test_connected_accounts_shows_a_link_needing_reconnection_and_fits_the_scree
     )
     page.screenshot(path=f"screenshots/accounts/connections-{width}-{scheme}.png", full_page=True)
     assert errors == []
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_member_makes_an_api_token_sees_its_key_once_and_the_tab_fits(open_home, width, scheme):
+    from api.models import ApiToken
+    from api.tokens import create_token
+
+    user = get_user_model().objects.create_user("ada_lovelace", "ada@example.com", PASSWORD)
+    EmailAddress.objects.create(user=user, email="ada@example.com", primary=True, verified=True)
+    create_token(user, "Editor on my desktop")
+
+    page, errors = open_home(path="/accounts/login/", width=width, height=800, scheme=scheme)
+    page.fill("input[name=login]", "ada@example.com")
+    page.fill("input[name=password]", PASSWORD)
+    page.click("button[type=submit].btn-primary")
+    page.wait_for_url("**/accounts/profile/")
+    page.goto(page.url.replace("/accounts/profile/", "/accounts/tokens/"))
+    assert page.locator(".ac-tab[aria-current=page]").inner_text().strip() == "API tokens"
+    assert page.locator("[data-token]").count() == 1
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.screenshot(path=f"screenshots/accounts/tokens-{width}-{scheme}.png", full_page=True)
+
+    # Making one asks for the password again, then shows the key once with a copy button.
+    page.fill("input[name=name]", "Laptop")
+    page.get_by_role("button", name="Create token").click()
+    page.wait_for_url("**/accounts/reauthenticate/**")
+    page.fill("input[name=password]", PASSWORD)
+    page.locator("form[action$='/reauthenticate/'] button[type=submit]").click()
+    page.wait_for_selector("[data-token-created]")
+    key = page.locator("[data-token-key]").inner_text().strip()
+    assert key.startswith("axh_") and len(key) == 47
+    assert page.locator(".pj-copy").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    assert page.evaluate(
+        "[...document.querySelectorAll('.app-panel, .pj-panel, .app-actions .btn')]"
+        ".every(box => box.getBoundingClientRect().right <= innerWidth + 0.5)"
+    )
+    page.screenshot(path=f"screenshots/accounts/token-created-{width}-{scheme}.png", full_page=True)
+
+    # Back on the list, it's there by its first characters; the key isn't.
+    page.get_by_role("link", name="I've copied it").click()
+    page.wait_for_selector("[data-token-count='2']")
+    assert key not in page.content()
+    assert ApiToken.objects.filter(user=user).count() == 2
+    assert errors == []
