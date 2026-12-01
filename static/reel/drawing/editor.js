@@ -71,12 +71,12 @@ export function windowChrome(g, colors, box, title, u, titleBar) {
     g.arc(box.x + (12 + dot * 9) * u, box.y + titleBar / 2, 3 * u, 0, Math.PI * 2);
     g.fill();
   }
-  text(g, colors.fgWeak, title, box.x + 46 * u, box.y + titleBar / 2, font(400, 11 * u, "Inter"));
+  text(g, colors.fgWeak, title, box.x + 46 * u, box.y + titleBar / 2, font(400, 11 * u, "Axcenity Sans"));
 }
 
 /** Each tab's box in a tab bar: at least 72 wide, its label centred (egui_dock's tabs). */
 export function tabBoxes(g, box, names, u, tabBar) {
-  g.font = font(600, TAB_FONT * u, "Inter");
+  g.font = font(600, TAB_FONT * u, "Axcenity Sans");
   const boxes = [];
   let x = box.x + 1;
   for (const name of names) {
@@ -90,7 +90,7 @@ export function tabBoxes(g, box, names, u, tabBar) {
 /** Where a tab's label starts (left edge, middle line), so a word can land exactly on it. */
 export function tabLabelAt(g, box, names, index, u, tabBar) {
   const tab = tabBoxes(g, box, names, u, tabBar)[index];
-  g.font = font(600, TAB_FONT * u, "Inter");
+  g.font = font(600, TAB_FONT * u, "Axcenity Sans");
   const width = g.measureText(names[index]).width;
   return { x: tab.x + (tab.width - width) / 2, y: tab.y + tab.height / 2 };
 }
@@ -115,7 +115,7 @@ export function panel(g, colors, box, names, active, u, tabBar, labelActive = tr
     g.save();
     if (!on) g.globalAlpha *= othersAlpha;
     text(g, on ? colors.fgStrong : colors.fgWeak, names[index], tab.x + tab.width / 2, tab.y + tab.height / 2,
-      font(600, TAB_FONT * u, "Inter"), "center");
+      font(600, TAB_FONT * u, "Axcenity Sans"), "center");
     g.restore();
   });
   g.restore();
@@ -245,14 +245,14 @@ export function explorer(g, colors, box, labels, u) {
     if (on) fill(g, colors.controlActive, rect(box.x, y, box.width, row));
     const x = box.x + (10 + depth * 14) * u;
     glyph(g, colors, x, y + row / 2, u);
-    text(g, on ? colors.fgStrong : colors.fgSecondary, name, x + 14 * u, y + row / 2, font(400, 12 * u, "Inter"));
+    text(g, on ? colors.fgStrong : colors.fgSecondary, name, x + 14 * u, y + row / 2, font(400, 12 * u, "Axcenity Sans"));
   });
 }
 
 export function field(g, colors, box, value, u, quiet = false) {
   fill(g, colors.inset, box);
   outline(g, colors.line, box);
-  text(g, quiet ? colors.fgWeak : colors.fg, value, box.x + 7 * u, box.y + box.height / 2, font(400, 11.5 * u, "Inter"));
+  text(g, quiet ? colors.fgWeak : colors.fg, value, box.x + 7 * u, box.y + box.height / 2, font(400, 11.5 * u, "Axcenity Sans"));
 }
 
 export function checkbox(g, colors, x, y, u, on) {
@@ -296,10 +296,10 @@ export function properties(g, colors, box, labels, u) {
   const pad = 8 * u;
   let y = box.y + pad + 8 * u;
   glyph(g, colors, box.x + pad, y, u);
-  g.font = font(600, 13 * u, "Inter");
+  g.font = font(600, 13 * u, "Axcenity Sans");
   const nameWidth = g.measureText(pane.name).width;
-  text(g, colors.fgStrong, pane.name, box.x + pad + 14 * u, y, font(600, 13 * u, "Inter"));
-  text(g, colors.fgWeak, pane.class, box.x + pad + 20 * u + nameWidth, y, font(400, 11.5 * u, "Inter"));
+  text(g, colors.fgStrong, pane.name, box.x + pad + 14 * u, y, font(600, 13 * u, "Axcenity Sans"));
+  text(g, colors.fgWeak, pane.class, box.x + pad + 20 * u + nameWidth, y, font(400, 11.5 * u, "Axcenity Sans"));
   y += 16 * u;
   field(g, colors, rect(box.x + pad, y, box.width - pad * 2, 20 * u), pane.filter, u, true);
   y += 30 * u;
@@ -309,10 +309,10 @@ export function properties(g, colors, box, labels, u) {
     fill(g, colors.line, rect(box.x, y, box.width, 1));
     y += row / 2 + 2 * u;
     chevron(g, colors, box.x + pad, y, u);
-    text(g, colors.fgSecondary, title, box.x + pad + 13 * u, y, font(500, 12 * u, "Inter"));
+    text(g, colors.fgSecondary, title, box.x + pad + 13 * u, y, font(500, 12 * u, "Axcenity Sans"));
     y += row;
     for (const [name, value, kind] of rows) {
-      text(g, colors.fgSecondary, name, box.x + pad + 4 * u, y, font(400, 11.5 * u, "Inter"));
+      text(g, colors.fgSecondary, name, box.x + pad + 4 * u, y, font(400, 11.5 * u, "Axcenity Sans"));
       if (kind === "check") {
         checkbox(g, colors, valueX, y, u, value === "true");
       } else if (kind === "color") {
@@ -321,7 +321,7 @@ export function properties(g, colors, box, labels, u) {
         const swatch = brightness(colors.app) < 0.5 ? colors.fgSecondary : colors.lineStrong;
         fill(g, swatch, rect(valueX, y - side / 2, side, side));
         outline(g, colors.line, rect(valueX, y - side / 2, side, side));
-        text(g, colors.fg, value, valueX + side + 6 * u, y, font(400, 11.5 * u, "Inter"));
+        text(g, colors.fg, value, valueX + side + 6 * u, y, font(400, 11.5 * u, "Axcenity Sans"));
       } else {
         field(g, colors, rect(valueX, y - 9 * u, box.x + box.width - pad - valueX, 18 * u), value, u);
       }
@@ -373,7 +373,7 @@ export function consoleLog(g, colors, box, labels, u, extra = []) {
 }
 
 export function chip(g, colors, x, y, label, u, on) {
-  g.font = font(500, 11.5 * u, "Inter");
+  g.font = font(500, 11.5 * u, "Axcenity Sans");
   const width = g.measureText(label).width + 16 * u;
   if (on) {
     g.fillStyle = colors.controlActive;
@@ -381,7 +381,7 @@ export function chip(g, colors, x, y, label, u, on) {
     g.roundRect(x, y - 11 * u, width, 22 * u, 11 * u);
     g.fill();
   }
-  text(g, on ? colors.fgStrong : colors.fgWeak, label, x + 8 * u, y, font(500, 11.5 * u, "Inter"));
+  text(g, on ? colors.fgStrong : colors.fgWeak, label, x + 8 * u, y, font(500, 11.5 * u, "Axcenity Sans"));
   return width;
 }
 
@@ -405,13 +405,13 @@ export function terrain(g, colors, box, labels, u, active = -1) {
     const on = index === active;
     fill(g, on ? colors.controlActive : colors.control, button);
     if (on) outline(g, colors.lineStrong, button);
-    text(g, on ? colors.fgStrong : colors.fgSecondary, label, button.x + 8 * u, button.y + button.height / 2, font(on ? 500 : 400, 11.5 * u, "Inter"));
+    text(g, on ? colors.fgStrong : colors.fgSecondary, label, button.x + 8 * u, button.y + button.height / 2, font(on ? 500 : 400, 11.5 * u, "Axcenity Sans"));
   });
 }
 
 /** The Assets pane's Toolbox button (asset_browser/panel.rs), top right of its content box. */
 export function toolboxButton(g, box, label, u) {
-  g.font = font(500, 11.5 * u, "Inter");
+  g.font = font(500, 11.5 * u, "Axcenity Sans");
   const width = g.measureText(label).width + 30 * u;
   return rect(box.x + box.width - width - 8 * u, box.y + 8 * u, width, 22 * u);
 }
@@ -434,7 +434,7 @@ export function button(g, colors, box, label, u, on = false) {
   fill(g, on ? colors.controlActive : colors.control, box);
   outline(g, on ? colors.lineStrong : colors.line, box);
   text(g, on ? colors.fgStrong : colors.fgSecondary, label, box.x + box.width / 2, box.y + box.height / 2,
-    font(500, 11.5 * u, "Inter"), "center");
+    font(500, 11.5 * u, "Axcenity Sans"), "center");
 }
 
 /** Assets: a grid of tiles, each a thumbnail square and a file name, and the Toolbox button. */
@@ -450,7 +450,7 @@ export function assets(g, colors, box, labels, u, pressed = false) {
     outline(g, colors.line, open);
     caseGlyph(g, colors, open.x + 8 * u, open.y + open.height / 2, u);
     text(g, pressed ? colors.fgStrong : colors.fgSecondary, labels.toolbox.button, open.x + 23 * u, open.y + open.height / 2,
-      font(500, 11.5 * u, "Inter"));
+      font(500, 11.5 * u, "Axcenity Sans"));
   }
   let x = box.x + pad;
   for (const name of labels.assets) {
@@ -460,7 +460,7 @@ export function assets(g, colors, box, labels, u, pressed = false) {
     outline(g, colors.line, thumb);
     g.save();
     clipTo(g, rect(x, thumb.y + thumb.height, tile + gap - 2 * u, 18 * u));
-    text(g, colors.fgWeak, name, x, thumb.y + thumb.height + 9 * u, font(400, 10.5 * u, "Inter"));
+    text(g, colors.fgWeak, name, x, thumb.y + thumb.height + 9 * u, font(400, 10.5 * u, "Axcenity Sans"));
     g.restore();
     x += tile + gap;
   }

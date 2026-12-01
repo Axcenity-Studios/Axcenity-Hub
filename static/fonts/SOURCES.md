@@ -5,33 +5,38 @@ family's licence text sits next to it as `<Family>-OFL.txt`.
 
 | File | Family | Use | Source | Licence |
 |---|---|---|---|---|
-| `PlusJakartaSans-Variable.ttf` | Plus Jakarta Sans (variable, weights 200–800) | Headings (`--font-display`, set at 800) | Google Fonts, pinned below | `PlusJakartaSans-OFL.txt` |
-| `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf` | Inter | Body text | Axcenity Engine repo, `assets/fonts/` (engine commit `4e9ca2255c20a72d9059c2f86bb450275abc55e3`) | `Inter-OFL.txt` |
-| `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Bold.ttf` | JetBrains Mono | Uppercase micro-labels | Axcenity Engine repo, `assets/fonts/` (same commit) | `JetBrainsMono-OFL.txt` |
+| `AxcenitySans-Variable.woff2` | Axcenity Sans (variable: weight 100–900, optical size 14–32) | Body text and headings (`--font-sans`, `--font-display`) | Axcenity Engine repo, pinned below | `AxcenitySans-OFL.txt` |
+| `AxcenitySans-Italic-Variable.woff2` | Axcenity Sans Italic (the same axes) | Italic text, loaded only where used | Axcenity Engine repo, pinned below | `AxcenitySans-OFL.txt` |
+| `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Bold.ttf` | JetBrains Mono | Uppercase micro-labels | Axcenity Engine repo, `assets/fonts/` (engine commit `4e9ca2255c20a72d9059c2f86bb450275abc55e3`) | `JetBrainsMono-OFL.txt` |
 
-## Plus Jakarta Sans
+## Axcenity Sans
 
-The engine repo doesn't ship this font, so it comes from Google Fonts.
+The engine's own typeface: Inter's proportions, spacing and coverage, with
+stem tops cut at the angle of the Axcenity mark, octagon dots and the mark's
+single-storey a. One variable font holds both optical sizes: the browser
+draws its **Text** cut at body sizes and its tighter **Display** cut for
+headings (`font-optical-sizing: auto`).
 
-- **Repository:** https://github.com/google/fonts
-- **Commit:** `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` (2026-03-12), the
-  latest commit touching `ofl/plusjakartasans/` when it was fetched on
-  2026-10-30
-- **Files fetched from that commit:**
-  - `ofl/plusjakartasans/PlusJakartaSans[wght].ttf`, saved here as
-    `PlusJakartaSans-Variable.ttf` (brackets removed for clean static
-    URLs)
-  - `ofl/plusjakartasans/OFL.txt`, saved here as `PlusJakartaSans-OFL.txt`
-- **SHA-256 of the font file:**
-  `89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8`
-- **Upstream, per that commit's `METADATA.pb`:** designed by Tokotype,
-  https://github.com/tokotype/PlusJakartaSans at commit
-  `18d1cd2f7ea10481919d2f05c1f7064b7307fc26`
-- **Copyright:** Copyright 2020 The Plus Jakarta Sans Project Authors
-  (https://github.com/tokotype/PlusJakartaSans)
-- **Licence:** SIL Open Font License, Version 1.1. The font is used
-  unmodified apart from the file name. Under the OFL it can be bundled
-  and redistributed with this software, but not sold on its own.
+- **Repository:** the Axcenity Engine, `assets/fonts/axcenity-sans/`
+- **Commit:** `e3a9b6d1b66f178c5189bad46cf16bec00c702f0` (2026-12-01), the
+  latest commit touching that folder when it was copied on 2026-12-01
+- **Files copied from that commit:**
+  - `variable/AxcenitySans[opsz,wght].woff2`, saved here as
+    `AxcenitySans-Variable.woff2` (brackets removed for clean static URLs),
+    SHA-256 `0a64699684efca210a67632ecc09c755bd75fdd8521faee6ded4e5fd9d4a32ef`
+  - `variable/AxcenitySans-Italic[opsz,wght].woff2`, saved here as
+    `AxcenitySans-Italic-Variable.woff2`, SHA-256
+    `b6175d0ca3d588a8d5cf2a2d75ffd928fa4566463b2d57d30d018cfb318a352a`
+  - `OFL.txt`, saved here as `AxcenitySans-OFL.txt`
+- **Copyright:** Copyright 2016 The Inter Project Authors
+  (https://github.com/rsms/inter); Copyright 2026 The Axcenity Sans Project
+  Authors. Axcenity Sans is a Modified Version of Inter, which reserves no
+  font name.
+- **Licence:** SIL Open Font License, Version 1.1. Used unmodified apart from
+  the file names. It can be bundled and redistributed with this software, but
+  not sold on its own.
 
-To update it, fetch both files from a newer google/fonts commit, then
-update the commit, date and SHA-256 above.
+To update it, copy the same files from a newer engine commit (the engine
+repo is read-only from here: never edit them there by hand, its
+`scripts/fonts/axcenity-sans/build.py` builds them), then update the commit
+and the SHA-256 values above and in `tests/test_shell.py`.

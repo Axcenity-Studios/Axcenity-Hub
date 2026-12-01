@@ -212,13 +212,13 @@ function text(g, color, value, x, y, css, align = "left") {
 function button(g, colors, box, label, u, on) {
   g.fillStyle = on ? colors.controlActive : colors.control;
   g.fillRect(box.x, box.y, box.width, box.height);
-  text(g, on ? colors.fgStrong : colors.fgSecondary, label, box.x + 8 * u, box.y + box.height / 2, font(400, 11.5 * u, "Inter"));
+  text(g, on ? colors.fgStrong : colors.fgSecondary, label, box.x + 8 * u, box.y + box.height / 2, font(400, 11.5 * u, "Axcenity Sans"));
 }
 
 /** A labelled slider: its name, a track filled to `amount`, and its value. Returns the next row's y. */
 function slider(g, colors, box, y, [name, value, amount], u) {
   const pad = 8 * u;
-  text(g, colors.fgSecondary, name, box.x + pad, y, font(400, 11.5 * u, "Inter"));
+  text(g, colors.fgSecondary, name, box.x + pad, y, font(400, 11.5 * u, "Axcenity Sans"));
   const trackX = box.x + box.width * 0.36;
   const trackWidth = box.width * 0.3;
   g.fillStyle = colors.lineStrong;
@@ -233,13 +233,13 @@ function slider(g, colors, box, y, [name, value, amount], u) {
   g.beginPath();
   g.rect(trackX + trackWidth + 8 * u, y - 10 * u, box.x + box.width - trackX - trackWidth - 8 * u, 20 * u);
   g.clip();
-  text(g, colors.fg, value, trackX + trackWidth + 10 * u, y, font(400, 11 * u, "Inter"));
+  text(g, colors.fg, value, trackX + trackWidth + 10 * u, y, font(400, 11 * u, "Axcenity Sans"));
   g.restore();
   return y + 22 * u;
 }
 
 function heading(g, colors, box, title, u) {
-  text(g, colors.fgStrong, title, box.x + 8 * u, box.y + 16 * u, font(600, 13 * u, "Inter"));
+  text(g, colors.fgStrong, title, box.x + 8 * u, box.y + 16 * u, font(600, 13 * u, "Axcenity Sans"));
   return box.y + 36 * u;
 }
 
@@ -248,7 +248,7 @@ export function studio(g, colors, box, labels, tool, u) {
   let y = heading(g, colors, box, labels.studio, u);
   let x = box.x + 8 * u;
   labels.tabs.forEach((label, index) => {
-    g.font = font(500, 11.5 * u, "Inter");
+    g.font = font(500, 11.5 * u, "Axcenity Sans");
     const width = g.measureText(label).width + 16 * u;
     if (index === 0) {
       g.fillStyle = colors.controlActive;
@@ -256,7 +256,7 @@ export function studio(g, colors, box, labels, tool, u) {
       g.roundRect(x, y - 11 * u, width, 22 * u, 11 * u);
       g.fill();
     }
-    text(g, index === 0 ? colors.fgStrong : colors.fgWeak, label, x + 8 * u, y, font(500, 11.5 * u, "Inter"));
+    text(g, index === 0 ? colors.fgStrong : colors.fgWeak, label, x + 8 * u, y, font(500, 11.5 * u, "Axcenity Sans"));
     x += width + 4 * u;
   });
   y += 20 * u;
@@ -277,7 +277,7 @@ export function scatter(g, colors, box, labels, painting, u) {
   g.strokeStyle = colors.line;
   g.lineWidth = 1;
   g.strokeRect(field.x + 0.5, field.y + 0.5, field.width - 1, field.height - 1);
-  text(g, colors.fg, labels.palette, field.x + 7 * u, y, font(400, 11.5 * u, "Inter"));
+  text(g, colors.fg, labels.palette, field.x + 7 * u, y, font(400, 11.5 * u, "Axcenity Sans"));
   y += 18 * u;
   button(g, colors, rect(box.x + 8 * u, y, box.width - 16 * u, 24 * u), painting ? labels.painting : labels.paint, u, painting);
   y += 40 * u;
@@ -297,8 +297,8 @@ export function scatter(g, colors, box, labels, painting, u) {
     g.lineTo(box.x + 16.5 * u, y - 2.4 * u);
     g.stroke();
     g.lineWidth = 1;
-    text(g, colors.fg, name, box.x + 26 * u, y, font(400, 11.5 * u, "Inter"));
-    text(g, colors.fgSecondary, share, box.x + box.width - 8 * u, y, font(400, 11.5 * u, "Inter"), "right");
+    text(g, colors.fg, name, box.x + 26 * u, y, font(400, 11.5 * u, "Axcenity Sans"));
+    text(g, colors.fgSecondary, share, box.x + box.width - 8 * u, y, font(400, 11.5 * u, "Axcenity Sans"), "right");
     y += 20 * u;
   }
 }

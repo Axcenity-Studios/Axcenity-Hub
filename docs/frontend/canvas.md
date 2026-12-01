@@ -69,7 +69,9 @@ differently below it (tested).
   rectangles.
 - **Colours** come only from the tokens (`canvas.js` `TOKENS`); no hex,
   `rgb()` or `hsl()` in any kit file. Only the renderer wipe's scan line
-  uses the accent. Every pair drawn is a tested contrast pair.
+  uses the accent. Every pair drawn is a tested contrast pair. The player
+  reads them from its own frame (`readPalette(figure)`), which is a
+  `.viewport`: dark in both schemes, as the editor is ([media.md](media.md)).
 - The player wraps each `render` in `save()`/`restore()`; loops may set
   any state on `g`.
 
@@ -78,7 +80,8 @@ differently below it (tested).
 The editor is drawn from its sources: the default dock and pane names
 (`layout.rs`), its Dark theme (the site's dark tokens are its
 `theme.rs` values, tested), Properties for a Part, the Console's
-messages, the Toolbox's tabs, the Animation pane's views and bones,
+messages, the Toolbox's tabs, the Animation pane's views and bones, its
+typeface (Axcenity Sans, as the editor draws itself),
 and the block editor: a script's Code / Blocks / Graph bar, each block's
 rows as `block_editor.rs` `sections()` lays them out, at its sizes, in
 its category colours with Increase contrast (icons are drawn stand-ins

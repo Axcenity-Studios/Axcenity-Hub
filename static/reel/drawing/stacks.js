@@ -46,7 +46,7 @@ const MENU_SHADE = 45 / 255;
 const FIELD_EDGE = 36 / 255;
 const BAND = 34 / 255;
 
-const words = (z) => font(500, 13 * z, "Inter");
+const words = (z) => font(500, 13 * z, "Axcenity Sans");
 
 /** The canvas: its background and a dot grid every 24 points, moving with `offset`. */
 export function canvas(g, colors, box, z, offset = { x: 0, y: 0 }) {

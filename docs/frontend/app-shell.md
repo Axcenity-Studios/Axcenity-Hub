@@ -40,8 +40,10 @@ one). `{% app_area %}` gives the page's area to the template.
   `localStorage` `ax-panel` (shared with the Toolbox: collapsing one collapses both), else open
   (collapsed below 768 px); `static/js/shell.js` toggles and saves it, and turns the slide on
   only after the first frame. Without JavaScript a phone gets the strip. The window scrolls, so
-  the sidebar sticks under the site nav, as tall as the window. Low in it, the current item's
-  icon is drawn large and faint (`{% rail_watermark rail %}`). Sections come from `{% app_rail %}`
+  the sidebar sticks under the site nav, as tall as the window. In its bottom right corner the current item's
+  icon is a watermark (`{% rail_watermark rail %}`): bled off the corner, a ~1.25 px hairline at
+  5 % ink (6 % light), dissolving toward its top left through a radial mask (user request,
+  2026-12-01). Sections come from `{% app_rail %}`
   (`accounts/templatetags/app_shell.py`) for the page's area (above): Community's one
   section, or the Account Center's **Workspace**, **Moderation** (Queue with the queue's
   length, Log) for moderators only, and **Account** for a signed-in member, then,

@@ -82,7 +82,7 @@ function showing(t, timing, view) {
 function modeBar(g, colors, labels, box, u, view) {
   ui.fill(g, colors.panel, box);
   ui.fill(g, colors.line, rect(box.x, box.y + box.height - 1, box.width, 1));
-  const css = ui.font(500, 11 * u, "Inter");
+  const css = ui.font(500, 11 * u, "Axcenity Sans");
   g.font = css;
   const height = box.height - 10 * u;
   let x = box.x + 8 * u;
@@ -106,7 +106,7 @@ function modeBar(g, colors, labels, box, u, view) {
     ui.text(g, on ? colors.fgStrong : colors.fgSecondary, labels.views[index], at.x + at.width / 2, at.y + at.height / 2, css, "center");
   });
   // The hint, only where it fits whole.
-  const hintCss = ui.font(400, 10.5 * u, "Inter");
+  const hintCss = ui.font(400, 10.5 * u, "Axcenity Sans");
   g.font = hintCss;
   if (x + 12 * u + g.measureText(labels.switch_hint).width < box.x + box.width - 8 * u) {
     ui.text(g, colors.fgWeak, labels.switch_hint, x + 12 * u, box.y + box.height / 2, hintCss);

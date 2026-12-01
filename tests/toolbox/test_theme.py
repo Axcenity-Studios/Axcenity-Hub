@@ -38,21 +38,21 @@ EDITOR_PALETTE = {
 TYPE_COLOURS = {"texture": "#F2A15A", "hdri": "#6C8CFF", "model": "#4CC38A", "sound": "#A48AFF"}
 # The Hub's light theme (styles/source.css), which the type colours must stay readable on.
 LIGHT_PALETTE = {
-    "app": "#BEC0C2",
-    "panel": "#CACCCE",
-    "surface": "#D3D5D7",
-    "elevated": "#DCDEE0",
-    "inset": "#C4C6C8",
-    "control": "#BABCBE",
-    "control-hover": "#B2B4B6",
-    "control-active": "#A9ABAD",
-    "line": "#B5B7B9",
-    "line-strong": "#9FA1A3",
-    "fg": "#1F2022",
-    "fg-strong": "#111214",
-    "fg-secondary": "#3D3F43",
-    "fg-weak": "#45474B",
-    "fg-muted": "#6E7075",
+    "app": "#F8FAFC",
+    "panel": "#F1F5F9",
+    "surface": "#FFFFFF",
+    "elevated": "#FFFFFF",
+    "inset": "#EEF2F6",
+    "control": "#E2E8F0",
+    "control-hover": "#D8DFE8",
+    "control-active": "#CBD5E1",
+    "line": "#E2E8F0",
+    "line-strong": "#CBD5E1",
+    "fg": "#1E293B",
+    "fg-strong": "#0F172A",
+    "fg-secondary": "#334155",
+    "fg-weak": "#475569",
+    "fg-muted": "#94A3B8",
     "shade": "#2B2D31",
     "ink": "#18181B",
 }
@@ -137,14 +137,14 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def test_light_mode_is_a_storm_grey_not_white():
-    """The surfaces are a mid grey, so the theme is no longer bright white."""
+def test_light_mode_is_crisp_not_a_mid_grey():
+    """Off-white surfaces (user request, 2026-12-01: the storm grey read as washed out)."""
     for token in ("app", "panel", "surface", "elevated", "inset"):
-        assert _luminance(LIGHT_PALETTE[token]) < 0.75, token
+        assert _luminance(LIGHT_PALETTE[token]) > 0.85, token
 
 
 @pytest.mark.parametrize("background", ["app", "panel", "surface", "inset"])
-def test_light_mode_text_keeps_its_contrast_on_the_grey(background):
+def test_light_mode_text_keeps_its_contrast_on_the_off_whites(background):
     surface = LIGHT_PALETTE[background]
     for token in ("fg", "fg-strong", "fg-secondary", "fg-weak"):
         assert _contrast(LIGHT_PALETTE[token], surface) >= 4.5, (token, background)

@@ -569,7 +569,8 @@ MEDIA = {
         ),
         drawn="marketing/media/terrain.html",
         loop="terrain",
-        display=FRAME_DISPLAY,
+        # The Home's pillars, and beside its copy on /features/.
+        display=FRAME_DISPLAY | SECTION_DISPLAY,
         labels=TERRAIN_LABELS,
     ),
     "logic": Media(
@@ -604,7 +605,8 @@ MEDIA = {
         fallback_alt="Luau code: when the part is touched, spawn a scorch decal where it was hit.",
         drawn="marketing/media/luau.html",
         loop="logic",
-        display=FRAME_DISPLAY,
+        # The Home's pillars, and beside its copy on /features/.
+        display=FRAME_DISPLAY | SECTION_DISPLAY,
         code=LUAU_SAMPLE,
         labels=LOGIC_LABELS,
     ),
@@ -633,7 +635,8 @@ MEDIA = {
         ),
         drawn="marketing/media/editor.html",
         loop="editor",
-        display=FRAME_DISPLAY,
+        # The Home's pillars, and beside its copy on /features/.
+        display=FRAME_DISPLAY | SECTION_DISPLAY,
         labels={
             "window": EDITOR_WINDOW,
             "menus": ["File", "Edit", "View", "Viewport", "Debug", "Help"],
@@ -746,11 +749,48 @@ MEDIA = {
     ),
 }
 
+# The weather drawing's words (/features/): the Weather object's own properties as the
+# Properties panel lists them (documentation/content/api/classes/Weather.md), set as
+# FEATURES_WEATHER_LUAU sets them.
+WEATHER_LABELS = {
+    "window": EDITOR_WINDOW,
+    "scene": "Scene View",
+    "properties": "Properties",
+    "object": "Weather",
+    "rows": [
+        ("Precipitation", "Snow"),
+        ("Intensity", "0.8"),
+        ("SnowCover", "1"),
+        ("TransitionTime", "20"),
+    ],
+}
+
+MEDIA["weather"] = Media(
+    key="weather",
+    kind="illustrative",
+    caption="Illustrative · weather recreation",
+    alt=(
+        "A drawing of the Axcenity editor during a snowfall. In the Scene View, snow falls "
+        "over a hut and the ground around it, and lies on its roof and the ground; its walls "
+        "stay bare. Beside it, Properties shows the Weather object: Precipitation Snow, "
+        "Intensity 0.8, SnowCover 1 and TransitionTime 20."
+    ),
+    provenance=(
+        "Drawn in the site's colour tokens by templates/marketing/media/weather.html. The "
+        "properties and their meanings follow the engine's Weather class at v0.3.0-alpha.1 "
+        "(documentation/api/classes/Weather.md: snow covers what faces up, walls stay bare). "
+        "The scene is a stand-in, not a capture: the engine has no weather capture yet."
+    ),
+    drawn="marketing/media/weather.html",
+    display=SECTION_DISPLAY,
+    labels=WEATHER_LABELS,
+)
+
 # ---------- Shell: nav and footer ----------
 
 NAV_LINKS = [
     Link("Engine", url_name="marketing:home"),
-    Link("Features", url_name="marketing:home", fragment="features"),
+    Link("Features", url_name="marketing:features"),
     Link("Toolbox", url_name="packs:home", section=("catalog", "packs")),
     Link("Docs", url_name="documentation:index", section="documentation"),
     Link("Community", url_name="forums:list", section=("forums", "showcases"), area="community"),
@@ -783,6 +823,7 @@ FOOTER_COLUMNS = [
     FooterColumn(
         "Engine",
         [
+            Link("Features", url_name="marketing:features"),
             Link("Download", url_name="marketing:download"),
             Link("GitHub", external=ENGINE_REPO_URL),
             Link("Credits", url_name="marketing:credits"),
@@ -928,6 +969,8 @@ HOME_FEATURES = {
         ),
     ],
     "loop_controls": LOOP_CONTROLS,
+    # After the pillars: the whole tour, on /features/.
+    "more": Link("See every feature", url_name="marketing:features"),
 }
 
 HOME_WORKFLOW = {
@@ -995,6 +1038,353 @@ HOME_FINAL = {
     "media": MEDIA["animation"],
     "loop_controls": LOOP_CONTROLS,
 }
+
+
+# ---------- Features page (/features/) ----------
+# Every claim is true of the newest release (v0.3.0-alpha.1): checked against the engine's
+# documentation/ and releases/history/ at that tag. Features that exist only on the engine's
+# main branch (lightning, weather volumes, environment presets, Render Movie) aren't listed.
+
+
+@dataclass(frozen=True)
+class FeatureSection:
+    """One feature on /features/: its copy, the details that back it up, its media, and an
+    optional Luau sample (the engine's real API) and docs link."""
+
+    slug: str
+    number: str
+    label: str
+    title: str
+    body: str
+    points: list[str]
+    media: Media
+    code: str = ""
+    more: Link | None = None
+    # Coding styles: Blocks, Graph and Luau side by side.
+    ways: list[Item] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ComparisonRow:
+    """One row of the comparison: what's compared, then Axcenity's answer and the others'
+    (in COMPARISON["engines"] order after Axcenity)."""
+
+    topic: str
+    axcenity: str
+    others: tuple[str, ...]
+
+
+# The weather section's sample: the Weather object's real properties at v0.3.0-alpha.1
+# (tested against documentation/content/api/classes/Weather.md).
+FEATURES_WEATHER_LUAU = """local weather = Instance.new("Weather")
+weather.Precipitation = "Snow"
+weather.Intensity = 0.8
+weather.SnowCover = 1
+weather.TransitionTime = 20
+weather.Parent = game.Lighting"""
+
+# The animator section's sample: documentation/learn/animation.md's own (State machines).
+FEATURES_ANIMATOR_LUAU = """local animator = workspace.Hero.Animator
+animator:SetNumber("Speed", 12)
+animator:SetBool("Grounded", true)
+animator:SetTrigger("Jump")"""
+
+
+def _docs(label: str, page: str) -> Link:
+    return Link(label, url_name="documentation:page", args=(page,))
+
+
+FEATURES_HERO = {
+    "badge": f"{ENGINE_VERSION} · Alpha",
+    "eyebrow": "Features",
+    "title": "Everything in the engine, today.",
+    "pitch": (
+        "A tour of Axcenity Engine as it ships in the current alpha: the renderer, weather "
+        "and sky, terrain and materials, the animator, three ways to script, and the editor "
+        "that holds them together. Then how it compares with Roblox, Unity and Unreal."
+    ),
+    "primary": Link("Download alpha", url_name="marketing:download"),
+    "secondary": Link("Compare engines", url_name="marketing:features", fragment="compare"),
+    # The jump list under the pitch: its screen-reader name.
+    "jump_label": "Features on this page",
+}
+
+FEATURES_SECTIONS = [
+    FeatureSection(
+        "renderer",
+        "01",
+        "Renderer",
+        "Raster speed. Ray-traced light.",
+        "A forward renderer on wgpu draws through DirectX 12, Vulkan or Metal with "
+        "physically based materials, and hardware ray tracing is there when a scene "
+        "deserves it.",
+        [
+            "Metallic-roughness PBR materials, with cascaded sun shadows and contact shadows.",
+            "Optional ray-traced shadows, ambient occlusion, global illumination and "
+            "reflections on hardware that supports it.",
+            "A Path Traced view mode to check your lighting against a reference.",
+            "Bloom, colour grading, depth of field, motion blur and sun rays in Lighting.",
+            "Low to Ultra graphics presets, with TAA, FXAA or MSAA and an edge-aware upscaler.",
+        ],
+        MEDIA["renderer"],
+        more=_docs("Read about ray tracing", "learn/ray-tracing"),
+    ),
+    FeatureSection(
+        "weather",
+        "02",
+        "Weather & sky",
+        "Weather that soaks in.",
+        "Rain and snow fall around the camera and the world answers: wet surfaces turn "
+        "darker and glossier, snow settles on whatever faces up and leaves walls bare, and "
+        "every change eases in over its own transition time.",
+        [
+            "Rain or snow, with Intensity, Wetness and SnowCover from 0 to 1.",
+            "The workspace's GlobalWind blows the rain and snow, and sways painted plants.",
+            "A physically based Atmosphere sky, Clouds, distance fog and volumetric fog with "
+            "sun shafts.",
+            "ClockTime and GeographicLatitude place the sun and moon; HDR sky images light "
+            "the scene.",
+            "Fog Volumes for local haze, and Interiors that give rooms their own air.",
+        ],
+        MEDIA["weather"],
+        code=FEATURES_WEATHER_LUAU,
+        more=_docs("Read about lighting and weather", "learn/lighting-and-rendering"),
+    ),
+    FeatureSection(
+        "terrain",
+        "03",
+        "Terrain & texturing",
+        "Sculpt the land. Paint the ground.",
+        "The Terrain Studio's brushes raise, smooth and flatten hills; its Materials tab "
+        "paints layers across them; the Scatter pane and scatter rules cover the ground with "
+        "grass, plants and trees.",
+        [
+            "Raise / Lower, Smooth, Flatten, Sculpt, Stamp and Noise brushes, and Holes for "
+            "cave mouths and tunnels.",
+            "Material layers painted by hand or placed by Auto Materials, and biomes with "
+            "their own ground and scatter rules.",
+            "Generate and Erosion shape a whole landscape; world presets from Temperate Forest "
+            "to Tropical Island set it all up at once.",
+            "Terrain Paths turn a spline into a road that winds up the hillside.",
+            "PBR texture maps, material files and the Material tab, or your own shaders.",
+        ],
+        MEDIA["terrain"],
+        more=_docs("Read about terrain", "learn/terrain"),
+    ),
+    FeatureSection(
+        "animator",
+        "04",
+        "Animator",
+        "Animate anything in one click.",
+        "Select a part, model or UI element and press Animate: it gets an Animator and a "
+        "keyed clip, and the Animation tab opens on it, ready to record.",
+        [
+            "A timeline with a Dope sheet and Curves, Record, and Key selected (K).",
+            "Pose a skeleton's joints with the gizmo; Move bends the bones above by inverse "
+            "kinematics.",
+            "State machines with blend trees and layers, driven from Luau.",
+            "Animations in FBX, glTF and GLB files play as takes, and retarget onto other "
+            "skeletons.",
+            "The Sequencer lines cutscenes up on a timeline.",
+        ],
+        MEDIA["animation"],
+        code=FEATURES_ANIMATOR_LUAU,
+        more=_docs("Read about animation", "learn/animation"),
+    ),
+    FeatureSection(
+        "scripting",
+        "05",
+        "Coding styles",
+        "Three ways to write one script.",
+        "A bar above every script switches between Code, Blocks and Graph. Blocks become "
+        "Luau, Luau turns back into blocks, and the Graph shows the same blocks as nodes. "
+        "One script and one runtime, however you like to write it.",
+        [
+            "Snap When touched → Spawn decal together and it becomes "
+            "part.Touched:Connect(function(otherPart) … workspace:SpawnDecal(…)).",
+            "One click shows the Luau any block makes.",
+            "Scripts run on the server, LocalScripts on each player.",
+        ],
+        MEDIA["logic"],
+        more=_docs("Read about scripting", "learn/scripting"),
+        ways=[
+            Item("Blocks", "Sentence-like blocks that snap together. Nothing to misspell."),
+            Item("Graph", "The same blocks as nodes and wires, for logic you'd rather see flow."),
+            Item(
+                "Luau",
+                "Typed Luau, checked as you type by luau-lsp, with autocomplete, hover docs "
+                "and a debugger with breakpoints.",
+            ),
+        ],
+    ),
+    FeatureSection(
+        "editor",
+        "06",
+        "Editor",
+        "One window, your layout.",
+        "Every panel is a tab in one docking area. Split them, float any panel onto another "
+        "monitor, or pick a layout made for the job.",
+        [
+            "Layout presets for scripting, animation, UI design, modelling and lighting.",
+            "Ctrl+K searches commands, objects and settings from anywhere.",
+            "Press Play (F5) to play your game in the editor; Shift+F5 puts the world back.",
+            "Version History keeps your recent saves, and AutoRecover brings back unsaved work "
+            "after a crash.",
+            "Projects are text files that diff cleanly in Git.",
+        ],
+        MEDIA["editor"],
+        more=_docs("Read about the editor", "learn/editor-interface"),
+    ),
+]
+
+FEATURES_MORE = {
+    "eyebrow": "And the rest",
+    "title": "Everything a game needs around it.",
+    "items": [
+        Item(
+            "Physics", "Rapier physics: welds, joints, motors, vehicles, ragdolls and destruction."
+        ),
+        Item(
+            "Audio", "Spatial sound, sound groups, a Mixer panel and effects such as reverb and EQ."
+        ),
+        Item(
+            "Interface",
+            "Game screens from UI elements styled with CSS, laid out in the UI Designer.",
+        ),
+        Item(
+            "Particles",
+            "GPU particles from the Effect tab, starting from Fire, Smoke, Sparks or Magic.",
+        ),
+        Item(
+            "Multiplayer",
+            "Host from the editor or run a dedicated server, which refuses moves through walls.",
+        ),
+        Item(
+            "Import",
+            "glTF, GLB, FBX, OBJ and USD models; PNG, JPEG and TGA textures; EXR and HDR skies.",
+        ),
+        Item(
+            "Character Studio",
+            "Make a character to play as, from its body and face to its clothes.",
+        ),
+        Item("Toolbox", "Search ambientCG, Poly Haven and Openverse from inside the editor."),
+        Item("Export", "Standalone games for Windows, macOS and Linux, built from any of them."),
+    ],
+}
+
+COMPARISON = {
+    "eyebrow": "How it compares",
+    "title": "Axcenity, Roblox, Unity and Unreal.",
+    "body": (
+        "Each engine suits different games. Here's where Axcenity stands beside the three "
+        "most people know, in plain terms."
+    ),
+    "caption": "Axcenity Engine compared with Roblox Studio, Unity and Unreal Engine",
+    "topic_heading": "Compared",
+    "engines": ["Axcenity Engine", "Roblox Studio", "Unity", "Unreal Engine"],
+    "rows": [
+        ComparisonRow(
+            "Price", "Free", ("Free", "Free below a revenue limit, then paid plans", "Free")
+        ),
+        ComparisonRow(
+            "Revenue share",
+            "None, ever",
+            (
+                "Games earn Robux on the platform, cashed out through Developer Exchange",
+                "None",
+                "5 % royalty on a game's gross revenue past US$1 million",
+            ),
+        ),
+        ComparisonRow(
+            "Source code",
+            "Open source, Apache 2.0",
+            (
+                "Closed",
+                "Closed; C# reference source to read",
+                "Source available under Epic's licence",
+            ),
+        ),
+        ComparisonRow("Engine written in", "Rust", ("C++", "C++", "C++")),
+        ComparisonRow("Scripting", "Typed Luau", ("Luau", "C#", "C++")),
+        ComparisonRow(
+            "Visual scripting",
+            "Blocks and Graph, both turning into Luau and back",
+            ("None built in", "Visual Scripting package", "Blueprints"),
+        ),
+        ComparisonRow(
+            "Editor runs on",
+            "Windows, macOS, Linux",
+            ("Windows, macOS", "Windows, macOS, Linux", "Windows, macOS, Linux"),
+        ),
+        ComparisonRow(
+            "Games run on",
+            "Windows, macOS, Linux, as standalone games",
+            (
+                "Inside Roblox only (computers, phones, consoles, VR)",
+                "Desktop, mobile, web, consoles, XR",
+                "Desktop, mobile, consoles, XR",
+            ),
+        ),
+        ComparisonRow(
+            "Ray tracing",
+            "Optional hardware ray tracing, and a path-traced view",
+            (
+                "No",
+                "In the High Definition Render Pipeline",
+                "Lumen, hardware ray tracing and a path tracer",
+            ),
+        ),
+        ComparisonRow("Maturity", "Alpha: expect breaking changes", ("Mature", "Mature", "Mature")),
+    ],
+    "differs_title": "Where Axcenity is different",
+    "differs": [
+        Item(
+            "Your game is yours",
+            "Export a standalone game and ship it where you like: no platform to publish "
+            "through and no revenue share.",
+        ),
+        Item(
+            "One script, three views",
+            "Blocks, Graph and Luau are the same script, so a beginner and a programmer can "
+            "work on the same game.",
+        ),
+        Item(
+            "Open to the core",
+            "The engine and editor are Rust under Apache 2.0: read them, change them, ship them.",
+        ),
+    ],
+    "ahead_title": "Where the others are ahead",
+    "ahead": [
+        Item(
+            "Platforms",
+            "Axcenity exports to desktops only. There's no mobile, web or console export yet.",
+        ),
+        Item(
+            "Maturity",
+            "It's alpha: features change between releases, and there's no asset marketplace "
+            "or large community yet. The others have years of shipped games behind them.",
+        ),
+    ],
+    "note": (
+        "Compared from each engine's own public pages and terms, December 2026. Prices and "
+        "terms change, so check theirs before you choose. Roblox, Unity and Unreal Engine are "
+        "trademarks of their owners; Axcenity isn't affiliated with any of them."
+    ),
+}
+
+FEATURES_FINAL = {
+    "title": "Try it yourself.",
+    "body": "Download the alpha for Windows, macOS or Linux, then follow the getting-started guide.",
+    "primary": Link("Download alpha", url_name="marketing:download"),
+    "secondary": GETTING_STARTED,
+}
+
+FEATURES_RULER = [
+    ("overview", "Top"),
+    *[(section.slug, section.label) for section in FEATURES_SECTIONS],
+    ("more", "More"),
+    ("compare", "Compare"),
+]
 
 
 # ---------- Download page (/download/) ----------
@@ -1354,18 +1744,21 @@ CREDITS_PAGE = {
             "assets_title": "Fonts and styles",
             "assets": [
                 {
-                    "name": "Plus Jakarta Sans",
-                    "by": "The Plus Jakarta Sans Project Authors (Tokotype)",
+                    "name": "Axcenity Sans",
+                    "by": "The Axcenity Sans Project Authors",
                     "license": "OFL-1.1",
-                    "url": "https://github.com/tokotype/PlusJakartaSans",
-                    "use": "Headings",
+                    "url": (
+                        "https://github.com/Axcenity-Studios/Axcenity-Engine/tree/main/"
+                        "assets/fonts/axcenity-sans"
+                    ),
+                    "use": "Headings and body text",
                 },
                 {
                     "name": "Inter",
                     "by": "The Inter Project Authors (Rasmus Andersson)",
                     "license": "OFL-1.1",
                     "url": "https://github.com/rsms/inter",
-                    "use": "Body text",
+                    "use": "The typeface Axcenity Sans is drawn from",
                 },
                 {
                     "name": "JetBrains Mono",

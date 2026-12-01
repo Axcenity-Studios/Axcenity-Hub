@@ -32,9 +32,9 @@ on `inset`) and on the canvas by
 - **`luau-keyword`, `-literal`, `-builtin`, `-number`, `-string`,
   `-comment`:** the editor's syntax colours
   (`crates/editor-kit/src/lua_syntax.rs`). Dark values are the editor's
-  own. The editor's light values sit on near-white, so on the site's
-  storm grey each is mixed toward black in 2 % steps until it reads at
-  4.5:1 on `inset` and `panel`.
+  own. Light values are the editor's light ones, each mixed toward black
+  in 2 % steps only if it needs to, until it reads at 4.5:1 on `inset` and
+  `panel` (on the off-whites only `builtin` and `number` need a step).
 - **`node-events`, `node-looks`, `node-title`:** block category headers
   (`theme.rs` `Hue` Amber and Violet), darkened as `Canvas::header` does
   until the white title reads at 4.5:1; the same in both schemes.
@@ -94,7 +94,9 @@ motion keeps the drops still.
   footer has no fill of its own); the app shell's, the entrance's and the
   error page's is their `<main>`. The bars, rails and panels stay opaque
   and monochrome.
-- **Light mode:** the drops multiply instead of screen, at 0.24 opacity.
+- **Light mode:** the drops multiply instead of screen, a touch more
+  saturated (`saturate(1.35)`), at 0.18 opacity: clean pastel washes on
+  the off-white rather than grey smudges.
 
 ## Contrast
 
@@ -148,9 +150,15 @@ means adding its row to `TEXT_PAIRS` or `NON_TEXT_PAIRS`.**
   same-site `next`.
 - **Dark** is the default (the `@theme static` values; `static` emits every
   token as a variable, used or not, because the loops' canvas reads them). **Light** is
-  `html[data-scheme="light"] { … }`: the Toolbox's storm grey (app
-  `#BEC0C2`, panel `#CACCCE`), darker text, lines and status colours, the
-  darker accent, and `--logo-filter: invert(1)` for the white wordmark.
+  `html[data-scheme="light"] { … }`: crisp off-whites (user request,
+  2026-12-01; the old storm grey read as washed out): the canvas `app`
+  `#F8FAFC`, panels and sidebars `#F1F5F9`, pure white only for raised
+  things (`surface`, `elevated`: cards, popovers, the current row), slate
+  lines and text (`fg` `#1E293B`, `line` `#E2E8F0`), the darker status
+  colours and accent, and `--logo-filter: invert(1)` for the white
+  wordmark. The DaisyUI greys may carry that faint cool slate (channels
+  within 14), never a hue. The editor's drawn viewport stays dark
+  ([media.md](media.md#the-engines-viewport)).
   There's no `prefers-color-scheme` media query in the CSS, so Light and
   Dark can override the OS.
 
@@ -161,14 +169,20 @@ Served from `static/fonts/`, never a CDN. Sources, pins and licences:
 
 | Use | Family | How |
 |---|---|---|
-| Body | Inter | Default (`font-sans`) |
-| Display headlines | Plus Jakarta Sans 800, `-0.035em` | `.display` |
-| Page headlines | Plus Jakarta Sans 700, balanced | `.headline` |
+| Body | Axcenity Sans (Text cut) | Default (`font-sans`) |
+| Display headlines | Axcenity Sans (Display cut) 800, `-0.02em` | `.display` |
+| Page headlines | Axcenity Sans (Display cut) 700, balanced | `.headline` |
 | Micro-labels | JetBrains Mono, uppercase | `.micro` |
 
-`base.html` preloads JetBrains Mono Regular, Inter Regular and SemiBold,
-and Plus Jakarta Sans. Mono and display fonts use `font-display: block`
-so they never paint in a fallback and then jump; Inter swaps.
+**Axcenity Sans** is the engine's own typeface (copied in from its
+`assets/fonts/axcenity-sans/`; the engine repo is read-only). One variable
+`woff2` holds every weight and both optical sizes: `font-optical-sizing:
+auto` on `<html>` draws the Text cut at body sizes and the tighter Display
+cut from 32 px, so headlines need less negative tracking than before. The
+italic is a second file that loads only where italic is used. `base.html`
+preloads the upright Axcenity Sans and JetBrains Mono Regular; every face
+uses `font-display: block`, so nothing paints in a fallback and then jumps.
+The loops draw in it too (`canvas.js` `FONTS`), as the editor does.
 
 ## Branding
 

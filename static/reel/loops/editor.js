@@ -53,7 +53,7 @@ function layout(g, size, labels) {
   const floating = second ? rect(second.x + pad, second.y + second.height * 0.06, second.width - pad * 2, second.height * 0.84) : null;
 
   // The menu bar's items, and the View menu's dropdown.
-  g.font = ui.font(400, 11 * u, "Inter");
+  g.font = ui.font(400, 11 * u, "Axcenity Sans");
   const menus = [];
   let x = main.x + 8 * u;
   for (const name of labels.menus) {
@@ -161,7 +161,7 @@ function drawMenu(g, colors, labels, L, t) {
       g.fillStyle = colors.controlActive;
       g.fillRect(item.x, item.y + 2 * u, item.width, item.height - 4 * u);
     }
-    g.font = ui.font(400, 11 * u, "Inter");
+    g.font = ui.font(400, 11 * u, "Axcenity Sans");
     g.fillStyle = open ? colors.fgStrong : colors.fgSecondary;
     g.textBaseline = "middle";
     g.fillText(labels.menus[index], item.x + 6 * u, item.y + item.height / 2);
@@ -174,7 +174,7 @@ function drawMenu(g, colors, labels, L, t) {
   g.strokeStyle = colors.lineStrong;
   g.lineWidth = 1;
   g.strokeRect(box.x + 0.5, box.y + 0.5, box.width - 1, box.height - 1);
-  g.font = ui.font(500, 10.5 * u, "Inter");
+  g.font = ui.font(500, 10.5 * u, "Axcenity Sans");
   g.fillStyle = colors.fgWeak;
   g.fillText(labels.panels, box.x + 10 * u, box.y + 14 * u);
   g.fillStyle = colors.line;
@@ -185,7 +185,7 @@ function drawMenu(g, colors, labels, L, t) {
     g.fillStyle = colors.controlActive;
     g.fillRect(item.x, item.y, item.width, item.height);
   }
-  g.font = ui.font(400, 11.5 * u, "Inter");
+  g.font = ui.font(400, 11.5 * u, "Axcenity Sans");
   g.fillStyle = hovered ? colors.fgStrong : colors.fg;
   g.fillText(labels.reset, item.x + 8 * u, item.y + item.height / 2);
 }

@@ -76,7 +76,7 @@ Ticked boxes in [plans/axcenity-hub.md](plans/axcenity-hub.md) are the source of
 | **Lint and format** | Ruff | Rules: `E F W I B UP DJ`, line length 100 |
 | **Planned** | Django REST Framework | Added in Phase 16 |
 
-Fonts (Inter, Plus Jakarta Sans, JetBrains Mono) are self-hosted from [`static/fonts/`](static/fonts/) under the OFL; nothing loads from a CDN.
+Fonts (Axcenity Sans, the engine's own typeface, and JetBrains Mono) are self-hosted from [`static/fonts/`](static/fonts/) under the OFL; nothing loads from a CDN.
 
 ## Getting set up
 

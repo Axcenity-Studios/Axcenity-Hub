@@ -20,7 +20,7 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
 
 - `base.html` gives every shell the theme, fonts, stylesheet and the Hub's `shell.js`.
   The Toolbox's shell fills its `html_attrs` (`data-panel-start`), `body_attrs`
-  (`hx-boost="true"`), `font_preloads` (Inter Medium, the sidebar's weight), `full_title`
+  (`hx-boost="true"`), `font_preloads` (empty: the Hub's one variable font has every weight), `full_title`
   ("… · Axcenity Toolbox"), `head` (its pre-paint panel script, htmx, its
   scripts) and `body` blocks.
 - **Layout, top to bottom:** the Hub's site nav (`partials/site_nav.html`, the same bar

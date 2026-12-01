@@ -1218,8 +1218,7 @@ html[data-panel="collapsed"] .when-collapsed { display: grid; }
 /* ---------- Section icons (user requests, 2026-11-06) ----------
    Each section's sidebar icon (catalog/templatetags/shell_tags.PAGE_ICONS) as a line
    drawing: in the page header, a framed column to the left of the text; in the open
-   sidebar, a large faint watermark in its bottom right corner above the Account rows,
-   cropped a little by the edge but still easy to make out (user requests). Both draw
+   sidebar, a large faint watermark bled off its bottom right corner (user requests). Both draw
    themselves in (watermark-draw) each time a page arrives. Thin strokes, ink and the
    grey tokens only, never a type colour, never on a provider's thumbnail. */
 .page-hero.has-glyph { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.75rem; }
@@ -1237,11 +1236,18 @@ html[data-panel="collapsed"] .when-collapsed { display: grid; }
   .page-hero.has-glyph { gap: 1rem; }
   .page-hero-glyph, .page-hero.is-compact .page-hero-glyph { width: 4rem; }
 }
-:root { --side-watermark-alpha: 0.06; }
-:root[data-scheme="light"] { --side-watermark-alpha: 0.08; }
+/* The sidebar's watermark (user request, 2026-12-01): larger, and bled off the bottom right
+   corner so the sidebar's edge crops it, which reads as deliberate rather than pasted on. A
+   hairline (0.115 of the icon's 24 units, about 1.25 px at this size, like the nav icons'
+   strokes), very faint in ink (currentColor, so it follows the scheme), and dissolving
+   toward its top left through a radial mask instead of ending on a hard line. */
+:root { --side-watermark-alpha: 0.05; }
+:root[data-scheme="light"] { --side-watermark-alpha: 0.06; }
 .side-watermark { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   color: var(--color-ink); opacity: var(--side-watermark-alpha); transition: opacity 0.35s ease 0.15s; }
-.side-watermark svg { position: absolute; right: -2.25rem; bottom: 6.75rem; width: 13rem; height: auto; stroke-width: 1.2; }
+.side-watermark svg { position: absolute; right: -1.5rem; bottom: -1.25rem; width: 16.5rem; height: auto; stroke-width: 0.115;
+  -webkit-mask-image: radial-gradient(circle at bottom right, black 20%, transparent 75%);
+  mask-image: radial-gradient(circle at bottom right, black 20%, transparent 75%); }
 html[data-panel="collapsed"] .side-watermark { opacity: 0; transition: opacity 0.12s ease; }
 :is(.page-hero-glyph, .side-watermark) svg > * { stroke-dasharray: 160;
   animation: watermark-draw 2s cubic-bezier(0.65, 0, 0.35, 1) 0.15s backwards; }

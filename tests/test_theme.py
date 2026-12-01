@@ -33,23 +33,23 @@ EDITOR_PALETTE = {
     "#E5B454",  # warning
     "#F07178",  # error
 }
-# The Toolbox's light storm grey.
+# The light theme's crisp off-whites and slate text (user request, 2026-12-01).
 LIGHT_PALETTE = {
-    "app": "#BEC0C2",
-    "panel": "#CACCCE",
-    "surface": "#D3D5D7",
-    "elevated": "#DCDEE0",
-    "inset": "#C4C6C8",
-    "control": "#BABCBE",
-    "control-hover": "#B2B4B6",
-    "control-active": "#A9ABAD",
-    "line": "#B5B7B9",
-    "line-strong": "#9FA1A3",
-    "fg": "#1F2022",
-    "fg-strong": "#111214",
-    "fg-secondary": "#3D3F43",
-    "fg-weak": "#45474B",
-    "fg-muted": "#6E7075",
+    "app": "#F8FAFC",
+    "panel": "#F1F5F9",
+    "surface": "#FFFFFF",
+    "elevated": "#FFFFFF",
+    "inset": "#EEF2F6",
+    "control": "#E2E8F0",
+    "control-hover": "#D8DFE8",
+    "control-active": "#CBD5E1",
+    "line": "#E2E8F0",
+    "line-strong": "#CBD5E1",
+    "fg": "#1E293B",
+    "fg-strong": "#0F172A",
+    "fg-secondary": "#334155",
+    "fg-weak": "#475569",
+    "fg-muted": "#94A3B8",
     "shade": "#2B2D31",
     "ink": "#18181B",
 }
@@ -177,11 +177,14 @@ def test_every_colour_is_in_the_axcenity_palette(css, palettes):
 
 
 def test_chrome_tokens_are_monochrome(palettes):
+    """Greys: neutral on dark; on light, the faint cool slate of the off-whites (no channel
+    more than 14 apart, user request 2026-12-01), never a hue."""
     for mode, tokens in palettes.items():
         for token in ("base-100", "base-200", "base-300", "secondary", "neutral"):
             value = tokens[token]
             r, g, b = (int(value[i : i + 2], 16) for i in (1, 3, 5))
-            assert max(r, g, b) - min(r, g, b) <= 4, f"{mode} {token} {value} is not grey"
+            limit = 4 if mode == "dark" else 14
+            assert max(r, g, b) - min(r, g, b) <= limit, f"{mode} {token} {value} is not grey"
 
 
 # ---------- The one accent ----------
@@ -248,9 +251,13 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def test_light_mode_is_a_storm_grey_not_white():
+def test_light_mode_is_crisp_not_a_mid_grey():
+    """Off-white surfaces (user request, 2026-12-01: the storm grey read as washed out), with
+    pure white only for raised things (cards, popovers) and the canvas a shade under it."""
     for token in ("app", "panel", "surface", "elevated", "inset"):
-        assert _luminance(LIGHT_PALETTE[token]) < 0.75, token
+        assert _luminance(LIGHT_PALETTE[token]) > 0.85, token
+    assert LIGHT_PALETTE["surface"] == LIGHT_PALETTE["elevated"] == "#FFFFFF"
+    assert _luminance(LIGHT_PALETTE["panel"]) < _luminance(LIGHT_PALETTE["app"]) < 1
 
 
 # ---------- Contrast: every real pair, in both modes ----------
@@ -409,6 +416,7 @@ TESTED_TEXT_TOKENS = {pair[1] for pair in TEXT_PAIRS if pair[2] in {"app", "pane
     "url",
     [
         "/",
+        "/features/",
         "/docs/",
         "/docs/learn/scripting/",
         "/docs/api/",
@@ -529,3 +537,29 @@ def test_content_colours_stay_in_code_and_node_graphs(css):
                 "drawing/stacks.js",
                 "drawing/code.js",
             }, path
+
+
+# ---------- The engine's viewport ----------
+
+
+def test_the_viewport_keeps_the_dark_palette_in_light_mode(css, palettes):
+    """Drawn recreations of the editor stay dark in light mode (user request, 2026-12-01):
+    every token the block sets is the dark value, and it covers every token the light block
+    changes that the loops draw with (canvas.js TOKENS) and every Luau colour."""
+    block = _block(css, 'html[data-scheme="light"] .viewport {')
+    assert "color-scheme: dark;" in block
+    tokens = _tokens(block)
+    for name, value in tokens.items():
+        assert value == palettes["dark"][name], name
+    canvas = (settings.BASE_DIR / "static" / "reel" / "canvas.js").read_text(encoding="utf-8")
+    drawn = set(re.findall(r'^\s*"([\w-]+)",', canvas.split("const TOKENS", 1)[1], re.M))
+    changed = {n for n in palettes["light"] if palettes["light"][n] != palettes["dark"][n]}
+    assert (drawn & changed) <= set(tokens), sorted((drawn & changed) - set(tokens))
+
+
+def test_the_loops_read_their_colours_from_their_frame():
+    """So a .viewport's scoped palette reaches the canvas."""
+    player = (settings.BASE_DIR / "static" / "reel" / "loops" / "player.js").read_text(
+        encoding="utf-8"
+    )
+    assert "readPalette(figure)" in player and "readPalette(root)" not in player

@@ -1,0 +1,10 @@
+{# The rest of the engine, one card each. #}
+<section id="more" class="mx-auto max-w-[1400px] px-4 py-16 md:px-8 md:py-24">
+  <p class="micro text-fg-weak" data-reveal>{{ more.eyebrow }}</p>
+  <h2 class="headline mt-4 max-w-3xl text-4xl text-fg-strong md:text-6xl" data-reveal>{{ more.title }}</h2>
+  <ul class="ft-grid mt-12">
+    {% for item in more.items %}
+      <li class="panel" data-reveal style="--stagger: {% cycle 0 1 2 %}"><h3 class="text-fg-strong">{{ item.title }}</h3><p class="mt-2 text-fg-secondary">{{ item.body }}</p></li>
+    {% endfor %}
+  </ul>
+</section>

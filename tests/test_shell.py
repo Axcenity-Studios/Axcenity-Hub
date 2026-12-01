@@ -209,50 +209,43 @@ def test_branding_loads_from_static_files(home):
 def test_every_font_in_the_stylesheet_is_a_static_file():
     fonts = re.findall(r'url\("\.\./fonts/([^"]+)"\)', SOURCE)
     families = set(re.findall(r'font-family: "([^"]+)"; src:', SOURCE))
-    assert families == {"Inter", "JetBrains Mono", "Plus Jakarta Sans"}
+    assert families == {"Axcenity Sans", "JetBrains Mono"}
     for font in fonts:
         assert finders.find(f"fonts/{font}"), f"fonts/{font} is missing"
 
 
 def test_each_font_family_ships_its_ofl_licence():
-    for licence in ("Inter-OFL.txt", "JetBrainsMono-OFL.txt", "PlusJakartaSans-OFL.txt"):
+    for licence in ("AxcenitySans-OFL.txt", "JetBrainsMono-OFL.txt"):
         path = finders.find(f"fonts/{licence}")
         assert path, licence
         with open(path, encoding="utf-8") as f:
             assert "SIL Open Font License" in f.read()
 
 
-def test_plus_jakarta_source_is_pinned():
+def test_axcenity_sans_source_is_pinned():
+    """Axcenity Sans is the engine's own typeface, copied from its repo at a known commit."""
     sources = (settings.BASE_DIR / "static" / "fonts" / "SOURCES.md").read_text(encoding="utf-8")
-    assert "8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5" in sources
-    assert "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8" in sources
+    assert "e3a9b6d1b66f178c5189bad46cf16bec00c702f0" in sources
+    assert "0a64699684efca210a67632ecc09c755bd75fdd8521faee6ded4e5fd9d4a32ef" in sources
+    assert "b6175d0ca3d588a8d5cf2a2d75ffd928fa4566463b2d57d30d018cfb318a352a" in sources
 
 
 def test_fonts_are_preloaded_and_display_fonts_never_swap_in_late(home):
     head = home.split("</head>", 1)[0]
-    for font in (
-        "JetBrainsMono-Regular",
-        "Inter-Regular",
-        "Inter-SemiBold",
-        "PlusJakartaSans-Variable",
-    ):
+    for font, kind in (("JetBrainsMono-Regular", "ttf"), ("AxcenitySans-Variable", "woff2")):
         assert re.search(
-            rf'<link rel="preload" href="[^"]*fonts/{font}\.ttf" as="font" type="font/ttf" crossorigin>',
+            rf'<link rel="preload" href="[^"]*fonts/{font}\.{kind}" as="font" type="font/{kind}" crossorigin>',
             head,
         ), font
     assert head.index('rel="preload"') < head.index("tailwind.css")
     for line in SOURCE.splitlines():
-        if line.startswith(
-            (
-                '@font-face { font-family: "JetBrains Mono"',
-                '@font-face { font-family: "Plus Jakarta Sans"',
-            )
-        ):
+        if line.startswith("@font-face {"):
             assert "font-display: block;" in line, line
 
 
 def test_fonts_are_served_as_fonts():
     assert mimetypes.guess_type("static/fonts/JetBrainsMono-Regular.ttf")[0] == "font/ttf"
+    assert mimetypes.guess_type("static/fonts/AxcenitySans-Variable.woff2")[0] == "font/woff2"
 
 
 # ---------- Hover gate, focus and motion ----------

@@ -147,10 +147,13 @@ def test_home_has_every_section_in_order(home):
     assert positions == sorted(positions)
 
 
-def test_features_is_in_the_nav_and_points_at_the_section(home):
+def test_features_is_in_the_nav_and_has_its_own_page(home):
     features = next(link for link in content.NAV_LINKS if link.label == "Features")
-    assert features.href == "/#features"
-    assert 'id="features"' in home
+    assert features.href == "/features/"
+    # Home's own features section stays, and leads on to the full page.
+    section = _section(home, "features")
+    more = content.HOME_FEATURES["more"]
+    assert f'<a href="/features/" class="btn btn-quiet mt-12">{more.label}</a>' in section
 
 
 def test_every_section_renders_from_the_content_module(home):
@@ -283,7 +286,13 @@ def test_each_pillar_has_inline_media_and_a_stage_item(home):
     features = _section(home, "features")
     pillars = content.HOME_FEATURES["pillars"]
     assert len(re.findall(r'<article id="feature-[\w-]+" class="pillar"', features)) == len(pillars)
-    assert features.count('class="media pillar-media mt-8"') == len(pillars)
+    assert len(re.findall(r'class="media(?: viewport)? pillar-media mt-8"', features)) == len(
+        pillars
+    )
+    # A drawing of the editor is a dark viewport in both schemes; a capture is not.
+    assert features.count('class="media viewport pillar-media mt-8"') == sum(
+        1 for pillar in pillars if pillar.media.drawn
+    )
     assert len(re.findall(r'data-stage-item="\d"', features)) == len(pillars)
     assert 'data-stage-item="0" data-on' in features  # the first shows without JS
 

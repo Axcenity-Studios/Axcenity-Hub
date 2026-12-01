@@ -52,7 +52,7 @@ export function mount(figure, canvas, g, loop) {
   const stageItem = figure.closest("[data-stage-item]");
 
   let size = logicalSize(figure);
-  let palette = readPalette(root);
+  let palette = readPalette(figure);
   let context = null;
   let raf = 0;
   let last = null; // the previous frame's timestamp while running
@@ -149,7 +149,7 @@ export function mount(figure, canvas, g, loop) {
   });
 
   new MutationObserver(() => {
-    palette = readPalette(root);
+    palette = readPalette(figure);
     rebuildContext();
     draw();
   }).observe(root, { attributes: true, attributeFilter: ["data-scheme"] });

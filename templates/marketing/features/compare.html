@@ -1,0 +1,35 @@
+{# How it compares: a table (it scrolls inside its own frame on phones, so it takes focus), what's   #}
+{# different, where the others lead, and the note on sources and trademarks.                        #}
+<section id="compare" class="mx-auto max-w-[1400px] px-4 py-16 md:px-8 md:py-24">
+  <p class="micro text-fg-weak" data-reveal>{{ comparison.eyebrow }}</p>
+  <h2 class="headline mt-4 max-w-4xl text-4xl text-fg-strong md:text-6xl" data-reveal>{{ comparison.title }}</h2>
+  <p class="mt-4 max-w-2xl text-fg-secondary" data-reveal>{{ comparison.body }}</p>
+  <div class="ft-table panel mt-12" tabindex="0" role="region" aria-label="{{ comparison.caption }}" data-reveal>
+    <table>
+      <caption class="sr-only">{{ comparison.caption }}</caption>
+      <thead>
+        <tr><th scope="col">{{ comparison.topic_heading }}</th>{% for engine in comparison.engines %}<th scope="col"{% if forloop.first %} class="ft-ours"{% endif %}>{{ engine }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in comparison.rows %}
+          <tr><th scope="row">{{ row.topic }}</th><td class="ft-ours">{{ row.axcenity }}</td>{% for answer in row.others %}<td>{{ answer }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="ft-verdict mt-12">
+    <div data-reveal>
+      <h3 class="headline text-2xl text-fg-strong">{{ comparison.differs_title }}</h3>
+      <ul class="ft-cards mt-6">
+        {% for item in comparison.differs %}<li class="panel"><h4 class="text-fg-strong">{{ item.title }}</h4><p class="mt-2 text-fg-secondary">{{ item.body }}</p></li>{% endfor %}
+      </ul>
+    </div>
+    <div data-reveal style="--stagger: 1">
+      <h3 class="headline text-2xl text-fg-strong">{{ comparison.ahead_title }}</h3>
+      <ul class="ft-cards mt-6">
+        {% for item in comparison.ahead %}<li class="panel"><h4 class="text-fg-strong">{{ item.title }}</h4><p class="mt-2 text-fg-secondary">{{ item.body }}</p></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <p class="mt-10 max-w-3xl text-sm text-fg-weak">{{ comparison.note }}</p>
+</section>

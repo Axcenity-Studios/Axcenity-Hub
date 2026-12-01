@@ -19,8 +19,9 @@ enforces every rule here; the colour rules are in [theme.md](theme.md).
 
 `#hero`, `#features`, `#workflow`, `#facts`, `#toolbox`, `#community`,
 `#start`. Each pillar is `#feature-<label>` (`#feature-world`). The nav's
-Features link is `/#features` (`Link(fragment="features")`; a fragment
-link is never marked as the current page). Every `[id]` in `<main>` has
+Features link is the full tour at `/features/` ([features.md](features.md));
+the section ends with See every feature (`HOME_FEATURES["more"]`), which
+goes there too. Every `[id]` in `<main>` has
 `scroll-margin-top: 4rem`, so anchors stop below the fixed nav.
 
 - **Hero:** the version badge (`ENGINE_VERSION`), "Axcenity Engine.",

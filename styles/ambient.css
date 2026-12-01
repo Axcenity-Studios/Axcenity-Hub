@@ -83,11 +83,12 @@
 .ambient-host > .ambient { z-index: -1; }
 
 /* ---------- Light mode ----------
-   Screen blending lightens, so on the storm grey it would wash the ink out;
-   multiply keeps the glow's colour as a soft tint instead. */
+   Screen blending lightens, so on the off-white it would vanish; multiply keeps
+   each drop's colour. On white the drops are clean pastel washes rather than
+   smudges (user request, 2026-12-01): a touch more saturated, at 18 %. */
 html[data-scheme="light"] {
-  & .ambient-drop { mix-blend-mode: multiply; }
-  & .ambient { opacity: 0.24; }
+  & .ambient-drop { mix-blend-mode: multiply; filter: blur(var(--blur)) saturate(1.35); }
+  & .ambient { opacity: 0.18; }
 }
 
 @media (prefers-reduced-motion: reduce) {

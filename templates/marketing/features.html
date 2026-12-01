@@ -1,0 +1,16 @@
+{% extends "marketing/shell.html" %}
+{% load shell_tags %}
+{# /features/: what the engine does today, then how it compares. Every word comes from content.py      #}
+{# (FEATURES_*, COMPARISON); every picture is in the media manifest (docs/frontend/features.md).       #}
+{% block title %}Features{% endblock %}
+{% block description %}What Axcenity Engine does today, from ray-traced light and weather to terrain, animation and three ways to script, and how it compares with Roblox, Unity and Unreal.{% endblock %}
+{% block head %}<script src="{% versioned_static 'js/home.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% include "marketing/features/hero.html" %}
+{% for section in sections %}{% include "marketing/features/section.html" %}{% endfor %}
+{% include "marketing/features/more.html" %}
+{% include "marketing/features/compare.html" %}
+{% include "marketing/features/final.html" %}
+{# The animated recreations (static/reel/loops/). Without modules or a canvas their drawings stay. #}
+<script type="module" src="{% versioned_static 'reel/loops/main.js' %}"></script>
+{% endblock %}

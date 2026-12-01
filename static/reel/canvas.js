@@ -133,8 +133,8 @@ export function readPalette(element) {
 
 /** The fonts the loops draw with, as CSS font shorthands, so the player can load them first. */
 export const FONTS = Object.freeze([
-  '400 12px "Inter"',
-  '500 12px "Inter"',
-  '600 12px "Inter"',
+  '400 12px "Axcenity Sans"',
+  '500 12px "Axcenity Sans"',
+  '600 12px "Axcenity Sans"',
   '400 12px "JetBrains Mono"',
 ]);

@@ -93,8 +93,11 @@ def test_the_drops_are_never_a_colour_with_a_meaning():
 def test_light_mode_tints_the_glow(css):
     """Screen blending would wash the glow out on the light grey."""
     light = css.split('html[data-scheme="light"] {', 1)[1].split("\n}", 1)[0]
-    assert "& .ambient-drop { mix-blend-mode: multiply; }" in light
-    assert "& .ambient { opacity: 0.24; }" in light
+    assert (
+        "& .ambient-drop { mix-blend-mode: multiply; filter: blur(var(--blur)) saturate(1.35); }"
+        in light
+    )
+    assert "& .ambient { opacity: 0.18; }" in light
 
 
 def test_reduced_motion_keeps_the_drops_still(css):

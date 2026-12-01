@@ -33,8 +33,8 @@ const PINS = Object.freeze({
   number: "pinNumber",
 });
 
-const label = (z) => font(400, 12 * z, "Inter");
-const value = (z) => font(400, 11.5 * z, "Inter");
+const label = (z) => font(400, 12 * z, "Axcenity Sans");
+const value = (z) => font(400, 11.5 * z, "Axcenity Sans");
 
 /** The canvas: its background and grid lines every 32 units, moving with `offset`. */
 export function grid(g, colors, box, z, offset = 0) {
@@ -195,7 +195,7 @@ export function drawNode(g, colors, node, x, y, z, wired = [], glow = 0) {
   roundedTop(g, rect(box.x, box.y, box.width, HEADER * z), corner);
   g.fillStyle = colors[HUES[node.hue]];
   g.fill();
-  g.font = font(600, 13 * z, "Inter");
+  g.font = font(600, 13 * z, "Axcenity Sans");
   g.fillStyle = colors.nodeTitle;
   g.textBaseline = "middle";
   g.textAlign = "left";

@@ -28,6 +28,96 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-01 — Axcenity Hub: a Features page, Axcenity Sans, a crisp light theme and a quieter sidebar watermark
+
+### Prompts
+
+1. "Ok what I would like for you to do is to add a features page for demonstrating engine
+   features similar to the home page this would include the animator the weather system the
+   coding styles the rendering engine, the texturing terrain and pretty much any other major
+   feature as well as how it differs and compares to other engines such as roblox unity and
+   unreal. Also I would like for you to use the custom font that I made in my engine known as
+   Axcenity Sans this is the engine folder: /home/pauljanota/Documents/VSCode
+   Projects/Axcenity-Engine Also please fix the following theming issues: The light theme
+   feels washed out because it uses muddy mid-tone grays (#BDBDBD / #C4C4C4) instead of crisp
+   whites, which kills contrast and turns the hero overlay into a heavy gray fog."
+   Pasted with it, two design notes:
+   - **Fixing the Light Theme:** raise the base surfaces to crisp off-whites (#FAFAFA or
+     #F8FAFC for the canvas, #F1F5F9 for elevated panels and sidebars, pure #FFFFFF only for
+     active cards, popovers and the active sidebar state); tighten the rain hero's bottom-left
+     scrim to hug the text (0 % to 35 %, peak about 0.85, #F8FAFC) with a text-shadow or
+     backdrop blur behind the "Read the docs" pill; on light, make the "Sculpt terrain"
+     section's ambient orbs clean pastel washes (base #F8FAFC, a little more saturation,
+     multiply or normal at 12–18 %); keep the Terrain Studio viewport dark (or a white card
+     with a #E2E8F0 border and #334155 wireframe).
+   - **Refining the Sidebar Watermark:** scale the Attribution sidebar's certificate icon up
+     20–30 % and bleed it off the bottom right corner (right -24px, bottom -20px, overflow
+     hidden); opacity 0.04–0.06 in currentColor and a 1.25px stroke instead of 2.5px+; a
+     radial mask (circle at bottom right, black 20 %, transparent 75 %) so its top left
+     dissolves.
+2. "Please append conversation to PROMPTS.md" (same message).
+
+### Summary
+
+- **Outcome:**
+  - **`/features/`** (`marketing:features`), built like Home: a hero with a jump list, six
+    features (Renderer, Weather & sky, Terrain & texturing, Animator, Coding styles, Editor),
+    each beside its media frame with details, a docs link and, for weather and the animator,
+    a real Luau sample; then "And the rest" (physics, audio, interface, particles,
+    multiplayer, import, Character Studio, Toolbox, export), a comparison table with Roblox
+    Studio, Unity and Unreal Engine, "Where Axcenity is different", "Where the others are
+    ahead", and a dated sources-and-trademarks note. The nav's Features link and a new footer
+    link go there; Home's features section ends with See every feature. A new static weather
+    drawing (captioned Illustrative) shows the editor in a snowfall with the Weather object's
+    properties.
+  - **Axcenity Sans** replaces Inter and Plus Jakarta Sans everywhere, from the engine's
+    variable woff2 (weights and both optical sizes in one file; an italic file loads only
+    where needed), pinned by commit and SHA-256 in `static/fonts/SOURCES.md`, credited on
+    `/credits/` (with Inter as its base). The loops draw in it too.
+  - **Light theme:** crisp off-whites and slate text (`app` #F8FAFC, `panel` #F1F5F9, white
+    `surface`/`elevated`); every contrast pair re-checked, and the light Luau colours now need
+    almost no darkening. The hero's light scrim hugs the copy (85 % to 35 %, gone by 70 %)
+    with a soft halo on the text; "Read the docs" is frosted over the film in both schemes.
+    Light ambient drops are saturated a touch, at 0.18. Every drawn editor frame is a
+    `.viewport` that keeps the dark palette in light mode, and the loops read colours from
+    their frame.
+  - **Sidebar watermark** (Toolbox and app shell): 16.5rem, bled off the bottom right
+    corner, a ~1.25 px hairline (0.115 of the icon's 24 units), 5 % (6 % light), with the
+    radial mask.
+  - Docs: a new `docs/frontend/features.md`, and theme, home, media, canvas, toolbox-app,
+    app-shell, the index and the README updated. New `tests/test_features.py`; theme,
+    ambient, shell and home tests updated. Fast suite: all pass except one failing before
+    this session (below).
+- **Deviations:**
+  - Only what the newest release (v0.3.0-alpha.1) ships is claimed. A research agent found
+    lightning, weather volumes, environment presets (`ApplyPreset`, `TransitionToPreset`),
+    Render Movie and Tree Studio only on the engine's main branch, so they're left out
+    (tested). The weather sample uses only the five Weather properties documented at the tag.
+  - Of the two viewport options, kept it dark (not a white card), and for every drawn editor
+    frame, not only the terrain one, so the recreations stay consistent.
+  - "View as Lua" (the engine's real button) is described as "One click shows the Luau any
+    block makes", to keep the page's never-"Lua" rule.
+  - The comparison avoids "Roblox-like" framing: the engine repo has an ADR (2026-12-01)
+    removing Roblox likeness. Facts about the other engines come from general knowledge, not
+    fetched pages, so the note dates them and asks readers to check current terms.
+  - The light DaisyUI greys carry the faint slate of the requested colours, so the
+    monochrome test now allows channels within 14 on light (4 on dark).
+- **Sideways:**
+  - `test_every_crate_in_the_engines_lock_file_is_credited` was already failing before any
+    change: the engine's lock file has moved on, so `refresh_credits` needs running. Not
+    fixed here.
+  - The engine path in CLAUDE.md (`~/Documents/Axcenity-Engine`) doesn't exist; the engine
+    is at `~/Documents/VSCode Projects/Axcenity-Engine`, as the prompt said.
+  - Two layout bugs found on screenshots and fixed: the hero's padding lost to `.under-nav`,
+    and an unlayered `margin: 0` on the lists overrode their `mt-*` utilities.
+  - `test_loops_play_only_on_screen_and_pause_with_their_button` failed most runs after the
+    font change. Traced with a patched `requestAnimationFrame`: Playwright's click scrolled
+    the sticky stage's button toward its unstuck place, moving the current pillar. It also
+    failed 1 in 5 runs on the untouched code, so it was a flake the new text heights made
+    likelier. The test now dispatches the click; it passed 6 of 6.
+  - Final check: the whole browser suite passed (145 tests), and the fast suite passed apart
+    from the credits test above. Nothing committed.
+
 ## 2026-12-01 — Axcenity Hub: Phase 19C, the Toolbox's chrome on every page and forum attachments
 
 ### Prompts

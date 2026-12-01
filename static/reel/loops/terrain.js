@@ -143,7 +143,7 @@ function renderCompact(context, time, size) {
   const viewport = ui.panel(g, colors, rect(0, 0, size.width, size.height), [labels.viewport], 0, u, tabBar);
   scene(context, viewport, time, u);
   const label = scattering(time) ? labels.scatter : labels.tools[0];
-  g.font = ui.font(500, 11.5 * u, "Inter");
+  g.font = ui.font(500, 11.5 * u, "Axcenity Sans");
   const width = g.measureText(label).width + 18 * u;
   const chip = rect(viewport.x + viewport.width - width - 8 * u, viewport.y + 8 * u, width, 22 * u);
   g.fillStyle = colors.app;

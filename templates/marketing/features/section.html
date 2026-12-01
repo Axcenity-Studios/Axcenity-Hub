@@ -1,0 +1,31 @@
+{% load home_tags %}
+{# One feature: its copy and details beside its media, the media alternating sides from lg. A Luau #}
+{# sample (the engine's real API) is highlighted as the editor colours it; Coding styles adds its  #}
+{# three ways to write a script.                                                                   #}
+<section id="{{ section.slug }}" class="ft-section mx-auto max-w-[1400px] px-4 py-16 md:px-8 md:py-24">
+  <div class="ft-split{% if forloop.counter|divisibleby:2 %} ft-flip{% endif %}">
+    <div class="ft-copy" data-reveal>
+      <p class="micro flex gap-3 text-fg-weak"><span>{{ section.number }}</span><span>{{ section.label }}</span></p>
+      <h2 class="headline mt-4 text-3xl text-fg-strong md:text-5xl">{{ section.title }}</h2>
+      <p class="mt-4 max-w-xl text-fg-secondary">{{ section.body }}</p>
+      <ul class="ft-points mt-6">
+        {% for point in section.points %}<li>{{ point }}</li>{% endfor %}
+      </ul>
+      {% if section.code %}
+        <pre class="ft-code mt-6" tabindex="0"><code>{% for line in section.code|luau_lines %}{% for kind, text in line %}{% if kind == "plain" %}{{ text }}{% else %}<span class="luau-{{ kind }}">{{ text }}</span>{% endif %}{% endfor %}
+{% endfor %}</code></pre>
+      {% endif %}
+      {% if section.more %}<a href="{{ section.more.href }}" class="btn btn-quiet btn-sm mt-8">{{ section.more.label }}</a>{% endif %}
+    </div>
+    <div class="ft-media" data-reveal style="--stagger: 1">
+      {% include "marketing/media/frame.html" with media=section.media slot="section" controls=loop_controls %}
+    </div>
+  </div>
+  {% if section.ways %}
+    <ul class="ft-ways mt-10" data-reveal>
+      {% for way in section.ways %}
+        <li class="panel"><h3 class="text-fg-strong">{{ way.title }}</h3><p class="mt-2 text-fg-secondary">{{ way.body }}</p></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>

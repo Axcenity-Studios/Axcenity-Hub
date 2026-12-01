@@ -157,14 +157,17 @@ def test_loops_play_only_on_screen_and_pause_with_their_button(open_home):
     assert page.get_attribute('.stage-item [data-loop="editor"]', "data-state") == "paused"
 
     button = f"{selector} [data-loop-toggle]"
-    page.click(button)
+    # Dispatched, not page.click: Playwright first scrolls the target "into view", and for one
+    # inside the sticky stage Chromium sometimes scrolls toward its unstuck place, which moves
+    # the current pillar and starts another loop (a flake, before and after 2026-12-01).
+    page.dispatch_event(button, "click")
     assert page.get_attribute(selector, "data-state") == "paused"
     assert page.get_attribute(button, "aria-label") == content.LOOP_CONTROLS["play"]
     # With the other loops paused or off screen, nothing on the page asks for frames.
     before = page.evaluate("window.__frames")
     page.wait_for_timeout(300)
     assert page.evaluate("window.__frames") == before
-    page.click(button)
+    page.dispatch_event(button, "click")
     assert page.get_attribute(selector, "data-state") == "playing"
     assert page.get_attribute(button, "aria-label") == content.LOOP_CONTROLS["pause"]
     assert not errors, errors

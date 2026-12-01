@@ -319,23 +319,25 @@ def test_every_font_in_the_stylesheet_is_a_static_file():
     source = (settings.BASE_DIR / "styles" / "source.css").read_text(encoding="utf-8")
     fonts = re.findall(r'url\("\.\./fonts/([^"]+)"\)', source)
     families = set(re.findall(r'font-family: "([^"]+)"; src:', source))
-    assert families == {"Inter", "JetBrains Mono", "Plus Jakarta Sans"}
+    assert families == {"Axcenity Sans", "JetBrains Mono"}
     for font in fonts:
         assert finders.find(f"fonts/{font}"), f"fonts/{font} is missing"
 
 
 def test_each_font_family_ships_its_ofl_licence():
-    for licence in ("Inter-OFL.txt", "JetBrainsMono-OFL.txt", "PlusJakartaSans-OFL.txt"):
+    for licence in ("AxcenitySans-OFL.txt", "JetBrainsMono-OFL.txt"):
         path = finders.find(f"fonts/{licence}")
         assert path, licence
         with open(path, encoding="utf-8") as f:
             assert "SIL Open Font License" in f.read()
 
 
-def test_plus_jakarta_source_is_pinned():
+def test_axcenity_sans_source_is_pinned():
+    """Axcenity Sans is the engine's own typeface, copied from its repo at a known commit."""
     sources = (settings.BASE_DIR / "static" / "fonts" / "SOURCES.md").read_text(encoding="utf-8")
-    assert "8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5" in sources
-    assert "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8" in sources
+    assert "e3a9b6d1b66f178c5189bad46cf16bec00c702f0" in sources
+    assert "0a64699684efca210a67632ecc09c755bd75fdd8521faee6ded4e5fd9d4a32ef" in sources
+    assert "b6175d0ca3d588a8d5cf2a2d75ffd928fa4566463b2d57d30d018cfb318a352a" in sources
 
 
 def _classes(html):
@@ -648,22 +650,15 @@ def test_chrome_hover_waits_for_real_pointer_movement():
 def test_chrome_fonts_are_preloaded_and_never_swap_in_late(client):
     html = client.get(reverse("catalog:discover")).content.decode()
     head = html.split("</head>", 1)[0]
-    for font in (
-        "JetBrainsMono-Regular",
-        "Inter-Regular",
-        "Inter-Medium",
-        "PlusJakartaSans-Variable",
-    ):
+    for font, kind in (("JetBrainsMono-Regular", "ttf"), ("AxcenitySans-Variable", "woff2")):
         assert re.search(
-            rf'<link rel="preload" href="[^"]*fonts/{font}\.ttf" as="font" type="font/ttf" crossorigin>',
+            rf'<link rel="preload" href="[^"]*fonts/{font}\.{kind}" as="font" type="font/{kind}" crossorigin>',
             head,
         ), font
     assert head.index('rel="preload"') < head.index("tailwind.css")
     source = (settings.BASE_DIR / "styles" / "source.css").read_text(encoding="utf-8")
     for line in source.splitlines():
-        if line.startswith('@font-face { font-family: "JetBrains Mono"') or line.startswith(
-            '@font-face { font-family: "Plus Jakarta Sans"'
-        ):
+        if line.startswith("@font-face {"):
             assert "font-display: block;" in line, line
 
 
@@ -720,6 +715,7 @@ def test_shell_script_survives_swaps():
 
 def test_fonts_are_served_as_fonts():
     assert mimetypes.guess_type("static/fonts/JetBrainsMono-Regular.ttf")[0] == "font/ttf"
+    assert mimetypes.guess_type("static/fonts/AxcenitySans-Variable.woff2")[0] == "font/woff2"
 
 
 # ---------- Page transitions ----------
@@ -963,10 +959,16 @@ def test_section_icons_are_ink_line_drawings_that_draw_themselves_in():
     side = re.search(r"\n\.side-watermark \{([^}]*)\}", source).group(1)
     assert "pointer-events: none;" in side and "z-index: -1;" in side
     assert "color: var(--color-ink);" in side
-    # In the open sidebar's bottom right corner, only a little of it past the edge, so
-    # it's still easy to make out (user requests, 2026-11-06).
+    # Bled off the open sidebar's bottom right corner, a hairline, dissolving toward its top
+    # left (user request, 2026-12-01).
     side_svg = re.search(r"\n\.side-watermark svg \{([^}]*)\}", source).group(1)
-    assert "right: -2.25rem; bottom: 6.75rem; width: 13rem;" in side_svg
+    assert "right: -1.5rem; bottom: -1.25rem; width: 16.5rem;" in side_svg
+    assert "stroke-width: 0.115;" in side_svg
+    assert (
+        "mask-image: radial-gradient(circle at bottom right, black 20%, transparent 75%);"
+        in side_svg
+    )
+    assert ":root { --side-watermark-alpha: 0.05; }" in source
     assert 'html[data-panel="collapsed"] .side-watermark { opacity: 0;' in source
     for layer in (glyph, side, side_svg):
         assert not re.search(r"#[0-9A-Fa-f]{3,8}|--color-(texture|hdri|model|sound)", layer)

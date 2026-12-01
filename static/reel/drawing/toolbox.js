@@ -19,7 +19,7 @@ const GAP = 6;
 export function toolboxLayout(g, box, labels, u, compact = false) {
   const pane = labels.toolbox;
   const pad = 8 * u;
-  const css = ui.font(500, 11 * u, "Inter");
+  const css = ui.font(500, 11 * u, "Axcenity Sans");
   g.font = css;
   const across = (y, names, extra = 18) => {
     let x = box.x + pad;
@@ -60,7 +60,7 @@ export function toolboxLayout(g, box, labels, u, compact = false) {
 function combo(g, colors, box, label, u) {
   ui.fill(g, colors.control, box);
   ui.outline(g, colors.line, box);
-  ui.text(g, colors.fgSecondary, label, box.x + 8 * u, box.y + box.height / 2, ui.font(500, 11 * u, "Inter"));
+  ui.text(g, colors.fgSecondary, label, box.x + 8 * u, box.y + box.height / 2, ui.font(500, 11 * u, "Axcenity Sans"));
   const x = box.x + box.width - 12 * u;
   const y = box.y + box.height / 2;
   g.fillStyle = colors.fgWeak;
@@ -200,7 +200,7 @@ export function picture(g, colors, box, pattern, seed, u) {
 export function toolbox(g, colors, box, labels, u, state, compact = false) {
   const pane = labels.toolbox;
   const L = toolboxLayout(g, box, labels, u, compact);
-  const css = ui.font(500, 11 * u, "Inter");
+  const css = ui.font(500, 11 * u, "Axcenity Sans");
   ui.fill(g, colors.panel, box);
 
   // Kind tabs: Textures chosen.
@@ -214,7 +214,7 @@ export function toolbox(g, colors, box, labels, u, state, compact = false) {
   const query = pane.query.slice(0, state.typed);
   ui.field(g, colors, L.field, query || pane.placeholder, u, !query);
   if (state.caret) {
-    g.font = ui.font(400, 11.5 * u, "Inter");
+    g.font = ui.font(400, 11.5 * u, "Axcenity Sans");
     const x = L.field.x + 7 * u + (query ? g.measureText(query).width + 1 * u : 0);
     ui.fill(g, colors.fgStrong, rect(x, L.field.y + 4 * u, 1.2 * u, L.field.height - 8 * u));
   }
@@ -239,8 +239,8 @@ export function toolbox(g, colors, box, labels, u, state, compact = false) {
   } else if (state.status > 0) {
     g.save();
     g.globalAlpha *= state.status;
-    ui.text(g, colors.fg, pane.downloading, box.x + 8 * u, chipY, ui.font(400, 11 * u, "Inter"));
-    g.font = ui.font(400, 11 * u, "Inter");
+    ui.text(g, colors.fg, pane.downloading, box.x + 8 * u, chipY, ui.font(400, 11 * u, "Axcenity Sans"));
+    g.font = ui.font(400, 11 * u, "Axcenity Sans");
     const cancelX = box.x + 16 * u + g.measureText(pane.downloading).width;
     g.font = css;
     ui.button(g, colors, rect(cancelX, L.chipsY + 1 * u, g.measureText(pane.cancel).width + 14 * u, ROW * u - 2 * u), pane.cancel, u);
@@ -251,7 +251,7 @@ export function toolbox(g, colors, box, labels, u, state, compact = false) {
       chipX += ui.chip(g, colors, chipX, chipY, label, u, index === 0) + 2 * u;
     });
   } else if (state.searching) {
-    ui.text(g, colors.fgWeak, pane.searching, box.x + 8 * u, chipY, ui.font(400, 11 * u, "Inter"));
+    ui.text(g, colors.fgWeak, pane.searching, box.x + 8 * u, chipY, ui.font(400, 11 * u, "Axcenity Sans"));
   }
 
   // The cards pop in one after another.
@@ -277,9 +277,9 @@ export function toolbox(g, colors, box, labels, u, state, compact = false) {
     ui.clipTo(g, rect(card.x + 4 * u, card.y, card.width - 8 * u, card.height));
     const textX = card.x + 6 * u;
     let y = frame.y + frame.height + 11 * u;
-    ui.text(g, colors.fgStrong, name, textX, y, ui.font(500, 11 * u, "Inter"));
+    ui.text(g, colors.fgStrong, name, textX, y, ui.font(500, 11 * u, "Axcenity Sans"));
     y += 13 * u;
-    ui.text(g, colors.fgWeak, detail, textX, y, ui.font(400, 9.5 * u, "Inter"));
+    ui.text(g, colors.fgWeak, detail, textX, y, ui.font(400, 9.5 * u, "Axcenity Sans"));
     g.restore();
     g.font = css;
     const get = rect(textX, y + 9 * u, g.measureText(pane.get).width + 18 * u, 18 * u);

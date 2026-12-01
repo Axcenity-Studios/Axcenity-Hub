@@ -1,0 +1,19 @@
+{# The page's opening: the version badge, the title, the pitch, two calls to action and a jump list of #}
+{# the sections. Above the fold: no reveals.                                                          #}
+<section id="overview" class="under-nav mx-auto max-w-[1400px] px-4 pb-12 md:px-8 md:pb-16">
+  <p class="badge-pill micro mt-16 md:mt-24"><span class="badge-dot" aria-hidden="true"></span>{{ hero.badge }}</p>
+  <p class="micro mt-10 text-fg-weak">{{ hero.eyebrow }}</p>
+  <h1 class="display mt-4 max-w-5xl text-5xl text-fg-strong sm:text-6xl md:text-8xl">{{ hero.title }}</h1>
+  <p class="mt-6 max-w-2xl text-lg text-fg-secondary">{{ hero.pitch }}</p>
+  <div class="mt-8 flex flex-wrap gap-3">
+    <a href="{{ hero.primary.href }}" class="btn btn-primary">{{ hero.primary.label }}</a>
+    <a href="{{ hero.secondary.href }}" class="btn btn-quiet">{{ hero.secondary.label }}</a>
+  </div>
+  <nav class="ft-jump mt-14" aria-label="{{ hero.jump_label }}">
+    <ol>
+      {% for section in sections %}
+        <li><a href="#{{ section.slug }}"><span class="micro text-fg-weak">{{ section.number }}</span><span>{{ section.label }}</span></a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+</section>

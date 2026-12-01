@@ -106,9 +106,13 @@ the engine's renderer (the `examples/desert-homestead` project's
   never `autoplay`. It plays only while the visitor hasn't paused it, at
   least 30 % of it is on screen and the tab is visible; under reduced
   motion the poster shows and the button plays it, followed live.
-- **The scrim** darkens (light mode: lightens) a band under the nav, a
-  pool behind the copy and the bottom edge; the caption sits above the
-  pause button, bottom right.
+- **The scrim** darkens a band under the nav, a pool behind the copy and
+  the bottom edge. In light mode it's tighter so the scene stays vivid: an
+  off-white pool at 85 % that holds behind the copy to 35 % and is gone by
+  70 %, a short fade into the page, and a soft page-colour halo on the
+  headline and pitch. The quiet button over the film is frosted
+  (`backdrop-filter`) in both schemes. The caption sits above the pause
+  button, bottom right.
 - **Serving:** Safari plays `<video>` only from a server that answers
   byte-range requests (206). Django's development server doesn't, so
   Safari shows the poster there; production static serving must.
@@ -159,3 +163,14 @@ It checks each pillar's and section's frame (16:10, a sharp enough file or a can
 the full pixel ratio, no sideways scroll) and saves
 `screenshots/media/<width>-<scheme>-<scale>x-<key>.png` (git-ignored) for
 review by eye. These aren't pixel comparisons.
+
+## The engine's viewport
+
+Every drawn frame (a loop and its drawing, or a static drawing such as the
+weather's) is a picture of the editor, so `frame.html` gives it `.viewport`,
+and in light mode `source.css` scopes the dark palette back onto it: the
+editor's viewport stays dark on the off-white page (user request,
+2026-12-01). The loops read their colours from their own frame
+(`readPalette(figure)`), so they draw dark there too. Captures aren't
+viewports. `test_theme.py` checks each value in the block is the dark one,
+and that it covers every token the loops draw with that light mode changes.

@@ -9,8 +9,7 @@
 {% block full_title %}{% block title %}Axcenity Toolbox{% endblock %} · Axcenity Toolbox{% endblock %}
 {% block description %}Axcenity Toolbox: find free game assets, keep them in a library and build packs Axcenity Engine imports.{% endblock %}
 {% block body_attrs %} hx-boost="true"{% endblock %}
-{# The sidebar's medium weight, fetched with the stylesheet, as the Hub's own fonts are. #}
-{% block font_preloads %}<link rel="preload" href="{% static 'fonts/Inter-Medium.ttf' %}" as="font" type="font/ttf" crossorigin>{% endblock %}
+
 {% block head %}
   <script>
     // Apply the side-panel state before first paint so it never flashes: the

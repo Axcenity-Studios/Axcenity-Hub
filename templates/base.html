@@ -12,9 +12,7 @@
   {# Fetch the display and mono fonts with the stylesheet, so text never paints #}
   {# in a fallback font and then jumps when the real one arrives.              #}
   <link rel="preload" href="{% static 'fonts/JetBrainsMono-Regular.ttf' %}" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="{% static 'fonts/Inter-Regular.ttf' %}" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="{% static 'fonts/Inter-SemiBold.ttf' %}" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="{% static 'fonts/PlusJakartaSans-Variable.ttf' %}" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="{% static 'fonts/AxcenitySans-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
   {% block font_preloads %}{% endblock %}
   <script>
     // The colour scheme, before first paint so it never flashes: the visitor's

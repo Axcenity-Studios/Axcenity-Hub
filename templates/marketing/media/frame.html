@@ -3,8 +3,9 @@
 {# A capture is a <picture> of its derivatives. A loop draws on a canvas (static/reel/loops/); its static     #}
 {# drawing shows until the loop is live, and for good where it can't run. A capture with a light twin gets     #}
 {# one <picture> per scheme; CSS shows the one matching html[data-scheme] (the other, lazy, never loads).      #}
+{# A drawing of the editor is a .viewport: dark in both schemes, as the editor is (theme.md).                 #}
 {# Usage: {% include "marketing/media/frame.html" with media=pillar.media slot="inline" controls=… class="…" %} #}
-<figure class="media {{ class }}"{% if media.loop %} data-loop="{{ media.loop }}" data-labels="{{ media.labels_json }}"{% if media.capture %} data-capture="{{ media.capture_srcset }}"{% endif %}{% endif %}>
+<figure class="media{% if media.drawn %} viewport{% endif %} {{ class }}"{% if media.loop %} data-loop="{{ media.loop }}" data-labels="{{ media.labels_json }}"{% if media.capture %} data-capture="{{ media.capture_srcset }}"{% endif %}{% endif %}>
   {% if media.source and media.light %}{% include "marketing/media/picture.html" with media=media sizes=media|display_sizes:slot variant="dark" %}{% include "marketing/media/picture.html" with media=media.light sizes=media|display_sizes:slot variant="light" %}
   {% elif media.source %}{% include "marketing/media/picture.html" with media=media sizes=media|display_sizes:slot %}
   {% elif media.loop %}<p class="sr-only loop-description">{{ media.alt }}</p>

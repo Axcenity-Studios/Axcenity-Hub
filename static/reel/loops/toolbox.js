@@ -69,12 +69,12 @@ function ghost(g, colors, labels, tip, u) {
   g.globalAlpha *= 0.9 * tip.alpha;
   ui.shadow(g, colors, picture, u, 1);
   tb.picture(g, colors, picture, pattern, 1, u);
-  g.font = ui.font(500, 11 * u, "Inter");
+  g.font = ui.font(500, 11 * u, "Axcenity Sans");
   const chip = rect(picture.x + side + 4 * u, picture.y + 4 * u, g.measureText(name).width + 28 * u, 20 * u);
   ui.fill(g, colors.elevated, chip);
   ui.outline(g, colors.lineStrong, chip);
   tb.downArrow(g, colors, chip.x + 10 * u, chip.y + chip.height / 2, u);
-  ui.text(g, colors.fgStrong, name, chip.x + 19 * u, chip.y + chip.height / 2, ui.font(500, 11 * u, "Inter"));
+  ui.text(g, colors.fgStrong, name, chip.x + 19 * u, chip.y + chip.height / 2, ui.font(500, 11 * u, "Axcenity Sans"));
   g.restore();
 }
 

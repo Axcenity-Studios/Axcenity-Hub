@@ -180,7 +180,7 @@ export function animationLayout(g, box, labels, u, compact = false) {
   const mainHeight = transport.y - top;
   const preview = rect(box.x, top, box.width * (compact ? 0.42 : 0.4), mainHeight);
   const sheet = rect(preview.x + preview.width, top, box.width - preview.width, mainHeight);
-  const css = ui.font(500, 11 * u, "Inter");
+  const css = ui.font(500, 11 * u, "Axcenity Sans");
   g.font = css;
   const toolY = box.y + bar + 2 * u;
   const recordWidth = g.measureText(labels.animation.record).width + 30 * u;
@@ -269,7 +269,7 @@ function glyph(g, colors, kind, x, y, u) {
 export function animationPane(g, colors, box, labels, u, state, compact = false) {
   const pane = labels.animation;
   const L = animationLayout(g, box, labels, u, compact);
-  const css = ui.font(500, 11 * u, "Inter");
+  const css = ui.font(500, 11 * u, "Axcenity Sans");
   ui.fill(g, colors.panel, box);
 
   if (!compact) {
@@ -305,7 +305,7 @@ export function animationPane(g, colors, box, labels, u, state, compact = false)
       const line = pane.recording.replace("{t}", state.playhead.toFixed(2));
       g.save();
       ui.clipTo(g, rect(box.x, box.y + L.bar + L.tools, box.width, L.status));
-      ui.text(g, colors.fgSecondary, line, box.x + 8 * u, box.y + L.bar + L.tools + L.status / 2, ui.font(400, 10.5 * u, "Inter"));
+      ui.text(g, colors.fgSecondary, line, box.x + 8 * u, box.y + L.bar + L.tools + L.status / 2, ui.font(400, 10.5 * u, "Axcenity Sans"));
       g.restore();
     }
   }
@@ -340,7 +340,7 @@ export function animationPane(g, colors, box, labels, u, state, compact = false)
   }
   g.stroke();
   for (const second of [0, 0.5, 1]) {
-    ui.text(g, colors.fgWeak, String(second), S.xAt(second) + 3 * u, rulerY + S.ruler * 0.32, ui.font(400, 9.5 * u, "Inter"));
+    ui.text(g, colors.fgWeak, String(second), S.xAt(second) + 3 * u, rulerY + S.ruler * 0.32, ui.font(400, 9.5 * u, "Axcenity Sans"));
   }
   pane.rows.forEach((label, index) => {
     const y = S.track.y + index * S.row;
@@ -352,7 +352,7 @@ export function animationPane(g, colors, box, labels, u, state, compact = false)
     }
     g.save();
     ui.clipTo(g, rect(L.sheet.x, y, S.labelWidth - 4 * u, S.row));
-    ui.text(g, colors.fg, label, L.sheet.x + 6 * u, y + S.row / 2, ui.font(400, 10.5 * u, "Inter"));
+    ui.text(g, colors.fg, label, L.sheet.x + 6 * u, y + S.row / 2, ui.font(400, 10.5 * u, "Axcenity Sans"));
     g.restore();
     WAVE.times.forEach((time, column) => {
       const since = state.keyed[column];

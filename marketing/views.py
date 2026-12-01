@@ -54,6 +54,26 @@ class HomeView(MarketingPageMixin, TemplateView):
         return context
 
 
+class FeaturesView(MarketingPageMixin, TemplateView):
+    """/features/: a tour of what the engine does today, section by section with its
+    media, then how it compares with Roblox, Unity and Unreal (copy in content.py)."""
+
+    template_name = "marketing/features.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            hero=content.FEATURES_HERO,
+            sections=content.FEATURES_SECTIONS,
+            more=content.FEATURES_MORE,
+            comparison=content.COMPARISON,
+            final=content.FEATURES_FINAL,
+            loop_controls=content.LOOP_CONTROLS,
+            ruler_sections=content.FEATURES_RULER,
+        )
+        return context
+
+
 class CreditsView(MarketingPageMixin, TemplateView):
     """/credits/: the engine's NOTICE, every Rust crate and every Python package the
     engine and the Hub are built from (marketing/credits.py generates the lists)."""

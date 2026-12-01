@@ -12,6 +12,7 @@ its code).
 |---|---|
 | [frontend/theme.md](frontend/theme.md) | colours, the accent, light and dark, contrast, fonts, the logo, buttons, focus, the hover gate, motion primitives, reduced motion |
 | [frontend/home.md](frontend/home.md) | the Home's sections, copy as data, the media manifest and drawn media, the rotating headline, reveals, the pillars' sticky stage |
+| [frontend/features.md](frontend/features.md) | the features page (`/features/`): its sections and media, the Luau samples, the comparison with Roblox, Unity and Unreal, what it may claim, the `.ft-*` classes |
 | [frontend/media.md](frontend/media.md) | the media manifest, captures and `make_media`'s derivatives, `<picture>`, the hero's film (its cut, encodes and playback), where each animated loop sits, their playback, fallbacks and the screenshot test |
 | [frontend/download.md](frontend/download.md) | the download page (`/download/`): the release from GitHub, the build kinds and their copy, system detection, the cache and fallbacks, the `.dl-*` classes |
 | [frontend/credits.md](frontend/credits.md) | the credits page (`/credits/`): the engine's NOTICE, every crate and Python package, `refresh_credits` and the lists it generates, NOTICE dividers, the `.cr-*` classes |
@@ -57,9 +58,9 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 - Any JavaScript library is a vendored static file. `static/js/shell.js`
   runs on every page (including the motifs: any `class="motif"` icon
   draws in as it comes into view), and so does `static/js/ambient.js`
-  (the lava-lamp glow, [theme.md](frontend/theme.md#the-ambient-glow)); `static/js/home.js` only on Home (its `head`
-  block); the animated loops' ES modules (`static/reel/loops/main.js`)
-  once, at the end of Home; `static/js/docs.js` on the docs pages;
+  (the lava-lamp glow, [theme.md](frontend/theme.md#the-ambient-glow)); `static/js/home.js` only on Home and `/features/` (their `head`
+  blocks); the animated loops' ES modules (`static/reel/loops/main.js`)
+  once, at the end of Home and of `/features/`; `static/js/docs.js` on the docs pages;
   `static/js/download.js` on `/download/` (the license dialog);
   `static/toolbox/js/scroll-ruler.js` on the marketing and app shells too
   ([ruler-and-mark.md](frontend/ruler-and-mark.md));
@@ -88,7 +89,7 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 - `templates/app/shell.html` (signed-in pages) and `templates/app/entrance.html`
   (sign in, sign up, reset): see [app-shell.md](frontend/app-shell.md). All three
   share `partials/theme_switch.html`.
-- **Nav:** wordmark (home), Engine, Features (`/#features`), Toolbox,
+- **Nav:** wordmark (home), Engine, Features (`/features/`), Toolbox,
   Docs, Community; then the
   theme switch, Sign in, and Download (the only primary button). It's
   transparent over the hero and solid once the page scrolls past 40 px
