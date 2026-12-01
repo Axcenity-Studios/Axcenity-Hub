@@ -31,6 +31,7 @@
       <section class="rp-text" aria-labelledby="bug-description"><h2 id="bug-description" class="app-heading">{{ text.BUG_FORM_DESCRIPTION }}</h2><div class="fm-text">{{ report.description|linebreaks }}</div></section>
       {% if report.steps %}<section class="rp-text" aria-labelledby="bug-steps"><h2 id="bug-steps" class="app-heading">{{ text.BUG_FORM_STEPS }}</h2><div class="fm-text">{{ report.steps|linebreaks }}</div></section>{% endif %}
       {% if report.expected %}<section class="rp-text" aria-labelledby="bug-expected"><h2 id="bug-expected" class="app-heading">{{ text.BUG_FORM_EXPECTED }}</h2><div class="fm-text">{{ report.expected|linebreaks }}</div></section>{% endif %}
+      {% if photos %}<section class="rp-text" aria-labelledby="bug-photos"><h2 id="bug-photos" class="app-heading">{{ text.PHOTOS_TITLE }}</h2>{% include "reports/partials/photos.html" with photos=photos %}</section>{% endif %}
     </div>
   </article>
 
@@ -74,6 +75,7 @@
           <time datetime="{{ row.entry.created|date:'c' }}">{{ row.entry.created|date:"j M Y, H:i" }}</time>
         </p>
         {% if row.entry.body %}<div class="fm-comment-text">{{ row.entry.body|linebreaks }}</div>{% endif %}
+        {% if row.photos %}{% include "reports/partials/photos.html" with photos=row.photos %}{% endif %}
       </article></li>
       {% endfor %}
     </ol>
@@ -81,7 +83,7 @@
     <p class="fm-comments-empty" data-no-activity>{{ text.BUG_NO_ACTIVITY }}</p>
     {% endif %}
     <div class="fm-comment-form">
-      <form method="post" action="{% url 'reports:bug_comment' report.pk %}#activity" class="app-form" novalidate data-comment-form>
+      <form method="post" action="{% url 'reports:bug_comment' report.pk %}#activity" enctype="multipart/form-data" class="app-form" novalidate data-comment-form>
         {% csrf_token %}
         {% include "partials/form_fields.html" with form=comment_form %}
         <div class="app-actions"><button type="submit" class="btn btn-primary btn-sm">{{ text.BUG_COMMENT_SUBMIT }}</button></div>

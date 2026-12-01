@@ -513,6 +513,9 @@ PUBLIC = {
     "forums:list", "forums:detail", "forums:comment",
     # So are showcases (publishing them is members-only).
     "showcases:list", "showcases:detail",
+    # The directory of public projects (a project's own page is the team's unless it's public:
+    # a visitor is sent to sign in for any other, so projects:detail stays in the walk).
+    "projects:explore",
     # The Toolbox (catalog, packs): its main page (/toolbox/, the gallery), Discover and the
     # license guide are open to anyone, as are a pack's page, export and files and its
     # attribution (public packs; an unlisted one by its share link; anything else 404s,
@@ -564,6 +567,8 @@ def test_every_members_only_url_sends_an_anonymous_visitor_to_sign_in(client):
         "projects:list",
         "projects:create",
         "projects:detail",
+        "projects:review",
+        "projects:review_delete",
         "projects:edit",
         "projects:delete",
         "projects:link_repository",

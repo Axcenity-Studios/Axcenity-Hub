@@ -15,5 +15,11 @@ urlpatterns = [
     path("bugs/<int:pk>/status/", views.BugStatusView.as_view(), name="bug_status"),
     path("bugs/<int:pk>/assign/", views.BugAssignView.as_view(), name="bug_assign"),
     path("bugs/<int:pk>/comment/", views.BugCommentView.as_view(), name="bug_comment"),
+    path("bugs/<int:pk>/photos/<int:photo>/", views.BugPhotoView.as_view(), name="bug_photo"),
+    path(
+        "bugs/<int:pk>/photos/<int:photo>/thumb/",
+        views.BugPhotoView.as_view(thumb=True),
+        name="bug_photo_thumb",
+    ),
     path("<slug:kind>/<int:pk>/", views.ReportCreateView.as_view(), name="create"),
 ]

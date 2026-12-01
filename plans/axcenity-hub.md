@@ -798,3 +798,79 @@ is the same 404 as a missing one); API status changes use the drawer's history m
 (`via="api"`, no duplicate for an unchanged status, reasons kept, nobody else's history
 touched); the API export is `manifest_for`, the website download's own function, and a test
 compares the two for public, private and unlisted packs.
+
+---
+
+## Phase 18: Public projects and report photos
+
+**User stories**: 80–84
+
+Requested 2026-11-30, after the Phase 14 report pages were reviewed. Split in two: the photos (18A) change only
+the report pages; public projects (18B) open a members-only area to visitors and add a new kind of content.
+
+---
+
+## Phase 18A: Reference photos on bug reports
+
+### What to build
+
+Optional photos on a bug report or feedback and on each comment in its timeline: up to 4 per post, at most 24 per
+report. Each is checked by its bytes (PNG, JPEG or WebP, ≤ 5 MB, sides 32 to 8,000 px, at most 10:1), then
+re-encoded by Pillow as a WebP display copy and a thumbnail (upright, no metadata). Files live in private storage
+(`STORAGES["private"]`, outside `MEDIA_ROOT`) and are served by a view that finds the report through
+`BugReport.objects.visible_to`, so anyone who can't see the report gets a 404. Files go with their report.
+
+### TDD behaviors
+
+1. A report's photos are served only to those who can see the report; everyone else gets a 404 (the Phase 14 access matrix).
+2. An upload is refused by its bytes (type, size, dimensions, count), and a refused report or comment writes no files.
+
+### Acceptance criteria
+
+- [x] Photos attach when sending a report and when commenting; the page shows them as thumbnails that open the full image
+- [x] The access matrix holds for every photo URL (submitter, Owner, Maintainer, admin see them; a Viewer, an outsider and a visitor get 404)
+- [x] Stored files are fresh WebPs with no EXIF or location data, never under `MEDIA_ROOT`, and are deleted with their report, its project or the comment's report
+- [x] Refusals (type judged by bytes, size, dimensions, a fifth photo, the report's 24th-plus) are form errors, and nothing is written
+- [x] `docs/architecture/reports.md` and `docs/frontend/reports.md` describe the photos
+
+Built 2026-11-30 (`reports/photos.py`, `BugPhoto`, `BugPhotoView`; `STORAGES["private"]` under
+`PRIVATE_MEDIA_ROOT`). A comment still needs words; photos are optional on both.
+
+---
+
+## Phase 18B: Public projects, the directory and reviews
+
+### What to build
+
+A project's Owners can mark it public (`Project.is_public`, private by default). A public project's page opens to
+everyone, signed out included: its name, description, its repository link only while GitHub reports the repository
+public and not deleted, its reviews, and the ways to send a bug report, feedback or a review. It never shows the
+setup, the webhook, team controls, or calls GitHub. A directory at `/projects/explore/` lists public projects with
+search, sorts (newest, name, top rated, most reviewed) and pages.
+
+Reviews (`projects.Review`): 1–5 stars and a written review, one per member per public project (editable,
+deletable by its author), verified and unrestricted members outside the project's team, five new reviews a day.
+They're moderated content (`state`, reportable as `review`, on the moderation queue). Any verified member may send
+a bug report or feedback about a public project; those stay private as in Phase 14. The API is unchanged.
+
+### TDD behaviors
+
+1. Who sees a project's page: its team any time; everyone else only while it's public, and never the members-only parts.
+2. Reviews: one per member per project, never by its team, only on a public project, refused while restricted.
+
+### Acceptance criteria
+
+- [x] Only Owners change a project's visibility; projects are private by default and existing projects stay private
+- [x] A private project is a 404 to non-members (a sign-in redirect for visitors) at every URL; a public one shows only the public page's parts, with no GitHub call
+- [x] The repository link shows only while the repository is public and not deleted on GitHub
+- [x] The directory lists only public projects, with search, each sort, pages and invalid parameters handled safely
+- [x] Reviews: the rules above with tests; hidden and removed reviews are invisible to all but staff and drop out of the average; moderators can act on reported reviews
+- [x] Bug reports and feedback about a public project from outsiders reach its Owners and Maintainers, and stay private
+- [x] Docs describe public projects, the directory and reviews
+
+Built 2026-11-30 (`projects/reviews.py`, `projects/listing.py`, `Review`; rules in
+`docs/architecture/public-projects.md`). Decided while building: `explore` joins the reserved
+slugs; the bug form lists the member's own projects and adds a public one only when opened
+about it (`?about=`), so the list stays short; the team can report an abusive review of their
+project; a moderated review blocks its author from posting another there; reviews send no
+notifications and the API is unchanged.

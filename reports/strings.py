@@ -160,3 +160,29 @@ BUG_ASSIGNEE_REFUSED = "Only someone who handles this report's project can be as
 BUG_NO_CHANGE = "Nothing changed."
 BUG_REPORT_A_BUG = "Report a bug"
 BUG_PROJECT_REPORTS = "Bug reports"
+
+# ---------- Reference photos (reports.photos) ----------
+
+PHOTOS_LABEL = "Photos"
+PHOTOS_HELP = (
+    "Optional: up to {count} screenshots or photos (PNG, JPEG or WebP, 5 MB each). Only the "
+    "people who can see this report see them. The Hub keeps its own copy, without location or "
+    "camera details."
+)
+PHOTOS_TITLE = "Photos"
+PHOTO_ALT = "Photo {number} of {count}, attached by {name}"
+PHOTO_ALT_DELETED = "Photo {number} of {count}"
+PHOTO_OPEN = "Open photo {number} full size"
+PHOTO_REFUSED = {
+    "too_big": "{name}: choose an image of 5 MB or less.",
+    "not_an_image": "{name} isn't an image the Hub can read. Use PNG, JPEG or WebP.",
+    "wrong_format": "{name}: use a PNG, JPEG or WebP image.",
+    "too_small": "{name}: use an image at least 32 pixels on each side.",
+    "too_large": "{name}: use an image no more than 8,000 pixels on either side.",
+    "bad_ratio": "{name}: use an image no more than 10 times as long as it is wide.",
+}
+PHOTOS_TOO_MANY = "Attach up to {limit} photos at a time."
+PHOTOS_REPORT_FULL = (
+    "This report has {count} of its {limit} photos already; attach no more than {left}."
+)
+PHOTOS_REPORT_FULL_NONE = "This report already has its {limit} photos. Describe the rest in words."

@@ -1,0 +1,48 @@
+{% extends "app/shell.html" %}
+{% block head_title %}{{ project.name }}{% endblock %}
+{% block content %}
+{# A public project's page, for anyone outside its team (signed out included): the project, #}
+{# its repository only while public on GitHub, its reviews, and the ways to send its team a  #}
+{# bug report or feedback. Never the setup, the webhook or the team's controls.              #}
+<div class="app-page" data-public-project="{{ project.slug }}" data-repository="{% if link %}public{% else %}none{% endif %}">
+  <div class="pj-head">
+    <header class="app-page-head">
+      <p class="micro text-fg-weak"><a class="app-link" href="{% url 'projects:explore' %}">{{ text.EXPLORE_TITLE }}</a></p>
+      <h1 class="headline app-title">{{ project.name }}</h1>
+      <p class="app-lede">{% if project.description %}{{ project.description|linebreaksbr }}{% else %}{{ text.NO_DESCRIPTION }}{% endif %}</p>
+      <p class="micro text-fg-weak"><span class="pj-tag micro" data-visibility="public">{{ text.PUBLIC_TAG }}</span> {{ text.PUBLIC_LEDE_NOTE }}</p>
+    </header>
+    {% if user.is_authenticated %}
+    <div class="app-actions">
+      <a class="btn btn-quiet btn-sm" href="{{ report_bug_url }}" data-report-bug>{% include "partials/icon.html" with name="flag" size=14 %}{{ text.REPORT_BUG }}</a>
+      <a class="btn btn-quiet btn-sm" href="{{ feedback_url }}" data-send-feedback>{% include "partials/icon.html" with name="chat" size=14 %}{{ text.SEND_FEEDBACK }}</a>
+    </div>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated %}<p class="app-help" data-reports-private>{{ text.REPORTS_PRIVATE_NOTE }}</p>{% endif %}
+
+  <section class="panel pj-panel" aria-labelledby="repository-title" data-public-repository>
+    <div class="pj-bar"><h2 id="repository-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="repo" size=14 %}{{ text.REPOSITORY }}</h2></div>
+    <div class="pj-repo-body">
+      {% if link %}
+      <div class="pj-repo-name">
+        <a href="{{ link.html_url }}" rel="noopener noreferrer">{{ link.full_name }}</a>
+        {% if link.archived %}<span class="pj-tag micro">{{ text.REPOSITORY_ARCHIVED }}</span>{% endif %}
+      </div>
+      {% if link.description %}<p class="text-fg-secondary">{{ link.description }}</p>{% endif %}
+      <dl class="pj-facts ac-facts-2">
+        <div><dt class="micro">{{ text.DEFAULT_BRANCH }}</dt><dd class="font-mono text-sm">{{ link.default_branch|default:"—" }}</dd></div>
+        <div><dt class="micro">{{ text.LAST_PUSH }}</dt><dd>{% if link.pushed_at %}{{ link.pushed_at|date:"j M Y, H:i e" }}{% else %}—{% endif %}</dd></div>
+      </dl>
+      <div class="app-actions">
+        <a class="btn btn-quiet btn-sm" href="{{ link.html_url }}" target="_blank" rel="noopener noreferrer">{{ text.REPOSITORY_ON_GITHUB }}{% include "partials/icon.html" with name="external" size=14 %}</a>
+      </div>
+      {% else %}
+      <p class="text-fg-secondary" data-no-public-repository>{{ text.NO_PUBLIC_REPOSITORY }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include "projects/partials/reviews.html" %}
+</div>
+{% endblock %}

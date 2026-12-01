@@ -10,8 +10,8 @@ reports newer than the last moderation action on it.
 
 A BugReport is a bug report or feedback about a member's project or the Axcenity Engine,
 with a status that changes only along `TRANSITIONS`, an assignee, and a timeline of
-BugActivity (comments, status changes, assignments). Who may see and handle one is
-reports.bugs's.
+BugActivity (comments, status changes, assignments), and BugPhotos attached to it or to its
+comments (reports.photos). Who may see and handle one is reports.bugs's.
 """
 
 from django.conf import settings
@@ -22,7 +22,7 @@ from django.core.validators import MaxLengthValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
 
-from . import strings
+from . import photos, strings
 
 
 class Report(models.Model):
@@ -303,3 +303,52 @@ class BugActivity(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} on {self.report}"
+
+
+class BugPhoto(models.Model):
+    """A reference photo on a bug report (`activity` empty) or on one of its comments.
+
+    Its files are the Hub's own WebPs (reports.photos), kept in private storage and sent
+    only to those who may see the report (reports.views.BugPhotoView). They're deleted with
+    the photo (reports.signals), and so with its report, comment or project. Written only by
+    reports.bugs; never edited.
+    """
+
+    report = models.ForeignKey(BugReport, on_delete=models.CASCADE, related_name="photos")
+    activity = models.ForeignKey(
+        BugActivity,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="photos",
+        help_text="The comment it was attached to; empty: the report itself.",
+    )
+    image = models.ImageField(
+        storage=photos.private_storage,
+        upload_to=photos.upload_to,
+        width_field="image_width",
+        height_field="image_height",
+    )
+    image_width = models.PositiveIntegerField(default=0, editable=False)
+    image_height = models.PositiveIntegerField(default=0, editable=False)
+    thumb = models.ImageField(
+        storage=photos.private_storage,
+        upload_to=photos.thumb_upload_to,
+        width_field="thumb_width",
+        height_field="thumb_height",
+    )
+    thumb_width = models.PositiveIntegerField(default=0, editable=False)
+    thumb_height = models.PositiveIntegerField(default=0, editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+    def __str__(self) -> str:
+        return f"Photo {self.pk} on {self.report}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("reports:bug_photo", kwargs={"pk": self.report_id, "photo": self.pk})
+
+    def thumb_url(self) -> str:
+        return reverse("reports:bug_photo_thumb", kwargs={"pk": self.report_id, "photo": self.pk})

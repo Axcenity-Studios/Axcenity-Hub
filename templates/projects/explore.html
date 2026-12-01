@@ -1,0 +1,17 @@
+{% extends "app/shell.html" %}
+{% load shell_tags %}
+{% block head_title %}{{ text.EXPLORE_TITLE }}{% endblock %}
+{% block app_head %}<script src="{% versioned_static 'js/forums.js' %}" defer></script>{% endblock %}
+{% block content %}
+{# The public projects, 24 a page: the controls (search, sort) and the list's part, which    #}
+{# htmx swaps in place (docs/frontend/lists.md). Anyone may open it.                         #}
+<div class="app-page">
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ text.EXPLORE_TITLE }}</h1>
+    <p class="app-lede">{{ text.EXPLORE_LEDE }}</p>
+  </header>
+  {% if not empty %}{% include "partials/list_controls.html" %}{% endif %}
+  <div id="project-list-status" class="sr-only" role="status" aria-live="polite"></div>
+  {% include "projects/partials/explore_list.html" %}
+</div>
+{% endblock %}

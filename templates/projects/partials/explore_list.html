@@ -1,0 +1,44 @@
+{# The list's part of /projects/explore/ (#project-list): the public projects on this page as #}
+{# cards, and the pager. An HTMX answer swaps it whole; `swapped` fills the live region.       #}
+{% if swapped %}<div hx-swap-oob="innerHTML:#project-list-status"><p>{% if count %}{{ count_words }}{% else %}{{ text.EXPLORE_NO_MATCH_TITLE }}{% endif %}</p></div>{% endif %}
+<div id="project-list" class="ls-list">
+  {% if rows %}
+  <h2 id="explore-title" class="micro text-fg-weak" tabindex="-1"{% if focus_list %} autofocus{% endif %} data-explore-count>{{ count_words }}</h2>
+  <ul class="pj-cards" data-public-projects>
+    {% for row in rows %}
+    <li class="panel pj-panel pj-card" data-project="{{ row.project.slug }}">
+      <div class="pj-bar">
+        <span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="folder" size=14 %}{{ row.project.slug }}</span>
+        {% if row.average %}<span class="pj-tag micro" data-rating><span class="inline-flex items-center gap-1" aria-hidden="true">{% include "partials/icon.html" with name="star" size=12 class="fm-star-icon" %}{{ row.average }}</span><span class="sr-only">{{ row.average }} / 5</span></span>{% endif %}
+      </div>
+      <div class="pj-card-body">
+        <h3 class="pj-card-title"><a href="{{ row.project.get_absolute_url }}">{{ row.project.name }}</a></h3>
+        <p class="pj-card-text">{{ row.project.description|default:text.NO_DESCRIPTION }}</p>
+        <div class="pj-card-foot">
+          <span class="pj-progress micro" data-reviews>{{ row.reviews }}</span>
+          {% if row.public_repository %}<span class="pj-repo" data-public-repository>{% include "partials/icon.html" with name="repo" size=14 %}{{ text.PUBLIC_REPOSITORY }}</span>{% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% include "partials/list_pager.html" %}
+  {% elif empty %}
+  <section class="panel pj-panel" aria-labelledby="explore-empty-title" data-empty>
+    <div class="pj-bar"><span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="folder" size=14 %}{{ text.EXPLORE_LABEL }}</span></div>
+    <div class="pj-empty">
+      <h2 id="explore-empty-title" class="app-heading">{{ text.EXPLORE_EMPTY_TITLE }}</h2>
+      <p class="app-lede">{{ text.EXPLORE_EMPTY_TEXT }}</p>
+    </div>
+  </section>
+  {% else %}
+  <section class="panel pj-panel" aria-labelledby="explore-no-match-title" data-no-match>
+    <div class="pj-bar"><span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="folder" size=14 %}{{ text.EXPLORE_LABEL }}</span><span class="pj-tag micro">0</span></div>
+    <div class="pj-empty">
+      <h2 id="explore-no-match-title" class="app-heading">{{ text.EXPLORE_NO_MATCH_TITLE }}</h2>
+      <p class="app-lede">{{ text.EXPLORE_NO_MATCH_TEXT }}</p>
+      <div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ list_url }}" data-clear>{{ controls.words.clear }}</a></div>
+    </div>
+  </section>
+  {% endif %}
+</div>

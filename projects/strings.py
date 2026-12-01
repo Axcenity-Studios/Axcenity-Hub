@@ -3,7 +3,7 @@
 # Names and the limit.
 NAME_TAKEN = "A project with this name already exists."
 NAME_REQUIRED = "Give the project a name."
-NAME_UNUSABLE = "Use at least one letter or digit, and not just “new” or “hooks”."
+NAME_UNUSABLE = "Use at least one letter or digit, and not just “new”, “hooks” or “explore”."
 LIMIT_REACHED = "You already own 5 projects, the most one member can. Delete one to create another."
 
 # Teams: invitations, roles and the last Owner.
@@ -385,3 +385,90 @@ HELP_UNLINK = (
     "even if you've lost access. Then delete the webhook on GitHub (Settings, Webhooks), since "
     "the Hub can't."
 )
+
+
+# ---------- Public projects, the directory and reviews (projects.reviews) ----------
+
+PUBLIC_HELP = (
+    "Anyone can see a public project's page and find it under Explore, signed out included, and "
+    "members outside your team can review it and send it bug reports and feedback. Its "
+    "repository is linked only while it's public on GitHub. The setup, the webhook and the "
+    "team's controls stay yours."
+)
+VISIBILITY_LABELS = {True: "Public", False: "Private"}
+MADE_PUBLIC = "The project is public. Anyone can see its page."
+MADE_PRIVATE = "The project is private. Only its team can see it."
+
+EXPLORE_TITLE = "Explore projects"
+EXPLORE_LEDE = (
+    "Public projects made with the Axcenity Engine (alpha). Open one to read about it, review "
+    "it, or send its team a bug report or feedback."
+)
+EXPLORE_LINK = "Explore public projects"
+EXPLORE_LABEL = "Public projects"
+EXPLORE_SEARCH_LABEL = "Search public projects"
+EXPLORE_SEARCH_PLACEHOLDER = "Name or description"
+EXPLORE_PAGES_LABEL = "Public project pages"
+EXPLORE_COUNT = "{count} public project"
+EXPLORE_COUNT_PLURAL = "{count} public projects"
+EXPLORE_EMPTY_TITLE = "No public projects yet"
+EXPLORE_EMPTY_TEXT = (
+    "When an Owner makes their project public, it shows up here. Owners do it from the "
+    "project's Edit page."
+)
+EXPLORE_NO_MATCH_TITLE = "No projects match"
+EXPLORE_NO_MATCH_TEXT = "Try other words, or clear the search."
+SORT_NEWEST = "Newest"
+SORT_NAME = "Name"
+SORT_TOP_RATED = "Top rated"
+SORT_MOST_REVIEWED = "Most reviewed"
+PUBLIC_REPOSITORY = "Public repository"
+
+# The public page.
+PUBLIC_TAG = "Public project"
+PUBLIC_LEDE_NOTE = "Made with the Axcenity Engine (alpha)."
+NO_PUBLIC_REPOSITORY = "This project's source isn't public."
+SEND_FEEDBACK = "Send feedback"
+SIGN_IN_TO_HELP = "Sign in to review this project or send its team a bug report or feedback."
+SIGN_IN = "Sign in"
+REPORTS_PRIVATE_NOTE = (
+    "Bug reports and feedback go to the project's Owners and Maintainers only. Reviews are public."
+)
+
+# Reviews.
+REVIEWS_TITLE = "Reviews"
+REVIEW_TITLE = "Review of {project} ({score}/5)"
+REVIEW_COUNT = "{count} review"
+REVIEW_COUNT_PLURAL = "{count} reviews"
+REVIEW_AVERAGE = "{average} out of 5"
+NO_REVIEWS = "No reviews yet."
+REVIEW_FORM_TITLE = "Review this project"
+REVIEW_EDIT_TITLE = "Your review"
+REVIEW_SCORE_LABEL = "Rating"
+REVIEW_SCORE_HELP = "1 star is poor, 5 is excellent."
+REVIEW_STAR = {1: "1 star", 2: "2 stars", 3: "3 stars", 4: "4 stars", 5: "5 stars"}
+REVIEW_BODY_LABEL = "Review"
+REVIEW_BODY_HELP = "What works, what doesn't, and who it's for. Plain text, everyone can read it."
+REVIEW_SUBMIT = "Post review"
+REVIEW_UPDATE = "Save review"
+REVIEW_POSTED = "Thanks. Your review is posted."
+REVIEW_SAVED = "Your review is saved."
+REVIEW_DELETE = "Delete review"
+REVIEW_DELETE_CONFIRM = "Delete it"
+REVIEW_DELETE_NOTE = "Your rating and review are removed from this project."
+REVIEW_DELETED = "Your review is deleted."
+REVIEW_EDITED = "edited"
+REVIEW_YOURS = "Yours"
+REVIEW_REPORT = "Report"
+REVIEW_REPORTED = "Reported"
+REVIEW_SCORE_REQUIRED = "Choose 1 to 5 stars."
+REVIEW_BODY_REQUIRED = "Write a few words about the project."
+REVIEW_TOO_LONG = "Keep this to %(limit_value)d characters (it has %(show_value)d)."
+REVIEW_OWN_PROJECT = "You're in this project's team, so you can't review it."
+REVIEW_NOT_PUBLIC = "Only public projects can be reviewed."
+REVIEW_MODERATED = "A moderator took down your review of this project, so you can't post another."
+REVIEW_LIMIT_REACHED = (
+    "You've posted {limit} reviews in the last day, the most the Hub allows. You can post "
+    "another in {wait}."
+)
+REVIEW_TEAM_NOTE = "Members outside the team review public projects. Your team sees them here."

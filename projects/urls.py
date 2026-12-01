@@ -9,6 +9,7 @@ app_name = "projects"
 urlpatterns = [
     path("", views.ProjectListView.as_view(), name="list"),
     path("new/", views.ProjectCreateView.as_view(), name="create"),
+    path("explore/", views.ProjectExploreView.as_view(), name="explore"),
     path("hooks/github/<uuid:hook_id>/", views.GitHubWebhookView.as_view(), name="webhook"),
     path(
         "invitations/<int:pk>/accept/",
@@ -42,6 +43,8 @@ urlpatterns = [
         name="cancel_invitation",
     ),
     path("<slug:slug>/leave/", views.LeaveView.as_view(), name="leave"),
+    path("<slug:slug>/review/", views.ReviewView.as_view(), name="review"),
+    path("<slug:slug>/review/delete/", views.ReviewDeleteView.as_view(), name="review_delete"),
     path(
         "<slug:slug>/repository/link/",
         views.LinkRepositoryView.as_view(),

@@ -1,8 +1,10 @@
 """Project pages, in the app shell, and the repository webhook.
 
 Each project view names the Action it needs; the members whose role allows it (models.
-PERMISSIONS) see the page, and everyone else gets a 404. Views are thin; the rules live in
-projects.services, projects.teams, projects.github and projects.webhooks.
+PERMISSIONS) see the page, and everyone else gets a 404. The exceptions are a public
+project's page, which anyone may open (its public parts only), the directory of public
+projects, and reviews. Views are thin; the rules live in projects.services, projects.teams,
+projects.reviews, projects.github and projects.webhooks.
 """
 
 from datetime import UTC, datetime
@@ -11,7 +13,9 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import RequestDataTooBig, ValidationError
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied, RequestDataTooBig, ValidationError
+from django.db import models
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
@@ -25,21 +29,34 @@ from django.views.generic import (
     DetailView,
     FormView,
     ListView,
+    TemplateView,
     UpdateView,
 )
 
 from accounts.access import EmailNotVerified, VerifiedEmailRequiredMixin, has_verified_email
 from accounts.limits import LimitReached
+from config.listing import ListingMixin
+from forums.views import count_words, mark_invalid
 from reports.models import OPEN_STATUSES
+from reports.services import reported_ids
 
-from . import github, services, strings, teams, webhooks
-from .forms import DescriptionForm, InviteForm, LinkRepositoryForm, ProjectForm, RoleForm
+from . import github, reviews, services, strings, teams, webhooks
+from .forms import (
+    DescriptionForm,
+    InviteForm,
+    LinkRepositoryForm,
+    ProjectForm,
+    ReviewForm,
+    RoleForm,
+)
+from .listing import PUBLIC_PROJECTS
 from .models import (
     Action,
     Project,
     ProjectInvitation,
     ProjectMembership,
     RepositoryLink,
+    Review,
     Role,
     allows,
 )
@@ -146,6 +163,87 @@ def step_rows(
     return rows
 
 
+# How many reviews a project's page shows, newest first.
+REVIEWS_SHOWN = 50
+
+
+def public_repository(project: Project) -> RepositoryLink | None:
+    """The repository a public page may link to: only while GitHub reports it public and not
+    deleted. The Hub never shows anyone outside the team source that isn't public."""
+    return RepositoryLink.objects.filter(
+        project=project, private=False, deleted_on_github=False
+    ).first()
+
+
+def review_context(request, project: Project, *, role, form=None) -> dict:
+    """A project's reviews as its pages show them: the published count and average, the
+    newest REVIEWS_SHOWN the visitor may see (staff see moderated ones, marked), and for a
+    signed-in member outside the team the form (their own review in it) or why they can't
+    review."""
+    user = request.user
+    stats = (
+        Review.objects.published()
+        .filter(project=project)
+        .aggregate(count=models.Count("pk"), average=models.Avg("score"))
+    )
+    found = list(
+        Review.objects.visible_to(user)
+        .filter(project=project)
+        .select_related("author__profile")[:REVIEWS_SHOWN]
+    )
+    reported = reported_ids(user, Review, [review.pk for review in found])
+    rows = [
+        {
+            "review": review,
+            "author": person(review.author),
+            "stars": strings.REVIEW_STAR[review.score],
+            "yours": review.is_author(user),
+            "reportable": user.is_authenticated
+            and not review.is_author(user)
+            and review.state == "visible"
+            and project.is_public,
+            "reported": review.pk in reported,
+        }
+        for review in found
+    ]
+    mine = reviews.own_review(user, project)
+    refused = reviews.refusal(user, project) if user.is_authenticated else ""
+    may_review = user.is_authenticated and role is None and not refused
+    if may_review and form is None:
+        form = ReviewForm(initial={"score": mine.score, "body": mine.body} if mine else None)
+    average = stats["average"]
+    return {
+        "reviews": rows,
+        "review_count": stats["count"],
+        "review_count_words": count_words(
+            stats["count"], strings.REVIEW_COUNT, strings.REVIEW_COUNT_PLURAL
+        ),
+        "review_average": f"{average:.1f}" if average is not None else "",
+        "review_more": stats["count"] > len(rows),
+        "my_review": mine,
+        "may_review": may_review,
+        "review_refusal": refused if role is None else "",
+        "review_form": form,
+        "review_limit": reviews.limit_message(user) if may_review and mine is None else "",
+    }
+
+
+def public_context(request, project: Project, *, form=None) -> dict:
+    """What a public project's page shows someone outside its team: the project, its
+    repository only while public on GitHub, its reviews, and the ways to send its team a
+    bug report or feedback. Never the setup, the webhook, team controls or a GitHub call."""
+    about = f"{reverse('reports:bug_create')}?about={project.slug}"
+    return {
+        "text": strings,
+        "project": project,
+        "link": public_repository(project),
+        "report_bug_url": f"{about}&kind=bug",
+        "feedback_url": f"{about}&kind=feedback",
+        "sign_in_url": f"{reverse('account_login')}?next={project.get_absolute_url()}",
+        **review_context(request, project, role=None, form=form),
+    }
+
+
 class ProjectListView(LoginRequiredMixin, ListView):
     """The member's own projects as cards with their setup progress, and how many more
     they may create."""
@@ -230,6 +328,7 @@ class ProjectCreateView(VerifiedEmailRequiredMixin, FormView):
                 self.request.user,
                 name=form.cleaned_data["name"],
                 description=form.cleaned_data["description"],
+                is_public=form.cleaned_data["is_public"],
             )
         except LimitReached as error:
             form.add_error(None, str(error))
@@ -241,18 +340,42 @@ class ProjectCreateView(VerifiedEmailRequiredMixin, FormView):
         return HttpResponseRedirect(project.get_absolute_url())
 
 
-class ProjectDetailView(ProjectAccessMixin, DetailView):
-    """A project: its repository setup checklist, and the linked repository.
+class ProjectDetailView(DetailView):
+    """A project's page.
 
-    Details older than GITHUB_REPOSITORY_REFRESH are fetched again on view (with the member's
-    permission resolved first); when GitHub can't answer, the stored details are shown with
-    a notice saying why and from when. `?webhook=show` shows the webhook's payload URL and
-    secret inside the checklist, after an admin check, on a page that's never cached.
+    Its team gets the members' page: the repository setup checklist, and the linked
+    repository. Details older than GITHUB_REPOSITORY_REFRESH are fetched again on view (with
+    the member's permission resolved first); when GitHub can't answer, the stored details
+    are shown with a notice saying why and from when. `?webhook=show` shows the webhook's
+    payload URL and secret inside the checklist, after an admin check, on a page that's
+    never cached.
+
+    Anyone else gets a public project's public page (`public_context`). A project that
+    isn't public is a 404 to a member outside its team, and sends a signed-out visitor to
+    sign in, whether it exists or not.
     """
 
-    template_name = "projects/detail.html"
     context_object_name = "project"
     secret_shown = False
+    role: Role | None = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated and not (
+            Project.objects.public().filter(slug=kwargs["slug"]).exists()
+        ):
+            return redirect_to_login(request.get_full_path())
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return Project.objects.viewable_by(self.request.user)
+
+    def get_object(self, queryset=None):
+        project = super().get_object(queryset)
+        self.role = project.role_of(self.request.user)
+        return project
+
+    def get_template_names(self):
+        return ["projects/detail.html" if self.role else "projects/public.html"]
 
     def get(self, request, *args, **kwargs):
         response = super().get(request, *args, **kwargs)
@@ -263,7 +386,10 @@ class ProjectDetailView(ProjectAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         request, project = self.request, self.object
-        role = project.role_of(request.user)
+        role = self.role
+        if role is None:
+            context.update(public_context(request, project))
+            return context
         can = {action.value: allows(role, action) for action in Action}
         link = RepositoryLink.objects.filter(project=project).first()
         notice = webhook_error = ""
@@ -334,6 +460,9 @@ class ProjectDetailView(ProjectAccessMixin, DetailView):
             ),
             # Only a development server's own developer can act on this hint.
             show_operator_hint=settings.DEBUG,
+            visibility=strings.VISIBILITY_LABELS[project.is_public],
+            show_reviews=project.is_public or project.reviews.exists(),
+            **review_context(request, project, role=role),
         )
         return context
 
@@ -364,7 +493,11 @@ class ProjectUpdateView(VerifiedEmailRequiredMixin, ProjectAccessMixin, UpdateVi
         return context
 
     def form_valid(self, form):
-        messages.success(self.request, strings.SAVED)
+        if "is_public" in form.changed_data:
+            made = strings.MADE_PUBLIC if form.cleaned_data["is_public"] else strings.MADE_PRIVATE
+            messages.success(self.request, f"{strings.SAVED} {made}")
+        else:
+            messages.success(self.request, strings.SAVED)
         return super().form_valid(form)
 
 
@@ -690,3 +823,104 @@ class GitHubWebhookView(View):
             return HttpResponse("payload too large", status=413, content_type="text/plain")
         outcome = webhooks.receive(link, body=body, headers=request.headers, now=datetime.now(UTC))
         return HttpResponse(outcome.text, status=outcome.status, content_type="text/plain")
+
+
+# ---------- Public projects: the directory and reviews ----------
+
+
+class ProjectExploreView(ListingMixin, TemplateView):
+    """The public projects, 24 a page, as cards with their reviews: searched and ordered by
+    the query string (projects.listing), newest first. Anyone may open it. An HTMX request
+    gets the list's part."""
+
+    template_name = "projects/explore.html"
+    partial_template_name = "projects/partials/explore_list.html"
+    listing = PUBLIC_PROJECTS
+    list_id = "project-list"
+
+    def get_listing_queryset(self):
+        return Project.objects.public().with_review_stats()
+
+    def get_list_url(self) -> str:
+        return reverse("projects:explore")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        count = context["count"]
+        page = list(context["page"])
+        public_links = set(
+            RepositoryLink.objects.filter(
+                project__in=page, private=False, deleted_on_github=False
+            ).values_list("project_id", flat=True)
+        )
+        context.update(
+            text=strings,
+            count_words=count_words(count, strings.EXPLORE_COUNT, strings.EXPLORE_COUNT_PLURAL),
+            empty=not count and not context["selection"].narrowed,
+            rows=[
+                {
+                    "project": project,
+                    "average": (
+                        f"{project.review_average:.1f}"
+                        if project.review_average is not None
+                        else ""
+                    ),
+                    "reviews": count_words(
+                        project.review_count, strings.REVIEW_COUNT, strings.REVIEW_COUNT_PLURAL
+                    ),
+                    "public_repository": project.pk in public_links,
+                }
+                for project in page
+            ],
+        )
+        return context
+
+
+class ReviewView(VerifiedEmailRequiredMixin, View):
+    """POST: post or change the member's review of a public project (verified, unrestricted,
+    outside its team; projects.reviews). A project that isn't public is a 404."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, slug):
+        project = get_object_or_404(Project.objects.public(), slug=slug)
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            try:
+                review, created = reviews.save_review(request.user, project, **form.cleaned_data)
+            except reviews.ReviewRefused as error:
+                messages.error(request, str(error))
+                return HttpResponseRedirect(project.get_absolute_url())
+            except LimitReached as error:
+                form.add_error(None, str(error))
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(
+                    request, strings.REVIEW_POSTED if created else strings.REVIEW_SAVED
+                )
+                return HttpResponseRedirect(review.get_absolute_url())
+        mark_invalid(form)
+        if project.role_of(request.user) is not None:  # the team's page has no form
+            messages.error(request, strings.REVIEW_OWN_PROJECT)
+            return HttpResponseRedirect(project.get_absolute_url())
+        return render(request, "projects/public.html", public_context(request, project, form=form))
+
+
+class ReviewDeleteView(LoginRequiredMixin, View):
+    """POST: delete the member's own published review of the project; anything else 404."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, slug):
+        review = get_object_or_404(
+            Review.objects.published().select_related("project"),
+            project__slug=slug,
+            author=request.user,
+        )
+        try:
+            reviews.delete_review(request.user, review)
+        except PermissionDenied:
+            raise Http404 from None
+        messages.success(request, strings.REVIEW_DELETED)
+        return HttpResponseRedirect(review.project.get_absolute_url())

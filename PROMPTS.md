@@ -28,6 +28,82 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-01 — Axcenity Hub: Phase 18A/18B, report photos and public projects
+
+### Prompts
+
+1. "For the report and feedback section I noticed that everything for the most part looks
+   good but I think it would be importatnt to allow users to optionally upload photos for
+   references. Alos for projects that are listed as public I would like for users to
+   bascially be able to see a page for the project, but not access any source code unless
+   the code for the repository is public. this will allow users outiside of the orgnaization
+   to leave reviews reports and feedback."
+2. (Answering four questions, each the recommended option)
+   - Reviews: "New public reviews (Recommended)": 1–5 stars and text, one per member per
+     project, editable, never by the project's team; bug reports and feedback stay private.
+   - Page access: "Everyone, plus a directory (Recommended)": signed-out visitors see a
+     public project's page, and a browsable list of public projects.
+   - Photos: "Report and its comments (Recommended)": up to 4 on a report and on each
+     comment, re-encoded with metadata stripped, visible only to those who see the report.
+   - Scope: "Plan, then build (Recommended)": PRD stories and a Phase 18 first, then build.
+3. "Go ahead and append session to PROMPTS.md"
+
+### Summary
+
+- **Outcome:** Every plan phase was already ticked, so the request was planned first: PRD
+  stories 80–84 and their decisions, and plan Phase 18 (18A photos, 18B public projects),
+  both now ticked. Not committed. Tests: 3123 fast passed (4 skipped), the projects,
+  reports and accounts browser tests (28) and the new browser file (8) passed. Ruff clean.
+  - **18A:** `reports/photos.py` checks uploads by their bytes (PNG, JPEG, WebP; ≤ 5 MB;
+    32–8,000 px; ≤ 10:1) and re-encodes them as WebP (display copy and thumbnail, upright,
+    no metadata). `BugPhoto` (migration `reports/0003`) on a report or a comment; 4 per post,
+    24 per report, counted under the report's lock; files written in the same transaction
+    and deleted if it fails, and with their report or project. Stored in a new
+    `STORAGES["private"]` (`PRIVATE_MEDIA_ROOT`, `DJANGO_PRIVATE_MEDIA_ROOT`), outside
+    `/media/`, and served only by `BugPhotoView` through `BugReport.objects.visible_to`
+    (404 for anyone else).
+  - **18B:** `Project.is_public` (private by default; Owners only, `Action.PUBLISH`) and
+    `Review` (migration `projects/0005`). `ProjectDetailView` gives the team the members'
+    page and anyone else a public project's `public.html`: no setup, webhook, team controls
+    or GitHub call, and the repository only while GitHub reports it public and not
+    deleted; a private project is a 404 to outsiders and a sign-in for visitors.
+    `projects/reviews.py`: verified, unrestricted members outside the team, public projects
+    only, one each (database constraint), 5 new a day; moderated content, reportable as
+    `review` (the team included), hidden ones out of the average. The directory
+    (`/projects/explore/`, `projects/listing.py`): search, Newest, Name, Top rated, Most
+    reviewed, 24 a page, an Explore item in the rail. Any verified member can send a bug
+    report or feedback about a public project (`?about=<slug>&kind=`); it stays private to
+    the Owners, Maintainers and admins.
+  - Docs: new `docs/architecture/public-projects.md`; the reports, projects, moderation,
+    ARCHITECTURE, FRONTEND-side and TESTING docs updated. Tests: `test_reports_photos.py`,
+    `test_projects_public.py`, `test_projects_public_browser.py`.
+- **Deviations:** None; all four recommendations were taken. Decided while building and
+  written into the plan: `explore` became a reserved slug; the bug form lists the member's
+  own projects and adds a public one only when opened about it; a comment still needs words
+  (photos alone don't make one); a moderated review blocks its author from posting another
+  on that project; reviews send no notifications; the REST API is unchanged (public projects
+  aren't in it).
+- **Sideways:**
+  - The first run of the new review tests found a real bug: `TextField(max_length=…)`
+    doesn't validate at the model level, so a 2,001-character review was accepted. Fixed
+    with a `MaxLengthValidator`, as `BugReport` does.
+  - Three new tests were wrong, not the code: `leave` is POST-only (a GET is 405, not 404);
+    `secret-game` appears in the page's own theme-toggle URL; the radio's `checked`
+    attribute comes after `required id=…`. A few photo-test assertions were loose and were
+    tightened before the first run.
+  - The review-length fix produced a second migration for an unreleased model; both were
+    deleted and regenerated as one (`0005`).
+  - Ruff caught `person` imported from `forums.views` over `projects/views.py`'s own copy,
+    and the review model's method order.
+  - Two existing tests needed updating, as expected: the rail now lists Explore, and the
+    members-only walk needed `projects:explore` in its public list.
+  - The screenshots showed an empty cell in the public page's repository facts (two facts in
+    a four-column grid); switched to the existing two-column `ac-facts-2`.
+  - Left as is: an existing project named "Explore" would become unreachable (none is
+    expected); `docs/ARCHITECTURE.md` was already over its ~150-line budget and
+    `docs/architecture/projects.md` is now 209 lines, so public projects got their own
+    topic file instead.
+
 ## 2026-11-30 — Axcenity Hub: Phase 17C/17, Asset API and the entry point
 
 ### Prompts

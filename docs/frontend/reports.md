@@ -15,6 +15,12 @@ the app shell under the rail's **Reports** item (`reports:*`; the content report
 
 Copy lives in `reports/strings.py`; the pages get it as `text`.
 
+- **Photos:** both forms post `multipart/form-data` with a `photos` file input (`multiple`,
+  `accept` PNG, JPEG and WebP). `reports/partials/photos.html` shows them as a row of
+  thumbnails (`.rp-photos`, `[data-photos]`), each a link opening the full image in a new tab,
+  with `width`/`height` from the stored thumbnail, `loading="lazy"`, and alt text "Photo 2 of
+  3, attached by <name>". The report's own photos are a **Photos** section (`#bug-photos`)
+  after its text; a comment's sit under its words.
 - **The list** swaps in place like every list. Its live region is `#bug-list-live`, not
   `#<list_id>-status`: the status filter's select already has the id `bug-list-status`.
 - **Handling** is two plain forms that post and come back to the page with a message:
@@ -37,6 +43,8 @@ monochrome tokens only, the accent never used.
 - `.rp-status` (on a `.pj-tag`): New in ink, Closed and Won't fix faint, the rest outlined.
 - `.rp-text` (a heading and its text), `.rp-manage` (the handling panel), `.rp-inline` (a
   select and its button in a row, wrapping on phones).
+- `.rp-photos` (a wrapping row), `.rp-photo` (a tile: line inset, at most 15 × 10 rem,
+  `object-fit: contain`, an ink focus ring).
 - Icons: `flag` (the rail item and the list's heading), `history` (Activity).
 
 ## Tests

@@ -1,0 +1,7 @@
+{# A report's or a comment's photos: thumbnails that open the full image (reports.photos).  #}
+{# Sent by BugPhotoView only to those who may see the report.                               #}
+<ul class="rp-photos" data-photos>
+  {% for row in photos %}
+  <li><a class="rp-photo" href="{{ row.photo.get_absolute_url }}" target="_blank" rel="noopener" aria-label="{{ row.open }}" data-photo="{{ row.photo.pk }}"><img src="{{ row.photo.thumb_url }}" width="{{ row.photo.thumb_width }}" height="{{ row.photo.thumb_height }}" alt="{{ row.alt }}" loading="lazy" decoding="async"></a></li>
+  {% endfor %}
+</ul>

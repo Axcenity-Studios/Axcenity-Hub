@@ -20,6 +20,7 @@ RAIL_HEADING = "Account"
 RAIL_HUB_HEADING = "Workspace"
 RAIL_HUB = [
     ("projects", "Projects", "projects:list", "folder"),
+    ("explore", "Explore", "projects:explore", "star"),
     ("forums", "Forums", "forums:list", "chat"),
     ("showcases", "Showcases", "showcases:list", "image"),
     ("reports", "Reports", "reports:bug_list", "flag"),
@@ -60,6 +61,7 @@ PAGES = {
     "moderation:log": "moderation_log",
     # A member's own standing belongs to no rail item.
     "moderation:standing": "",
+    "projects:explore": "explore",
 }
 # Every page of these URL namespaces belongs to a rail item.
 RAIL_NAMESPACES = {

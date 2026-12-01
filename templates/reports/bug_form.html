@@ -12,7 +12,7 @@
   <section class="app-panel panel" aria-labelledby="bug-form-title">
     <h2 id="bug-form-title" class="app-heading">{{ text.BUG_CREATE_TITLE }}</h2>
     {% if limit %}<p class="app-notice" role="status" data-limit>{{ limit }}</p>{% endif %}
-    <form method="post" class="app-form" novalidate data-bug-form>
+    <form method="post" enctype="multipart/form-data" class="app-form" novalidate data-bug-form>
       {% csrf_token %}
       {% include "partials/form_fields.html" with form=form %}
       <div class="app-actions">

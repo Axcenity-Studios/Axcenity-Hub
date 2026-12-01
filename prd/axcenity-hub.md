@@ -130,6 +130,14 @@ slice builds its key business rules test-first.
 65. As an administrator, I want every moderation action recorded, so that there's an audit trail.
 66. As an administrator, I want administrative actions to require authorisation, so that only admins can moderate.
 
+### Public projects and report photos (added 2026-11-30)
+
+80. As a reporter, I want to attach up to four reference photos to a bug report or feedback, and to each comment on it, so that I can show the problem instead of only describing it.
+81. As a reporter, I want my photos visible only to the people who can see the report, with their location and camera data stripped, so that attaching a screenshot never leaks anything.
+82. As a project Owner, I want to mark my project public, so that people outside my team can find it, see its page, and send it bug reports, feedback and reviews.
+83. As a visitor, I want to browse and search public projects and open their pages without signing in, seeing the repository link only when the repository itself is public, so that I can find work to try without being shown code that isn't public.
+84. As a member outside a project's team, I want to leave a star rating and written review on a public project (one each, editable), and to send it bug reports and feedback, so that I can help projects I don't belong to.
+
 ### API and integrations (later slices)
 
 67. As the Axcenity Engine, I want an authenticated REST API for project and asset information, so that the editor can later integrate with the Hub.
@@ -210,6 +218,12 @@ slice builds its key business rules test-first.
 - Models per the proposal: User/Profile, Project (owner, repository info), ProjectMembership (user–project with role: Owner, Maintainer, Viewer), Showcase, Tag (many-to-many with showcases), ForumPost, Comment, BugReport (status with permitted transitions), Report, ModerationAction (recorded admin actions).
 - Access: members-only views require login; anything the caller doesn't own or can't see returns 404, never 403; every write is CSRF protected, including HTMX.
 - File uploads go through Django's storage setting so that R2 later is a configuration change only.
+
+### Public projects, reviews and report photos (added 2026-11-30)
+- A project is private (team only) unless an Owner marks it public. A public project's page is open to everyone, signed out included, and listed in a public directory with search, sort and pages. It never shows the setup, the webhook, the team's controls or GitHub calls; it shows the repository link only while GitHub reports the repository public and not deleted.
+- Reviews: 1–5 stars and a written review, one per member per public project, editable and deletable by its author, never by the project's own team. They're members' content: moderated (hidden, removed, restored), reportable, refused while restricted, and five new reviews a day at most. Anyone who can see the page reads them.
+- Bug reports and feedback about a public project may come from any verified member; they stay private to the sender, the project's Owners and Maintainers, and admins.
+- Report photos: up to 4 per report and 4 per comment, at most 24 per report; PNG, JPEG or WebP up to 5 MB, checked by their bytes, then re-encoded as WebP by Pillow (upright, no metadata). They're kept in private storage outside the public media folder and served only through a view that applies the report's own visibility rule.
 
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.

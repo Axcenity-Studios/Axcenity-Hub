@@ -12,6 +12,9 @@ or the `.pj-*` classes. The rules behind them (the limit, permissions, webhooks)
 | `projects/members.html` | `/projects/<slug>/members/`: the team, and for Owners the controls, pending invitations and the invite form |
 | `projects/member_suggestions.html` | The invite field's suggestions (`/projects/<slug>/members/search/?q=`), shown by `projects.js` |
 | `projects/form.html`, `confirm_delete.html` | New, edit and delete |
+| `projects/public.html` | `/projects/<slug>/` for anyone outside the team of a public project ([below](#public-pages)) |
+| `projects/explore.html`, `partials/explore_list.html` | `/projects/explore/`: the directory of public projects |
+| `projects/partials/reviews.html` | Reviews (`#reviews`), on the public page and the team's |
 
 Every word is in `projects/strings.py` (copy as data). The app shell already sets `copy`, so
 these pages get theirs as `text`.
@@ -94,6 +97,30 @@ each step's words and summary ("Linked as octocat.", "First delivery …").
   URL's host is `localhost`, `127.0.0.1` or `::1`, the step warns that GitHub can't reach it,
   says to set `HUB_PUBLIC_URL` to an `https://` address GitHub can reach.
 
+## Public pages
+
+The rules: [../architecture/public-projects.md](../architecture/public-projects.md).
+
+- **The public page** heads with Explore projects (back), the name, description, the
+  "Public project" tag (`data-visibility="public"`) and the alpha note; a signed-in member
+  gets Report a bug and Send feedback (`?about=<slug>&kind=…`) and a line saying those reach
+  the Owners and Maintainers only. Then the repository panel (`data-public-repository`: name,
+  default branch, last push, View on GitHub; or "This project's source isn't public"), then
+  Reviews.
+- **The team's page** adds a Public or Private tag beside the role, and Reviews at the foot
+  once the project is public or has any.
+- **Reviews** (`#reviews`): the average and count (the average's words in `sr-only`), each
+  review (`article#review-<pk>[data-review][data-score]`) with avatar, name, five stars
+  (`.rv-stars`, `role="img"`, "4 stars"), date, "(edited)", "Yours", a staff-only state tag,
+  the text, and Report (or "Reported"). Then the form (stars as radios, the review; "Post
+  review" or "Save review", with "Delete review" folded in a `.pj-help` disclosure), or the
+  refusal, the sign-in line for visitors, or the team's note.
+- **The directory** is a shared list ([lists.md](lists.md)): search and Sort by, the count,
+  `.pj-cards` of public projects (slug chip, ★ average, name, description, review count,
+  "Public repository"), the pager; "No public projects yet" or "No projects match".
+- The rail's **Explore** item (`star`) and the Projects page's "Explore public projects"
+  lead to it.
+
 ## Copy buttons
 
 `static/js/projects.js` (on the project page, and the Team page for Owners): each `button.pj-copy[data-copy]` copies
@@ -138,12 +165,13 @@ Toolbox restyles).
 - `.pj-repo-body`, `.pj-repo-name`, `.pj-facts`: the repository panel.
 - `.pj-help`, `.pj-help-body`, `.pj-help-title`, `.pj-before`: the help; `.pj-guide-list`,
   `.pj-table` (scrolls in its own box; stacks on a phone).
+- `.rv-summary`, `.rv-stars`, `.rv-star-on` (ink, filled; the rest faint): reviews.
 - Below 40rem: the checklist's progress wraps under its title, a step's tag sits by its icon,
   numerals shrink, each value takes its row, and a step's buttons wrap their words.
 
 ## Tests
 
-`tests/test_projects_teams.py` (the pages per role, the team page, invitations on the list).
+`tests/test_projects_public.py` (the public page, the directory and reviews). `tests/test_projects_teams.py` (the pages per role, the team page, invitations on the list).
 `tests/test_projects_setup.py` (the steps' states, the checklist at each stage, a real ping
 completing it, the webhook values and copy markup, the local warning, the cards, each step's
 help and when it opens). `tests/test_projects_browser.py` (`browser`): every page at 360 and

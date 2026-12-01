@@ -231,3 +231,6 @@ screenshots/
 
 # Members uploads (profile photos): MEDIA_ROOT in development
 /media/
+
+# Bug report photos: PRIVATE_MEDIA_ROOT in development
+/private_media/

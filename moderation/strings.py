@@ -68,7 +68,7 @@ NEXT = "Next"
 PAGES = "Pages"
 
 # Kinds of content, as the pages name them.
-KIND_LABELS = {"post": "Post", "comment": "Comment", "showcase": "Showcase"}
+KIND_LABELS = {"post": "Post", "comment": "Comment", "showcase": "Showcase", "review": "Review"}
 
 # Reviewing content.
 CONTENT_TITLE = "Review this {label}"

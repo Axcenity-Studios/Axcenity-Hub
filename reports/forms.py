@@ -1,8 +1,10 @@
-"""The report form: why, and optional details (required for "Something else")."""
+"""The report form: why, and optional details (required for "Something else"); the bug
+report forms, with their optional photos."""
 
 from django import forms
+from django.core.exceptions import ValidationError
 
-from . import strings
+from . import photos, strings
 from .models import BugActivity, BugReport, Report
 
 
@@ -37,6 +39,44 @@ class ReportForm(forms.ModelForm):
 
 
 # ---------- Bug reports and feedback ----------
+
+
+class PhotosInput(forms.FileInput):
+    """A file input that sends every file chosen."""
+
+    allow_multiple_selected = True
+
+
+class PhotosField(forms.FileField):
+    """Optional photos: up to photos.PER_POST images, each checked and remade here
+    (reports.photos), so the cleaned value is a list of photos.Processed and a file that
+    won't decode is a form error, never a failed save. Every refused file is named."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("required", False)
+        kwargs.setdefault("label", strings.PHOTOS_LABEL)
+        kwargs.setdefault("help_text", strings.PHOTOS_HELP.format(count=photos.PER_POST))
+        kwargs.setdefault("widget", PhotosInput(attrs={"accept": photos.ACCEPT, "multiple": True}))
+        super().__init__(**kwargs)
+
+    def clean(self, data, initial=None) -> list:
+        files = (
+            [f for f in data if f] if isinstance(data, (list, tuple)) else [data] if data else []
+        )
+        if len(files) > photos.PER_POST:
+            raise ValidationError(strings.PHOTOS_TOO_MANY.format(limit=photos.PER_POST), "too_many")
+        errors, processed = [], []
+        for upload in files:
+            try:
+                upload = super().clean(upload, initial)
+                photos.check(upload)
+                processed.append(photos.process(upload))
+            except ValidationError as error:
+                errors.extend(error.error_list)
+        if errors:
+            raise ValidationError(errors)
+        return processed
+
 
 ENGINE = "engine"  # the "About" choice for the Axcenity Engine itself
 
@@ -97,6 +137,8 @@ class BugReportForm(forms.ModelForm):
             "platform": {"invalid_choice": strings.BUG_PLATFORM_REQUIRED},
         }
 
+    photos = PhotosField()
+
     field_order = ["about", "kind", "title", "description", "steps", "expected"]
 
     def __init__(self, *args, projects=(), **kwargs):
@@ -117,7 +159,11 @@ class BugReportForm(forms.ModelForm):
     def report_fields(self) -> dict:
         """The cleaned values as `bugs.submit` takes them."""
         data = {name: self.cleaned_data.get(name, "") for name in self.Meta.fields}
-        return {"project": self.cleaned_data["about"], **data}
+        return {
+            "project": self.cleaned_data["about"],
+            "photos": self.cleaned_data.get("photos") or [],
+            **data,
+        }
 
 
 class BugStatusForm(forms.Form):
@@ -143,3 +189,4 @@ class BugCommentForm(forms.Form):
             "max_length": strings.BUG_TOO_LONG,
         },
     )
+    photos = PhotosField()

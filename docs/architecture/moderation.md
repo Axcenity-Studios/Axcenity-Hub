@@ -1,7 +1,7 @@
 # Moderation
 
 Read this before touching `moderation/`, the contribution gate's restriction side, or
-anything that changes a post's, comment's or showcase's `state`. The states themselves and
+anything that changes a post's, comment's, showcase's or review's `state`. The states themselves and
 who sees hidden content: [reports.md](reports.md#moderation-states). The pages:
 [../frontend/moderation.md](../frontend/moderation.md).
 
@@ -111,7 +111,8 @@ one; Lift needs one in force. Moderators can't warn or restrict themselves or an
 **What it blocks:** everything the email-verification gate blocks, through the same
 `ensure_can_contribute` ([accounts.md](accounts.md#email-verification-policy)): posting,
 editing, commenting, rating and liking; publishing and editing showcases; creating projects,
-inviting and linking repositories; reporting content; sending and commenting on bug reports.
+inviting and linking repositories; reviewing projects; reporting content; sending and
+commenting on bug reports.
 Restricted members can still read, delete their own posts, comments and showcases, leave
 projects, accept invitations, and handle reports their role allows. The rate and like pages
 are gated whole, so taking a rating or like back is refused there too (the services never

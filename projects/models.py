@@ -13,17 +13,24 @@ webhook deliveries received for that repository.
   repository's numeric id, which survives renames and transfers) is unique.
 - A webhook delivery is accepted once per link: its delivery id and its body's SHA-256 are
   each unique per link (projects.webhooks).
+- A project is private (its team only) unless an Owner makes it public (`is_public`): then
+  anyone may see its public page, find it in the directory, and review it (Review; the
+  rules are projects.reviews's).
 """
 
 import uuid
 from enum import StrEnum
 
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils.text import slugify
+
+from reports.moderation import ModeratedQuerySet, Visibility
 
 from . import strings
 
@@ -46,6 +53,7 @@ class Action(StrEnum):
     MANAGE_REPOSITORY = "manage_repository"  # link, unlink, the setup and the webhook's secret
     MANAGE_MEMBERS = "manage_members"  # invite, cancel invitations, change roles, remove
     MANAGE_REPORTS = "manage_reports"  # see every bug report, change its status, assign it
+    PUBLISH = "publish"  # make the project public or private
     DELETE = "delete"
 
 
@@ -58,6 +66,7 @@ PERMISSIONS: dict[Action, frozenset[Role]] = {
     Action.MANAGE_REPOSITORY: frozenset({Role.OWNER}),
     Action.MANAGE_MEMBERS: frozenset({Role.OWNER}),
     Action.MANAGE_REPORTS: frozenset({Role.OWNER, Role.MAINTAINER}),
+    Action.PUBLISH: frozenset({Role.OWNER}),
     Action.DELETE: frozenset({Role.OWNER}),
 }
 
@@ -81,6 +90,26 @@ class ProjectQuerySet(models.QuerySet):
     def visible_to(self, user) -> "ProjectQuerySet":
         """The projects `user` is a member of, in any role."""
         return self.allowing(user, Action.VIEW)
+
+    def public(self) -> "ProjectQuerySet":
+        """The projects anyone may see: those their Owners made public."""
+        return self.filter(is_public=True)
+
+    def viewable_by(self, user) -> "ProjectQuerySet":
+        """The projects whose page `user` may open: every public project, and the ones they
+        are a member of (anonymous visitors: public ones only)."""
+        if not getattr(user, "is_authenticated", False):
+            return self.public()
+        return self.filter(models.Q(is_public=True) | models.Q(pk__in=self.visible_to(user)))
+
+    def with_review_stats(self) -> "ProjectQuerySet":
+        """Each project with `review_count` and `review_average` (None without reviews),
+        counting published reviews only."""
+        shown = models.Q(reviews__state=Visibility.VISIBLE)
+        return self.annotate(
+            review_count=models.Count("reviews", filter=shown),
+            review_average=models.Avg("reviews__score", filter=shown),
+        )
 
     def owned_by(self, user) -> "ProjectQuerySet":
         """The projects `user` is an Owner of."""
@@ -108,8 +137,9 @@ class Project(models.Model):
     NAME_MAX = 60
     DESCRIPTION_MAX = 500
     LIMIT_PER_OWNER = 5
-    # Slugs that would shadow the app's own URLs (/projects/new/, /projects/hooks/).
-    RESERVED_SLUGS = frozenset({"new", "hooks"})
+    # Slugs that would shadow the app's own URLs (/projects/new/, /projects/hooks/,
+    # /projects/explore/).
+    RESERVED_SLUGS = frozenset({"new", "hooks", "explore"})
 
     name = models.CharField(
         max_length=NAME_MAX,
@@ -118,6 +148,11 @@ class Project(models.Model):
     slug = models.SlugField(max_length=NAME_MAX, unique=True, editable=False)
     description = models.TextField(
         max_length=DESCRIPTION_MAX, blank=True, help_text="What it is, in plain text."
+    )
+    is_public = models.BooleanField(
+        "public",
+        default=False,
+        help_text=strings.PUBLIC_HELP,
     )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -329,3 +364,64 @@ class WebhookDelivery(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event} {self.delivery_id}"
+
+
+class ReviewQuerySet(ModeratedQuerySet):
+    def on_public_projects(self) -> "ReviewQuerySet":
+        """Reviews of projects that are public now."""
+        return self.filter(project__is_public=True)
+
+
+class Review(models.Model):
+    """A member's star rating and written review of a public project: one per member per
+    project, never by a member of its team (projects.reviews). Moderated content: hidden and
+    removed reviews are staff's only (reports.moderation), and drop out of the average."""
+
+    SCORES = range(1, 6)
+    BODY_MAX = 2_000
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="reviews")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="project_reviews"
+    )
+    score = models.PositiveSmallIntegerField()
+    body = models.TextField(max_length=BODY_MAX, validators=[MaxLengthValidator(BODY_MAX)])
+    created = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # Set by moderation only (reports.moderation).
+    state = models.CharField(
+        max_length=10, choices=Visibility.choices, default=Visibility.VISIBLE, editable=False
+    )
+    # A review's reports go with it.
+    reports = GenericRelation("reports.Report", related_query_name="review")
+
+    objects = ReviewQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "author"], name="projects_one_review_per_member"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(score__gte=1, score__lte=5), name="projects_review_score_1_to_5"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(state__in=Visibility.values), name="projects_review_state_valid"
+            ),
+        ]
+        indexes = [models.Index(fields=["author", "created"], name="review_author_created")]
+
+    def __str__(self) -> str:
+        return f"{self.author} on {self.project} ({self.score}/5)"
+
+    def get_absolute_url(self) -> str:
+        return f"{self.project.get_absolute_url()}#review-{self.pk}"
+
+    @property
+    def title(self) -> str:
+        """How moderation and the report page name it."""
+        return strings.REVIEW_TITLE.format(project=self.project.name, score=self.score)
+
+    def is_author(self, user) -> bool:
+        return getattr(user, "is_authenticated", False) and self.author_id == user.pk

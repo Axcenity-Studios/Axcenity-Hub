@@ -42,7 +42,7 @@ class WebhookSettings:
     secret: str
 
 
-def create_project(owner, *, name: str, description: str = "") -> Project:
+def create_project(owner, *, name: str, description: str = "", is_public: bool = False) -> Project:
     """Create a project with `owner` as its first Owner.
 
     Raises accounts.access.EmailNotVerified for an unverified member,
@@ -57,7 +57,7 @@ def create_project(owner, *, name: str, description: str = "") -> Project:
             lock_member(owner)
             if owned_count(owner) >= Project.LIMIT_PER_OWNER:
                 raise LimitReached(strings.LIMIT_REACHED)
-            project = Project(name=name, description=description)
+            project = Project(name=name, description=description, is_public=is_public)
             project.full_clean()
             project.save()
             ProjectMembership.objects.create(project=project, user=owner, role=Role.OWNER)

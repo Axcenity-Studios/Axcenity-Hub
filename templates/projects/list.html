@@ -10,6 +10,7 @@
       <p class="app-lede">{{ text.LIST_LEDE }}</p>
     </header>
     <div class="app-actions">
+      <a class="btn btn-quiet btn-sm" href="{% url 'projects:explore' %}" data-explore-link>{% include "partials/icon.html" with name="star" size=14 %}{{ text.EXPLORE_LINK }}</a>
       {% if cards and not at_limit %}<a class="btn btn-primary btn-sm" href="{% url 'projects:create' %}">{% include "partials/icon.html" with name="plus" size=14 %}{{ text.NEW_PROJECT }}</a>{% endif %}
     </div>
   </div>

@@ -10,7 +10,7 @@
       <p class="micro text-fg-weak"><a class="app-link" href="{% url 'projects:list' %}">{{ text.LIST_TITLE }}</a></p>
       <h1 class="headline app-title">{{ project.name }}</h1>
       <p class="app-lede">{% if project.description %}{{ project.description|linebreaksbr }}{% else %}{{ text.NO_DESCRIPTION }}{% endif %}</p>
-      <p class="micro text-fg-weak"><span class="pj-tag micro" data-role-tag>{{ role_label }}</span></p>
+      <p class="micro text-fg-weak"><span class="pj-tag micro" data-role-tag>{{ role_label }}</span> <span class="pj-tag micro" data-visibility="{% if project.is_public %}public{% else %}private{% endif %}">{{ visibility }}</span></p>
     </header>
     <div class="app-actions">
       <a class="btn btn-quiet btn-sm" href="{% url 'projects:members' project.slug %}">{% include "partials/icon.html" with name="user" size=14 %}{{ text.TEAM }} · {{ team_count }}</a>
@@ -182,6 +182,8 @@
     <div class="pj-repo-body"><p class="text-fg-secondary">{{ text.NO_REPOSITORY_MEMBER }}</p></div>
   </section>
   {% endif %}
+
+  {% if show_reviews %}{% include "projects/partials/reviews.html" %}{% endif %}
 </div>
 {% endblock %}
 {% block extra_body %}<script src="{% versioned_static 'js/projects.js' %}" defer></script>{% endblock %}

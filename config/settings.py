@@ -416,6 +416,17 @@ STATIC_URL = "static/"
 # (config/urls.py); in production the web server serves MEDIA_ROOT at /media/.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+# Files only some members may see (bug report photos, reports.photos): outside MEDIA_ROOT, so
+# no web server ever serves them; a view that checks who's asking sends each one.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get("DJANGO_PRIVATE_MEDIA_ROOT", BASE_DIR / "private_media"))
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": PRIVATE_MEDIA_ROOT, "base_url": None},
+    },
+}
 # The docs snapshot's diagrams are served from /static/docs/images/ straight from the
 # snapshot (documentation/content/images/), so there's one copy of each.
 DOCS_SNAPSHOT_DIR = BASE_DIR / "documentation" / "content"

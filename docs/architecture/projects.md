@@ -24,7 +24,9 @@ GitHub call made with a member's token. Linking the GitHub account itself:
 
 - **Roles.** Every view names the `Action` it needs and fetches through
   `Project.objects.allowing(user, action)`: anyone whose role doesn't allow it (non-members
-  included) gets a **404**, never a 403. The services check the same table.
+  included) gets a **404**, never a 403, except a public project's page, which anyone sees
+  without the team's parts ([public-projects.md](public-projects.md)). The services check
+  the same table.
 
   | Action | Owner | Maintainer | Viewer |
   |---|---|---|---|
@@ -32,13 +34,14 @@ GitHub call made with a member's token. Linking the GitHub account itself:
   | Edit the description; refresh the repository from GitHub | ✓ | ✓ | |
   | Rename; delete; manage the team; link, unlink, the setup and the webhook | ✓ | | |
   | See and handle the project's bug reports (`MANAGE_REPORTS`; [reports.md](reports.md#bug-reports)) | ✓ | ✓ | |
+  | Make it public or private (`PUBLISH`; [public-projects.md](public-projects.md)) | ✓ | | |
   | Leave | ✓ (another Owner stays) | ✓ | ✓ |
 
   Renaming goes through the edit page: a Maintainer's form (`DescriptionForm`) has no name, so
   a posted one is ignored. A stale repository is refreshed on view only for roles that may
   refresh, with their own GitHub permission; Viewers see the stored details.
 - **Names** are unique across the Hub whatever their case: `Project.clean` checks it (and
-  that the slug is free, non-empty and not `new` or `hooks`), and the database holds a
+  that the slug is free, non-empty and not `new`, `hooks` or `explore`), and the database holds a
   unique index on `LOWER(name)` plus the unique slug. "Space Game", "space game" and
   "space-game" are the same name. Renaming changes the address; old addresses 404.
 - Creating, editing, linking and inviting need a **verified email** (`VerifiedEmailRequiredMixin`,
