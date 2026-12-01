@@ -54,7 +54,8 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
   full**; a class built from pieces at runtime won't be found.
 - Any JavaScript library is a vendored static file. `static/js/shell.js`
   runs on every page (including the motifs: any `class="motif"` icon
-  draws in as it comes into view); `static/js/home.js` only on Home (its `head`
+  draws in as it comes into view), and so does `static/js/ambient.js`
+  (the lava-lamp glow, [theme.md](frontend/theme.md#the-ambient-glow)); `static/js/home.js` only on Home (its `head`
   block); the animated loops' ES modules (`static/reel/loops/main.js`)
   once, at the end of Home; `static/js/docs.js` on the docs pages;
   `static/js/download.js` on `/download/` (the license dialog);
@@ -71,10 +72,12 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 
 - `templates/base.html`: the document every shell shares: `<html
   data-theme="axcenity">` with the validated scheme choice, the pre-paint
-  scheme script, font preloads, the versioned stylesheet and `shell.js`.
+  scheme script and `axStyled` (start-up measurements wait for the stylesheet,
+  [theme.md](frontend/theme.md)), font preloads, the versioned stylesheet and `shell.js`.
 - `templates/marketing/shell.html`: a skip link, the fixed
-  nav (`partials/site_nav.html`), `<main id="content">` and the four-column
-  footer (`partials/site_footer.html`).
+  nav (`partials/site_nav.html`), then `<main id="content">` and the four-column
+  footer (`partials/site_footer.html`) together on the Toolbox's backdrop (grid
+  dots and the ambient glow, [theme.md](frontend/theme.md#the-ambient-glow)).
 - `templates/toolbox/base.html`: the Toolbox's editor-style shell for its own pages
   ([toolbox-app.md](frontend/toolbox-app.md)), with its own scripts and boosted navigation.
 - `templates/app/shell.html` (signed-in pages) and `templates/app/entrance.html`
@@ -93,12 +96,13 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 - **Links to pages that don't exist yet** are `soon` in `content.py`:
   `partials/nav_link.html` renders them as a label with a "Soon" tag,
   never as an `<a>`. Sign in links to `account_login`; signed in, the nav shows
-  Account (`accounts:profile`) in its place.
+  Account center (`accounts:profile`) in its place, and the notifications bell.
 
 ## Rules for every template
 
 - Colour comes only from the axcenity tokens; the chrome is monochrome and
-  the accent has fixed uses ([theme.md](frontend/theme.md)).
+  the accent has fixed uses ([theme.md](frontend/theme.md)). The one
+  decoration is each section's ambient glow, behind the page.
 - Text uses `fg`, `fg-strong`, `fg-secondary` or `fg-weak` only. `fg-muted`
   is under 4.5:1 and is never text (tested).
 - Copy and links live in `marketing/content.py` (the docs' frame in

@@ -37,7 +37,6 @@
   <script src="{% versioned_static 'toolbox/js/entry-files.js' %}" defer></script>
   <script src="{% versioned_static 'toolbox/js/bundle-download.js' %}" defer></script>
   <script src="{% versioned_static 'toolbox/js/pack-sort.js' %}" defer></script>
-  <script src="{% versioned_static 'toolbox/js/ambient.js' %}" defer></script>
   <script src="{% versioned_static 'toolbox/js/scroll-ruler.js' %}" defer></script>
   <script src="{% versioned_static 'toolbox/js/motion.js' %}" defer></script>
 {% endblock %}
@@ -106,7 +105,8 @@
     {# pages (Home, Discover) get a stronger glow and the full-size mark; "work" pages (the   #}
     {# default) a subtler glow and a smaller mark.                                           #}
     {# .content-stage grows with the page, so the ambient glow (blobs placed at random by     #}
-    {# static/js/ambient.js, user request 2026-11-05) runs through all of it, however long.  #}
+    {# static/js/ambient.js, styled by styles/ambient.css; user request 2026-11-05) runs     #}
+    {# through all of it, however long.                                                      #}
     {# Layers, back to front: the glow, the mark (every page, never covered by the glow),    #}
     {# then the content.                                                                     #}
     <main id="content" class="relative flex-1 min-w-0 overflow-auto bg-panel grid-bg flex flex-col" data-drop="{{ active_nav|default:'home' }}" data-surface="{% block surface %}work{% endblock %}">

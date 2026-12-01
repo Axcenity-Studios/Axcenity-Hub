@@ -7,7 +7,7 @@
   Colour rules (docs/frontend/toolbox-app.md):
   - The chrome is monochrome, on the Hub's tokens.
   - The four type colours mean asset type and nothing else.
-  - The only other colours are each page's ambient glow (#content[data-drop]).
+  - The only other colours are each page's ambient glow (styles/ambient.css).
   - tests/toolbox/test_theme.py checks every hex value in this file.
 */
 
@@ -1175,65 +1175,15 @@ html[data-panel="collapsed"] .when-collapsed { display: grid; }
 .shelf-alert > svg { flex: none; margin-top: 1px; color: var(--color-error); }
 @keyframes shelf-pulse { 50% { opacity: 0.45; } }
 
-/* ---------- Ambient glow ----------
-   Soft, organic blobs in the page's three drop colours, scattered at random
-   through the whole content area, top to bottom, however long the page is
-   (user request, 2026-11-05: fluid, random and subtle). They replace the
-   symmetrical hero and footer glows with their ripple rings.
-   static/js/ambient.js places them, one or two per 420 px of page, and gives
-   each its own shape, two-colour gradient, size, drift path, speed and phase
-   through custom properties. Only transforms animate. The layer sits in
-   .content-stage, which grows with the content, so it scrolls with the page,
-   and #content clips it. The colours are set per page on <main id="content">.
-   They are decoration only, used nowhere but these rules, and never one of
-   the four asset-type colours. The chrome (bars and side panel) stays
-   monochrome. */
-#content[data-drop="home"]     { --drop-a: #FF4FA3; --drop-b: #FFC23D; --drop-c: #2EE6C5; }
-#content[data-drop="discover"] { --drop-a: #2ED8FF; --drop-b: #B04DFF; --drop-c: #FF5CC8; }
-#content[data-drop="library"]  { --drop-a: #FFD93D; --drop-b: #FF6A4D; --drop-c: #FF3D8B; }
-#content[data-drop="packs"]    { --drop-a: #9BF03B; --drop-b: #2FC8FF; --drop-c: #C15CFF; }
-#content[data-drop="account"]  { --drop-a: #FF5C8A; --drop-b: #8F5CFF; --drop-c: #3EE6E0; }
-#content[data-drop="settings"] { --drop-a: #4DE1FF; --drop-b: #FF7AD9; --drop-c: #B8FF4D; }
-#content[data-drop="attribution"] { --drop-a: #FFE14D; --drop-b: #FF4D6D; --drop-c: #4DFFB8; }
-
+/* ---------- The ambient glow's stage ----------
+   The lava-lamp glow itself (palettes, drops, keyframes) is the Hub's, in
+   styles/ambient.css. Here it sits in .content-stage, which grows with the content,
+   so it runs from the top of the page to the bottom of the footer. */
 /* The stage grows with the content (and fills the window when it's short). It clips
    below its own end: the mark's layer sinks as the page scrolls (the parallax), and
    unclipped it stretched the page, so each scroll to the bottom sank it further and
    left blank space under the footer (user report, 2026-11-06). */
 .content-stage { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; overflow-y: clip; }
-.ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0.34; }
-/* Each blob is a drop of lava-lamp wax (user requests, 2026-11-05: water drops,
-   then bigger, looser and faster, like a lava lamp). The outer span rises and
-   falls a long way between three waypoints (ambient-drift), stretching tall
-   as it travels and squashing wide as it turns, as wax does. Inside it the
-   drop's body (.ambient-drop) wobbles loosely (ambient-wobble), stretching one
-   way as it squashes the other, with its light off-centre. Two thin shells
-   (.ambient-shell) follow the same wobble a beat and two beats behind, like
-   the layered edges of a drop settling. */
-.ambient-blob { position: absolute; top: var(--top); left: var(--left); width: var(--size);
-  aspect-ratio: var(--aspect); translate: -50% -50%; will-change: transform;
-  animation: ambient-drift var(--drift) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--delay) infinite alternate; }
-.ambient-blob > i { position: absolute; inset: 0; border-radius: var(--shape); will-change: transform;
-  animation: ambient-wobble var(--wobble) ease-in-out var(--delay) infinite; }
-.ambient-drop { opacity: var(--alpha); filter: blur(var(--blur)); mix-blend-mode: screen;
-  background: radial-gradient(farthest-side at var(--hx) var(--hy), var(--from),
-    color-mix(in srgb, var(--to) 85%, transparent) 60%, transparent 100%); }
-.ambient-blob > .ambient-shell { inset: -8%; opacity: 0.55; filter: blur(4px);
-  border: 2px solid color-mix(in srgb, var(--from) 28%, transparent);
-  background: color-mix(in srgb, var(--to) 5%, transparent);
-  animation-delay: calc(var(--delay) - 0.5s); }
-.ambient-blob > .ambient-shell + .ambient-shell { inset: -18%; opacity: 0.3;
-  animation-delay: calc(var(--delay) - 1s); }
-@keyframes ambient-drift {
-  0%   { transform: translate(0, 0) scale(var(--flat), var(--squat)); }
-  30%  { transform: translate(var(--x1), var(--y1)) scale(var(--thin), var(--tall)); }
-  65%  { transform: translate(var(--x2), var(--y2)) scale(var(--thin), var(--tall)); }
-  100% { transform: translate(var(--x3), var(--y3)) scale(var(--flat), var(--squat)); } }
-@keyframes ambient-wobble {
-  0%, 100% { transform: rotate(0deg) scale(1, 1); }
-  22%  { transform: rotate(calc(var(--spin) * 0.35)) scale(var(--wa), var(--wb)); }
-  48%  { transform: rotate(calc(var(--spin) * 0.7)) scale(var(--wb), var(--wa)); }
-  74%  { transform: rotate(var(--spin)) scale(var(--wc), var(--wd)); } }
 
 /* ---------- Two moods: showcase and work ----------
    <main data-surface> picks one. Showcase surfaces (Home, Discover) are for
@@ -1316,7 +1266,6 @@ html[data-panel="collapsed"] .side-watermark { opacity: 0; transition: opacity 0
 
 @media (prefers-reduced-motion: reduce) {
   #side-panel, .side-panel-inner, .act-label, .sidebar-title { transition: none !important; }
-  .ambient-blob, .ambient-blob > i { animation: none; }
   .tip { transition: none; }
   .result-skeleton { animation: none; }
   .type-tile-bar { transition: none; }
@@ -1350,10 +1299,6 @@ html[data-scheme="light"] {
     --color-model: #1C7547;
     --color-sound: #6741D9;
   }
-  /* Screen blending lightens, so on white it would wash the ink out; multiply
-     keeps the glow's colour as a soft tint instead. */
-  & .ambient-drop { mix-blend-mode: multiply; }
-  & .ambient { opacity: 0.24; }
   & #content[data-surface="showcase"] .ambient { opacity: 0.32; }
 }
 

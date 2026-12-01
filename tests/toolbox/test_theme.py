@@ -1,9 +1,10 @@
-"""The Toolbox's colours (styles/toolbox.css): the four asset types and each page's glow.
+"""The Toolbox's colours (styles/toolbox.css): the four asset types.
 
 The Hub's stylesheet (styles/source.css) owns the theme itself: the palette reset, the
 one DaisyUI theme, every shared token in dark and light, the buttons and the logo. Its
 rules are tested in tests/test_theme.py. toolbox.css adds only the type tokens (dark
-and on-light) and the glow, and redefines nothing the Hub sets.
+and on-light) and redefines nothing the Hub sets. Each page's glow is the Hub's
+(styles/ambient.css, tests/test_ambient.py).
 """
 
 import re
@@ -63,24 +64,10 @@ LIGHT_TYPE_COLOURS = {
     "model": "#1C7547",
     "sound": "#6741D9",
 }
-# Decorative vivid colours for the ambient glow behind each page, one trio per
-# page. They're the only colour besides type, and may be used nowhere else.
-# (Named "pastels" from their first version; the user asked for brighter.)
-PAGE_PASTELS = {
-    "home": {"#FF4FA3", "#FFC23D", "#2EE6C5"},
-    "discover": {"#2ED8FF", "#B04DFF", "#FF5CC8"},
-    "library": {"#FFD93D", "#FF6A4D", "#FF3D8B"},
-    "packs": {"#9BF03B", "#2FC8FF", "#C15CFF"},
-    "account": {"#FF5C8A", "#8F5CFF", "#3EE6E0"},
-    "settings": {"#4DE1FF", "#FF7AD9", "#B8FF4D"},
-    "attribution": {"#FFE14D", "#FF4D6D", "#4DFFB8"},
-}
-ALL_PASTELS = set().union(*PAGE_PASTELS.values())
 ALLOWED = (
     EDITOR_PALETTE
     | set(TYPE_COLOURS.values())
     | {"#FFFFFF", "#000000"}
-    | ALL_PASTELS
     | set(LIGHT_PALETTE.values())
     | set(LIGHT_STATUS.values())
     | set(LIGHT_TYPE_COLOURS.values())
@@ -119,32 +106,13 @@ SHARED_TOKENS = (
 
 @pytest.mark.parametrize("token", SHARED_TOKENS)
 def test_the_toolbox_redefines_no_shared_token(css, token):
-    """The Toolbox's pages wear the Hub's theme: its own colours are type and glow only."""
+    """The Toolbox's pages wear the Hub's theme: its own colours are type only."""
     assert not re.search(rf"--color-{token}:", css)
 
 
 def test_the_toolbox_brings_no_theme_or_plugin_of_its_own(css):
     assert "@plugin" not in css and '@import "tailwindcss"' not in css
     assert "--color-*: initial;" not in css
-
-
-def test_every_page_has_a_drop_glow_palette(css):
-    for page, pastels in PAGE_PASTELS.items():
-        rule = re.search(rf'#content\[data-drop="{page}"\]\s*\{{([^}}]*)\}}', css)
-        assert rule, f"no drop palette for {page}"
-        assert {h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}", rule.group(1))} == pastels
-
-
-def test_pastels_appear_only_in_the_drop_glow_rules(css):
-    for line in css.splitlines():
-        hexes = {h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}", line)}
-        if hexes & ALL_PASTELS:
-            assert line.startswith("#content[data-drop="), line
-
-
-def test_pastels_are_never_type_colours():
-    assert not ALL_PASTELS & set(TYPE_COLOURS.values())
-    assert not ALL_PASTELS & EDITOR_PALETTE
 
 
 @pytest.fixture(scope="module")
@@ -185,11 +153,6 @@ def test_light_mode_text_keeps_its_contrast_on_the_grey(background):
     # The type colours are only ever icons, which need 3:1.
     for kind, hex_value in LIGHT_TYPE_COLOURS.items():
         assert _contrast(hex_value, surface) >= 3, (kind, background)
-
-
-def test_light_mode_tints_the_glow(light_block):
-    # Screen blending would wash the glow out on white.
-    assert "& .ambient-drop { mix-blend-mode: multiply; }" in light_block
 
 
 def test_every_block_in_the_stylesheet_is_closed_once(css):

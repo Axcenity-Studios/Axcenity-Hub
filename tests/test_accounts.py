@@ -443,17 +443,26 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         ("accounts:tokens", "API tokens"),
     ]:
         html = client.get(reverse(name)).content.decode()
-        assert 'class="app-bar"' in html and 'id="app-rail"' in html, name
-        assert "Account center" in html  # the bar names the place, not "Hub"
+        assert 'class="app-site-nav"' in html and 'id="app-rail"' in html, name
+        assert "Account center" in html  # the bar names the area, not "Hub"
         rail = html[
             html.index('id="app-rail"') : html.index("</details>", html.index('id="app-rail"'))
         ]
-        # The rail has one Account item; every account page is its current page.
+        # The Account Center's rail: every account page is Account settings, except
+        # Connected accounts and API tokens, which are items of their own.
         assert re.findall(
-            r'class="app-rail-link"[^>]*>\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S
-        ) == ["Projects", "Explore", "Forums", "Showcases", "Reports", "Account settings"]
+            r'<a [^>]*class="app-rail-link"[^>]*>\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S
+        ) == [
+            "Your projects",
+            "Reports",
+            "Account settings",
+            "Connected accounts",
+            "API tokens",
+            "Notifications",
+        ]
+        own = current if current in ("Connected accounts", "API tokens") else "Account settings"
         assert re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S) == [
-            "Account settings"
+            own
         ], name
         # The page itself shows the settings' tabs, with its own tab current.
         tabs = html[
@@ -472,7 +481,7 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         ], name
         # Signing out is a POST with a CSRF token, never a link.
         assert re.search(
-            rf'<form method="post" action="{reverse("account_logout")}">\s*<input type="hidden" name="csrfmiddlewaretoken"',
+            rf'<form method="post" action="{reverse("account_logout")}" class="app-rail-list">\s*<input type="hidden" name="csrfmiddlewaretoken"',
             html,
         )
         # The rail is open without JavaScript; a script folds it on phones.
@@ -501,7 +510,10 @@ def test_the_settings_header_shows_the_account_at_a_glance(client):
 def test_entrance_pages_use_the_slim_entrance_layout(client):
     for name in ["account_login", "account_signup", "account_reset_password"]:
         html = client.get(reverse(name)).content.decode()
-        assert 'class="entrance grid-bg"' in html and 'class="entrance-panel panel"' in html, name
+        assert (
+            'class="entrance grid-bg ambient-host"' in html
+            and 'class="entrance-panel panel"' in html
+        ), name
         assert 'id="app-rail"' not in html and 'id="site-nav"' not in html, name
 
 

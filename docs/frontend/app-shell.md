@@ -11,20 +11,38 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
 
 | Template | For | Holds |
 |---|---|---|
-| `app/shell.html` | Signed-in pages (projects, Account settings; later forums, reports) | `.app-bar` (wordmark, "Account center", theme switch, account menu), `.app-frame` with the `#app-rail` and `<main class="app-main">`, which holds one centred `.app-column` (60rem) |
-| `app/entrance.html` | Sign in, sign up, reset, the two-factor step, re-authentication | The same bar without the menu, and one `.entrance-panel` on the grid backdrop |
+| `app/shell.html` | Community and the Account Center: public projects, forums, showcases; Account settings, your projects, reports, notifications, moderation | The site nav (`partials/site_nav.html` in `.app-site-nav`: sticky and solid, as in the Toolbox), `.app-frame` with the area's `#app-rail` and `<main class="app-main">`, which holds one centred `.app-column` (60rem) |
+| `app/entrance.html` | Sign in, sign up, reset, the two-factor step, re-authentication | A slim `.app-bar` (wordmark, theme switch), not the site nav, and one `.entrance-panel` on the grid backdrop |
+
+## Two areas
+
+Every app-shell page is in one of two areas; the site nav marks its link current (a `Link`'s
+`area`, matched against `nav_area`), and the rail shows that area's items only.
+
+| Area | Site nav link | Pages | Rail |
+|---|---|---|---|
+| **Community** (public) | Community | `forums:*`, `showcases:*`, `projects:explore`, a project's public page, and the writing beside them (`projects:review`, `projects:review_delete`, `reports:create`) | Community: Projects (the directory), Forums, Showcases |
+| **Account Center** (members) | Account center (signed in only; Sign in otherwise) | Everything else: Account settings, your projects and their team pages, reports, notifications, moderation | Workspace (Your projects, Reports); Moderation (moderators); Account (Account settings, Connected accounts, API tokens, Notifications), then **Sign out** |
+
+`app_shell.area_of(view_name)` decides from `strings.COMMUNITY_NAMESPACES` and
+`strings.COMMUNITY_VIEWS`; a view can say so itself with `app_area` in its context, as
+`projects.views.public_context` does (`projects:detail` renders the team's page or the public
+one). `{% app_area %}` gives the page's area to the template.
 
 - **Rail** (`.app-rail`): a `<details>` that's open without JavaScript; an inline script
-  folds it below 1024 px, where its summary ("Menu") is the toggle. Sections come from
-  `{% app_rail %}` (`accounts/templatetags/app_shell.py`): **Workspace** (Projects, Forums, Showcases, Reports), then
-  **Moderation** (Queue with the queue's length, Log) for moderators only, then
-  **Account** (one item, Account settings) for a signed-in member only. `page_key` names a
+  folds it below 1024 px, where its summary ("Menu") is the toggle; there the page, not the
+  folded rail, takes the frame's spare height. Sections come from `{% app_rail %}`
+  (`accounts/templatetags/app_shell.py`) for the page's area (above): Community's one
+  section, or the Account Center's **Workspace**, **Moderation** (Queue with the queue's
+  length, Log) for moderators only, and **Account** for a signed-in member, ending in
+  **Sign out**, a POST form with its CSRF token (never a link). `page_key` names a
   view's page from its name (`strings.PAGES`; every `mfa_*` page is two_factor; every page of
   a namespace in `strings.RAIL_NAMESPACES`, such as `projects:*`, `forums:*`, `showcases:*` or `reports:*`, is its item; `reports:create`,
   reporting content, belongs to none); `rail_key`
-  makes every account tab the Account settings item. Later phases add items to `strings.RAIL_HUB`.
-- **Bell** (`.app-bell`): before the account menu, to `/notifications/`, with the unread
-  count ([moderation.md](moderation.md)).
+  makes every account tab the Account settings item, except those in `strings.RAIL_OWN_TABS`
+  (Connected accounts, API tokens), and in Community makes a project's page the directory's.
+- **Bell** (`.app-bell`): in the site nav for a signed-in member, on every page, before the
+  theme switch; to `/notifications/`, with the unread count ([moderation.md](moderation.md)).
 - **Standing banner**: below the messages, a restricted or recently warned member sees
   `.mod-notice` linking to their standing ([moderation.md](moderation.md)).
 - **Column** (`.app-column`): every page, the messages included, sits in one column centred
@@ -32,10 +50,6 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
   panels and text keep a 46rem measure.
 - **Template context:** the shell sets `copy` (accounts' strings) for the whole page, so a
   page with its own copy passes it under another name (the project pages use `text`).
-- **Account menu** (`.app-user`): a `<details>`; its button shows the member's photo (and
-  username from 30rem). It holds the photo, name and email, **Account settings**, and
-  **Sign out**, a POST form with its CSRF token (never a link). Signed out, the bar shows
-  **Sign in** instead, returning to the page.
 - **`{% member as me %}`**: the signed-in member for the shell (name, username, email, photo
   URL or initial, bio, "Member since", email verified, two-factor on, GitHub `linked`,
   `attention` or `""`), worked out once per request. It never writes and never asks GitHub
@@ -98,7 +112,8 @@ allauth renders through layouts and "elements"; the Hub overrides them all in
 | Class | What |
 |---|---|
 | `.app-column`, `.app-page`, `.app-page-head`, `.app-title`, `.app-lede` | The centred column, a page and its header |
-| `.app-avatar`, `.app-avatar-initial`, `.app-user-card` | A photo or initial; the menu's card |
+| `.app-site-nav`, `.app-frame`, `.app-rail*` | The sticky site nav's wrapper, the frame, the rail (and its Sign out button) |
+| `.app-avatar`, `.app-avatar-initial` | A photo or initial |
 | `.ac-head`, `.ac-id`, `.ac-status`, `.ac-stat`, `.ac-tabs`, `.ac-tab` | Account settings' header and tabs |
 | `.ac-split`, `.ac-body`, `.ac-photo`, `.ac-preview`, `.ac-facts`, `.ac-points` | The tabs' bodies: a panel and its aside, the photo row, the preview, facts, points with icon tiles |
 | `.app-panel`, `.app-heading`, `.app-rows`, `.app-list` | 1px panels and their content |
@@ -107,7 +122,7 @@ allauth renders through layouts and "elements"; the Hub overrides them all in
 
 Everything is monochrome: errors are `fg-strong` with an ink ring and a "!" marker,
 never a colour. Every `:hover` is behind the hover gate. The nav's Sign in links to
-`account_login`; signed in, it reads **Account** (the profile).
+`account_login`; signed in, it reads **Account center** (Account settings).
 
 ## Tests
 

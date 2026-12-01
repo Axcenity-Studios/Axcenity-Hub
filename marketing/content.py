@@ -29,7 +29,9 @@ class Link:
     """One link: internal (a URL name with its args, optionally a #fragment), external (an
     https URL) or coming soon. An internal link's `section` (a URL namespace, or a tuple of
     them) marks it as the current page anywhere in that section, as Docs is on every /docs/
-    page and Toolbox on every catalog and packs page."""
+    page and Toolbox on every catalog and packs page. Its `area` marks it current on every
+    page of that app-shell area (accounts.strings.AREA_*), as Community is on a project's
+    public page."""
 
     label: str
     url_name: str = ""
@@ -38,6 +40,7 @@ class Link:
     fragment: str = ""
     args: tuple[str, ...] = ()
     section: str | tuple[str, ...] = ""
+    area: str = ""
 
     def __post_init__(self) -> None:
         targets = bool(self.url_name) + bool(self.external)
@@ -45,7 +48,7 @@ class Link:
             raise ValueError(f"{self.label}: a coming-soon link has no target")
         if not self.soon and targets != 1:
             raise ValueError(f"{self.label}: give exactly one of url_name or external")
-        if (self.fragment or self.args or self.section) and not self.url_name:
+        if (self.fragment or self.args or self.section or self.area) and not self.url_name:
             raise ValueError(
                 f"{self.label}: only an internal link takes a fragment, args or section"
             )
@@ -750,11 +753,12 @@ NAV_LINKS = [
     Link("Features", url_name="marketing:home", fragment="features"),
     Link("Toolbox", url_name="packs:home", section=("catalog", "packs")),
     Link("Docs", url_name="documentation:index", section="documentation"),
-    Link("Community", url_name="forums:list", section="forums"),
+    Link("Community", url_name="forums:list", section=("forums", "showcases"), area="community"),
 ]
-# allauth's sign-in page (its URL names aren't namespaced); signed in, the nav shows Account.
+# allauth's sign-in page (its URL names aren't namespaced); signed in, the nav shows the
+# Account Center instead.
 SIGN_IN = Link("Sign in", url_name="account_login")
-ACCOUNT = Link("Account", url_name="accounts:profile", section="accounts")
+ACCOUNT = Link("Account center", url_name="accounts:profile", section="accounts", area="account")
 # The engine docs, served by the documentation app from its snapshot (/docs/).
 GETTING_STARTED = Link(
     "Getting started", url_name="documentation:page", args=("learn/getting-started",)
@@ -797,7 +801,7 @@ FOOTER_COLUMNS = [
         [
             Link("Forums", url_name="forums:list"),
             Link("Showcases", url_name="showcases:list"),
-            Link("Projects", soon=True),
+            Link("Projects", url_name="projects:explore"),
         ],
     ),
 ]

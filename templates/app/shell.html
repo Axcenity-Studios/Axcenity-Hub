@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% load static app_shell django_htmx moderation_tags notification_tags %}
-{# The app shell: the editor-style frame for signed-in pages (docs/frontend/app-shell.md). #}
-{# A top bar, a rail of sections like the editor's Explorer, and the page in 1px panels.  #}
+{% load static app_shell django_htmx moderation_tags shell_tags %}
+{# The app shell: the editor-style frame for Community and the Account Center              #}
+{# (docs/frontend/app-shell.md). The site nav, the area's rail like the editor's Explorer, #}
+{# and the page in 1px panels.                                                            #}
 {# allauth's account pages use it too (templates/allauth/layouts/manage.html).            #}
 {% block title %}{% block head_title %}Account{% endblock %}{% endblock %}
 {# htmx 2 (django-htmx ships it as a static file): in-place updates on the members' pages. #}
@@ -9,39 +10,13 @@
 {% block body %}
 {% account_copy as copy %}
 <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-sm">Skip to content</a>
-<header class="app-bar">
-  <a href="{% url 'marketing:home' %}" class="flex shrink-0 items-center" aria-label="Axcenity home">
-    <img src="{% static 'brand/wordmark-white.png' %}" alt="Axcenity" width="77" height="24" class="logo-img h-5 w-auto">
-  </a>
-  <span class="app-bar-place micro">{{ copy.APP_PLACE }}</span>
-  <div class="ml-auto flex items-center gap-2">
-    {% include "partials/theme_switch.html" %}
-    {% notification_bell as bell %}
-    {% if bell %}<a class="app-bell" href="{% url 'notifications:list' %}" aria-label="{{ bell.label }}" data-bell>{% include "partials/icon.html" with name="bell" size=18 %}{% if bell.count %}<span class="app-bell-count" data-bell-count>{{ bell.count }}</span>{% endif %}</a>{% endif %}
-    {% member as me %}
-    {% if me %}
-    <details class="app-user">
-      <summary class="app-user-button" aria-label="{{ copy.ACCOUNT_MENU }}: {{ me.username }}">
-        {% include "partials/avatar.html" with person=me size=24 %}
-        <span class="app-user-name">{{ me.username }}</span>
-      </summary>
-      <div class="app-user-menu">
-        <div class="app-user-card">
-          {% include "partials/avatar.html" with person=me size=40 %}
-          <div class="min-w-0"><p class="app-user-display">{{ me.name }}</p><p class="app-user-email">{{ me.email }}</p></div>
-        </div>
-        <a class="app-menu-item" href="{% url 'accounts:profile' %}">{% include "partials/icon.html" with name="user" size=16 %}{{ copy.MENU_SETTINGS }}</a>
-        <form method="post" action="{% url 'account_logout' %}">
-          {% csrf_token %}
-          <button type="submit" class="app-menu-item">{% include "partials/icon.html" with name="sign-out" size=16 %}{{ copy.SIGN_OUT }}</button>
-        </form>
-      </div>
-    </details>
-    {% else %}
-    <a class="btn btn-quiet btn-sm" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">{{ copy.SIGN_IN }}</a>
-    {% endif %}
-  </div>
-</header>
+{# The Hub's site nav, as on Home, the docs and the Toolbox; solid here. It names the area: #}
+{# Community, or (for a signed-in member) the Account Center (app_shell.app_area).           #}
+{% app_area as area %}
+{% site_nav_context as nav %}
+<div class="app-site-nav">
+  {% include "partials/site_nav.html" with nav_links=nav.nav_links nav_sign_in=nav.nav_sign_in nav_account=nav.nav_account nav_download=nav.nav_download nav_area=area %}
+</div>
 <div class="app-frame">
   {# Open without JavaScript; the script below folds it on phones (like the docs' sidebar). #}
   <details id="app-rail" class="app-rail" open>
@@ -56,10 +31,19 @@
         {% endfor %}
       </ul>
       {% endfor %}
+      {% if area == "account" and user.is_authenticated %}
+      {# Sign out: a POST with its CSRF token, never a link. #}
+      <form method="post" action="{% url 'account_logout' %}" class="app-rail-list">
+        {% csrf_token %}
+        <button type="submit" class="app-rail-link">{% include "partials/icon.html" with name="sign-out" size=16 %}{{ copy.SIGN_OUT }}</button>
+      </form>
+      {% endif %}
     </nav>
   </details>
   <script>if (!matchMedia("(min-width: 1024px)").matches) document.getElementById("app-rail").open = false;</script>
-  <main id="content" tabindex="-1" class="app-main">
+  {# The Toolbox's backdrop behind the page: grid dots and the section's ambient glow. #}
+  <main id="content" tabindex="-1" class="app-main ambient-host grid-bg" data-drop="{% page_drop %}">
+    <div class="ambient" aria-hidden="true" data-ambient></div>
     {# One centred column for every page (and allauth's, which put their parts straight in it). #}
     <div class="app-column">
       {% include "partials/messages.html" %}

@@ -292,7 +292,7 @@ def test_project_pages_sit_in_the_app_shell_under_projects(client):
         html = client.get(url).content.decode()
         assert 'id="app-rail"' in html
         current = re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', html, re.S)
-        assert current == ["Projects"], url
+        assert current == ["Your projects"], url
 
 
 @pytest.mark.django_db

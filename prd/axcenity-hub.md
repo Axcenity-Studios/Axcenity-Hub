@@ -138,6 +138,15 @@ slice builds its key business rules test-first.
 83. As a visitor, I want to browse and search public projects and open their pages without signing in, seeing the repository link only when the repository itself is public, so that I can find work to try without being shown code that isn't public.
 84. As a member outside a project's team, I want to leave a star rating and written review on a public project (one each, editable), and to send it bug reports and feedback, so that I can help projects I don't belong to.
 
+### Community and the Account Center (added 2026-12-01)
+
+85. As a visitor, I want the public parts of the Hub (public projects, forums, showcases and guides) gathered in one Community area that never calls itself an account page, so that I know I can read it all without signing in.
+86. As a member, I want everything that needs my account (my profile and settings, connected accounts, API tokens, my projects, my bug reports, notifications) in one Account Center, apart from Community, so that my own things are in one place.
+87. As a member, I want to move between Community and the Account Center from the top bar on any page, so that neither area is a dead end.
+88. As a reader, I want official guides written by Axcenity alongside guides written by members, each clearly labelled, searchable and filtered by topic, so that I can learn from both and know which is which.
+89. As a verified member, I want to write, edit and delete my own guides in Markdown with Luau code blocks, so that I can share how I built something.
+90. As a moderator, I want guides to be reportable and moderated like the rest of members' content, and only staff with permission to publish official ones, so that "Official" stays trustworthy.
+
 ### API and integrations (later slices)
 
 67. As the Axcenity Engine, I want an authenticated REST API for project and asset information, so that the editor can later integrate with the Hub.
@@ -224,6 +233,10 @@ slice builds its key business rules test-first.
 - Reviews: 1–5 stars and a written review, one per member per public project, editable and deletable by its author, never by the project's own team. They're members' content: moderated (hidden, removed, restored), reportable, refused while restricted, and five new reviews a day at most. Anyone who can see the page reads them.
 - Bug reports and feedback about a public project may come from any verified member; they stay private to the sender, the project's Owners and Maintainers, and admins.
 - Report photos: up to 4 per report and 4 per comment, at most 24 per report; PNG, JPEG or WebP up to 5 MB, checked by their bytes, then re-encoded as WebP by Pillow (upright, no metadata). They're kept in private storage outside the public media folder and served only through a view that applies the report's own visibility rule.
+
+### Community and the Account Center (added 2026-12-01)
+- The app shell frames two areas, named in its top bar, each with its own rail. **Community** (public): the public projects directory and each public project's page (Phase 18B's page is its about page; no README is fetched), forums, showcases and guides; writing in them still needs a verified account. **Account Center** (members only): Account settings (profile, email, password, two-factor, connected accounts, API tokens), the member's own projects and their team pages, bug reports, notifications and, for moderators, moderation. The bar links both areas; the Account Center's only for a signed-in member.
+- Guides: a title, a one-line summary, a topic from a fixed list and a Markdown body (CommonMark, tables, strikethrough; raw HTML off; images not allowed; links only to http(s), mailto and the Hub's own paths; Luau code highlighted like the docs). **Official** guides are written by staff holding a dedicated permission and badged as Axcenity's; **community** guides are written by verified, unrestricted members, at most three new a day. Both are members' content: authors alone edit or delete their own (others 404), reportable, on the moderation queue, hidden and removed ones seen by staff only.
 
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.

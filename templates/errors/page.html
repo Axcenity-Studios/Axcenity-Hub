@@ -10,7 +10,8 @@
     <img src="{% static 'brand/wordmark-white.png' %}" alt="Axcenity" width="77" height="24" class="logo-img h-5 w-auto">
   </a>
 </header>
-<main id="content" tabindex="-1" class="err grid-bg" data-error="{{ kind }}">
+<main id="content" tabindex="-1" class="err grid-bg ambient-host" data-error="{{ kind }}" data-drop="error">
+  <div class="ambient" aria-hidden="true" data-ambient></div>
   <section class="err-panel panel" aria-labelledby="error-title">
     <div class="err-bar">
       <span class="tb-chip tb-chip-current">{{ copy.eyebrow }} {{ page.status }}</span>

@@ -1,0 +1,95 @@
+/*
+  The ambient glow: big, loose drops of lava-lamp wax behind every page, the
+  Toolbox's and the Hub's (docs/frontend/theme.md, "The ambient glow"; user
+  requests, 2026-11-05, then 2026-12-01 for every page). Imported once by
+  styles/source.css.
+
+  static/js/ambient.js fills each <div class="ambient" data-ambient> with drops,
+  about one per 650 px of page, and gives each its own shape, two-colour gradient,
+  size, drift path, speed and phase through custom properties. Only transforms
+  animate. Reduced motion keeps the arrangement, still.
+
+  Colour rules (tests/test_ambient.py):
+  - Each section has one trio of vivid drop colours, set by [data-drop] on the
+    element that holds the layer. They are decoration only, used nowhere but the
+    palette lines below, and never an editor, accent or asset-type colour.
+  - The chrome (bars, rails, sidebars, panels) stays monochrome and opaque; the
+    glow shows only through the page's own background.
+*/
+
+/* ---------- Palettes, one trio per section ---------- */
+/* The Toolbox's pages (#content in templates/toolbox/base.html). */
+[data-drop="home"]        { --drop-a: #FF4FA3; --drop-b: #FFC23D; --drop-c: #2EE6C5; }
+[data-drop="discover"]    { --drop-a: #2ED8FF; --drop-b: #B04DFF; --drop-c: #FF5CC8; }
+[data-drop="library"]     { --drop-a: #FFD93D; --drop-b: #FF6A4D; --drop-c: #FF3D8B; }
+[data-drop="packs"]       { --drop-a: #9BF03B; --drop-b: #2FC8FF; --drop-c: #C15CFF; }
+[data-drop="account"]     { --drop-a: #FF5C8A; --drop-b: #8F5CFF; --drop-c: #3EE6E0; }
+[data-drop="settings"]    { --drop-a: #4DE1FF; --drop-b: #FF7AD9; --drop-c: #B8FF4D; }
+[data-drop="attribution"] { --drop-a: #FFE14D; --drop-b: #FF4D6D; --drop-c: #4DFFB8; }
+/* The Hub's sections (shell_tags.page_drop; the entrance and error pages name theirs). */
+[data-drop="hub"]           { --drop-a: #3D8BFF; --drop-b: #FF4FD8; --drop-c: #FFB23D; }
+[data-drop="docs"]          { --drop-a: #4DFFD2; --drop-b: #4D7CFF; --drop-c: #C77DFF; }
+[data-drop="projects"]      { --drop-a: #FF8A3D; --drop-b: #FFE04D; --drop-c: #3DDCFF; }
+[data-drop="forums"]        { --drop-a: #7CFF6B; --drop-b: #FF5CA8; --drop-c: #5C7CFF; }
+[data-drop="showcases"]     { --drop-a: #FF3DB4; --drop-b: #FFB84D; --drop-c: #9D5CFF; }
+[data-drop="reports"]       { --drop-a: #FF9E4D; --drop-b: #4DFFE6; --drop-c: #E04DFF; }
+[data-drop="moderation"]    { --drop-a: #5CFFB0; --drop-b: #5CA8FF; --drop-c: #FFD45C; }
+[data-drop="notifications"] { --drop-a: #FF6BD6; --drop-b: #6BE4FF; --drop-c: #D4FF6B; }
+[data-drop="entrance"]      { --drop-a: #6B8CFF; --drop-b: #FF6BB5; --drop-c: #6BFFC4; }
+[data-drop="error"]         { --drop-a: #FF7A4D; --drop-b: #FF3D6E; --drop-c: #8F5CFF; }
+
+/* ---------- The layer and its drops ---------- */
+.ambient { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0.34; }
+/* Each blob is a drop of lava-lamp wax (user requests, 2026-11-05: water drops,
+   then bigger, looser and faster, like a lava lamp). The outer span rises and
+   falls a long way between three waypoints (ambient-drift), stretching tall
+   as it travels and squashing wide as it turns, as wax does. Inside it the
+   drop's body (.ambient-drop) wobbles loosely (ambient-wobble), stretching one
+   way as it squashes the other, with its light off-centre. Two thin shells
+   (.ambient-shell) follow the same wobble a beat and two beats behind, like
+   the layered edges of a drop settling. */
+.ambient-blob { position: absolute; top: var(--top); left: var(--left); width: var(--size);
+  aspect-ratio: var(--aspect); translate: -50% -50%; will-change: transform;
+  animation: ambient-drift var(--drift) cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--delay) infinite alternate; }
+.ambient-blob > i { position: absolute; inset: 0; border-radius: var(--shape); will-change: transform;
+  animation: ambient-wobble var(--wobble) ease-in-out var(--delay) infinite; }
+.ambient-drop { opacity: var(--alpha); filter: blur(var(--blur)); mix-blend-mode: screen;
+  background: radial-gradient(farthest-side at var(--hx) var(--hy), var(--from),
+    color-mix(in srgb, var(--to) 85%, transparent) 60%, transparent 100%); }
+.ambient-blob > .ambient-shell { inset: -8%; opacity: 0.55; filter: blur(4px);
+  border: 2px solid color-mix(in srgb, var(--from) 28%, transparent);
+  background: color-mix(in srgb, var(--to) 5%, transparent);
+  animation-delay: calc(var(--delay) - 0.5s); }
+.ambient-blob > .ambient-shell + .ambient-shell { inset: -18%; opacity: 0.3;
+  animation-delay: calc(var(--delay) - 1s); }
+@keyframes ambient-drift {
+  0%   { transform: translate(0, 0) scale(var(--flat), var(--squat)); }
+  30%  { transform: translate(var(--x1), var(--y1)) scale(var(--thin), var(--tall)); }
+  65%  { transform: translate(var(--x2), var(--y2)) scale(var(--thin), var(--tall)); }
+  100% { transform: translate(var(--x3), var(--y3)) scale(var(--flat), var(--squat)); } }
+@keyframes ambient-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1, 1); }
+  22%  { transform: rotate(calc(var(--spin) * 0.35)) scale(var(--wa), var(--wb)); }
+  48%  { transform: rotate(calc(var(--spin) * 0.7)) scale(var(--wb), var(--wa)); }
+  74%  { transform: rotate(var(--spin)) scale(var(--wc), var(--wd)); } }
+
+/* ---------- On the Hub's pages ----------
+   The Hub's shells put the layer first inside an .ambient-host (the marketing shell
+   wraps its <main> and footer, the app shell's and the entrance's <main>, the error
+   page's). The host is its own stacking context, so the layer (z-index -1) paints
+   over the host's background and grid dots but under every part of the page,
+   without the page's elements needing a z-index of their own. */
+.ambient-host { position: relative; isolation: isolate; }
+.ambient-host > .ambient { z-index: -1; }
+
+/* ---------- Light mode ----------
+   Screen blending lightens, so on the storm grey it would wash the ink out;
+   multiply keeps the glow's colour as a soft tint instead. */
+html[data-scheme="light"] {
+  & .ambient-drop { mix-blend-mode: multiply; }
+  & .ambient { opacity: 0.24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob, .ambient-blob > i { animation: none; }
+}

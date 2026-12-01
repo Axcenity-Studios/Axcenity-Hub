@@ -742,7 +742,7 @@ def test_the_admin_is_read_only(admin_client):
 @pytest.mark.django_db
 def test_the_rail_and_the_footer_lead_to_showcases():
     html = Client().get(reverse("showcases:list")).content.decode()
-    assert 'class="app-bar"' in html
+    assert 'class="app-site-nav"' in html
     rail = html[html.index('id="app-rail"') :]
     assert re.search(
         rf'href="{reverse("showcases:list")}" class="app-rail-link" aria-current="page"', rail

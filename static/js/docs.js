@@ -98,9 +98,13 @@
     // (a class deep in the API reference would otherwise sit below its fold).
     var box = nav.closest(".docs-sidebar");
     var current = nav.querySelector('.docs-link[aria-current="page"]');
+    // Measured once the stylesheet has loaded (axStyled, base.html), or Firefox flashes the
+    // page unstyled.
     if (box && current && wide.matches) {
-      var offset = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      if (offset > box.clientHeight - 48) box.scrollTop += offset - box.clientHeight / 3;
+      (window.axStyled || function (fn) { fn(); })(function () {
+        var offset = current.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (offset > box.clientHeight - 48) box.scrollTop += offset - box.clientHeight / 3;
+      });
     }
   }
 })();

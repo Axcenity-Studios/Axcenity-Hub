@@ -4,7 +4,8 @@
 // headline shows its first phrase and the stage shows the first pillar.
 // Under reduced motion nothing rotates, reveals or plays; the stage still follows the
 // pillars, instantly (the stylesheet turns every transition off).
-(function () {
+// It measures the page, so it starts once the stylesheet has loaded (axStyled, base.html).
+(window.axStyled || function (fn) { fn(); })(function () {
   var root = document.documentElement;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var observes = "IntersectionObserver" in window;
@@ -140,4 +141,4 @@
     });
     pillars.dataset.live = "";
   }
-})();
+});

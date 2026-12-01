@@ -84,16 +84,24 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
     assert page.evaluate(
         "[...document.querySelectorAll('img.app-avatar')].every(img => img.complete && img.naturalWidth === 256)"
     )
-    # The account menu opens and holds the sign-out button; nothing pushes the page sideways.
-    page.click(".app-user-button")
-    assert page.locator(".app-user-menu").get_by_role("link", name="Account settings").is_visible()
+    # Sign out sits at the foot of the Account Center's rail (folded on a phone); the site
+    # nav marks the Account Center; nothing pushes the page sideways.
+    assert (
+        page.locator("#site-nav a[aria-current=page]").first.inner_text() == "Account center"
+        or phone
+    )
+    if phone:
+        page.click(".app-rail-toggle")
     assert page.get_by_role("button", name="Sign out").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert page.evaluate(
-        "[...document.querySelectorAll('.app-user-menu, .app-panel')]"
+        # The folded phone menu's links are laid out off to the side until it opens.
+        "[...document.querySelectorAll('#site-nav a:not(.nav-menu a), #site-nav summary, .app-panel')]"
+        ".filter(box => box.offsetParent)"
         ".every(box => box.getBoundingClientRect().right <= innerWidth + 0.5)"
     )
-    page.evaluate("document.querySelector('.app-user').open = false")  # a clear screenshot
+    if phone:
+        page.click(".app-rail-toggle")  # a clear screenshot
     page.screenshot(path=f"screenshots/accounts/profile-{width}-{scheme}.png", full_page=True)
 
     # Every other tab: its own tab current, centred, nothing sideways.
@@ -109,7 +117,8 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
             ".every(box => box.getBoundingClientRect().right <= innerWidth + 0.5)"
         )
         page.screenshot(path=f"screenshots/accounts/{name}-{width}-{scheme}.png", full_page=True)
-    page.click(".app-user-button")
+    if phone:
+        page.click(".app-rail-toggle")
 
     # Signing out returns to Home, signed out: the nav offers Sign in again.
     page.get_by_role("button", name="Sign out").click()

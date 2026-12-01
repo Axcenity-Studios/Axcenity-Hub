@@ -1,9 +1,10 @@
 # Theme: colour, light and dark, fonts, branding and motion
 
-All colour lives in `styles/source.css`. `tests/test_theme.py`,
-`tests/test_shell.py` and `tests/test_theme_switch.py` enforce every rule
+All colour lives in `styles/source.css`, except the ambient glow's
+(`styles/ambient.css`, below). `tests/test_theme.py`, `tests/test_shell.py`,
+`tests/test_theme_switch.py` and `tests/test_ambient.py` enforce every rule
 here. Ported from the Axcenity Toolbox's theme foundation; its type
-colours and page glows are not part of the Hub.
+colours are not part of the Hub.
 
 ## The palette
 
@@ -67,6 +68,34 @@ Its hex values appear only on the token lines (tested). On dark the
 primary button's text is `#171717`: white on `#19A0FF` is 2.8:1 and fails
 AA. On light it's white (5.8:1).
 
+## The ambient glow
+
+Every page, the Toolbox's and the Hub's, has the Toolbox's backdrop: the
+`.grid-bg` dots and big, loose drops of lava-lamp wax drifting behind the
+page. `styles/ambient.css` (imported once by `source.css`) holds the rules;
+`static/js/ambient.js` (every page, from `base.html`, after the shell's
+`head` block so htmx is there) fills each `<div class="ambient"
+data-ambient>` with drops, about one per 650 px of page, each with its own
+shape, colours, size, path and speed. Only transforms animate; reduced
+motion keeps the drops still.
+
+- **Palettes:** one trio of vivid colours per section, `--drop-a/-b/-c` on
+  `[data-drop="…"]`. The Toolbox's pages set it on `#content` from
+  `active_nav`. The Hub's shells use `{% page_drop %}`
+  (`shell_tags.PAGE_DROPS`, by URL namespace; `hub` otherwise); the
+  entrance is `entrance` and the error page `error`. The colours are
+  decoration only: they appear only on the palette lines and are never an
+  editor, accent or asset-type colour (tested). A new section adds its
+  trio to `ambient.css` and `PALETTES` in `test_ambient.py`.
+- **On the Hub's pages** the layer is the first child of an
+  `.ambient-host`, its own stacking context, so the layer (`z-index: -1`)
+  paints over the host's dots and under the page without the page needing
+  a z-index. The marketing shell's host wraps `<main>` and the footer (the
+  footer has no fill of its own); the app shell's, the entrance's and the
+  error page's is their `<main>`. The bars, rails and panels stay opaque
+  and monochrome.
+- **Light mode:** the drops multiply instead of screen, at 0.24 opacity.
+
 ## Contrast
 
 `test_theme.py` reads every token's value in both modes from the
@@ -104,6 +133,13 @@ means adding its row to `TEXT_PAIRS` or `NON_TEXT_PAIRS`.**
   `matchMedia("(prefers-color-scheme: light)")` and follows it live. The
   script also resets any unknown choice to System. Without JavaScript,
   System is dark.
+- **No unstyled flash:** Firefox runs deferred and module scripts without
+  waiting for stylesheets, and a script that measures the page before the CSS
+  arrives makes it paint raw HTML first. The same `<head>` script defines
+  `axStyled(fn)`, which runs `fn` once the stylesheet's `onload` (or
+  `onerror`) has fired; every script that measures at start-up begins through
+  it (`home.js`, `ambient.js`, `docs.js`'s sidebar, the reel's `loops/main.js`).
+  A new one must too.
 - **The switch:** the nav's `#theme-toggle` (monitor, sun or moon icon)
   steps System → Light → Dark. `shell.js` switches at once and writes the
   cookie with the same attributes (`Secure` on HTTPS). Without

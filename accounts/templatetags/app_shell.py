@@ -1,4 +1,4 @@
-"""The app shell's rail, Account settings' tabs and header (templates/app/shell.html,
+"""The app shell's areas and rail, Account settings' tabs and header (templates/app/shell.html,
 templates/accounts/base.html)."""
 
 from allauth.mfa.models import Authenticator
@@ -28,10 +28,33 @@ def page_key(view_name: str) -> str:
     return "two_factor" if view_name.startswith("mfa_") else ""
 
 
-def rail_key(view_name: str) -> str:
-    """The rail item a view belongs to: every account tab is Account settings."""
+def rail_key(view_name: str, area: str = strings.AREA_ACCOUNT) -> str:
+    """The rail item a view belongs to: every account tab is Account settings, except those
+    with an item of their own; in Community, a project's page is the directory's."""
     key = page_key(view_name)
-    return "account" if key in ACCOUNT_PAGES else key
+    if key in ACCOUNT_PAGES and key not in strings.RAIL_OWN_TABS:
+        return "account"
+    if area == strings.AREA_COMMUNITY and key == "projects":
+        return "explore"
+    return key
+
+
+def area_of(view_name: str) -> str:
+    """The area a view's page is in: Community for its namespaces and views
+    (`strings.COMMUNITY_NAMESPACES`, `strings.COMMUNITY_VIEWS`), else the Account Center."""
+    namespace = view_name.split(":", 1)[0] if ":" in view_name else ""
+    if namespace in strings.COMMUNITY_NAMESPACES or view_name in strings.COMMUNITY_VIEWS:
+        return strings.AREA_COMMUNITY
+    return strings.AREA_ACCOUNT
+
+
+def current_area(context) -> str:
+    """The page's area: what its view set as `app_area` (a project's page knows which page it
+    rendered), else its view's (`area_of`)."""
+    area = context.get("app_area")
+    if area in (strings.AREA_COMMUNITY, strings.AREA_ACCOUNT):
+        return area
+    return area_of(current_view(context))
 
 
 def current_view(context) -> str:
@@ -47,13 +70,24 @@ def items(entries, current: str) -> list[dict]:
 
 
 @register.simple_tag(takes_context=True)
+def app_area(context) -> str:
+    """The page's area, "community" or "account": the site nav marks its link current."""
+    return current_area(context)
+
+
+@register.simple_tag(takes_context=True)
 def app_rail(context) -> list[dict]:
-    """The rail's sections (Workspace; Moderation for moderators, its Queue item with the
-    queue's length as `count`; then Account for a signed-in member): each a heading and its
-    items, each item with its URL and whether it's the current page."""
+    """The rail's sections for the page's area, each a heading and its items, each item with
+    its URL and whether it's the current page. Community: its one section. The Account
+    Center: Workspace; Moderation for moderators, its Queue item with the queue's length as
+    `count`; then Account for a signed-in member."""
     from moderation.services import can_moderate, waiting_count  # moderation needs accounts
 
-    current = rail_key(current_view(context))
+    area = current_area(context)
+    current = rail_key(current_view(context), area)
+    if area == strings.AREA_COMMUNITY:
+        sections = [(strings.RAIL_COMMUNITY_HEADING, items(strings.RAIL_COMMUNITY, current))]
+        return [{"heading": heading, "items": entries} for heading, entries in sections]
     user = context.get("user")
     sections = [(strings.RAIL_HUB_HEADING, items(strings.RAIL_HUB, current))]
     if can_moderate(user):

@@ -14,7 +14,8 @@
     {% include "partials/theme_switch.html" %}
   </div>
 </header>
-<main id="content" tabindex="-1" class="entrance grid-bg">
+<main id="content" tabindex="-1" class="entrance grid-bg ambient-host" data-drop="entrance">
+  <div class="ambient" aria-hidden="true" data-ambient></div>
   <div class="entrance-panel panel">
     {% include "partials/messages.html" %}
     {% block content %}{% endblock %}

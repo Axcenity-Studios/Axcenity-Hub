@@ -13,7 +13,7 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
 | `catalog/templates/catalog/`, `packs/templates/packs/` | The pages and their HTMX `partials/` |
 | `catalog/templatetags/toolbox_shell.py` | `page_icon` (a section's icon), `provider_status_list` and `member_saved_count` (the status bar, run only on Toolbox pages) |
 | `catalog/templatetags/catalog_extras.py` | The pages' filters |
-| `static/toolbox/js/` | `shell.js`, `motion.js`, `ambient.js`, `scroll-ruler.js`, `card-actions.js`, `entry-drawer.js`, `entry-files.js`, `bundle-download.js`, `pack-sort.js`, `sound-preview.js`, `password-toggle.js` |
+| `static/toolbox/js/` | `shell.js`, `motion.js`, `scroll-ruler.js`, `card-actions.js`, `entry-drawer.js`, `entry-files.js`, `bundle-download.js`, `pack-sort.js`, `sound-preview.js`, `password-toggle.js` |
 | `styles/toolbox.css` | The Toolbox's styles, imported once by `styles/source.css` |
 
 ## The shell on the Hub's document
@@ -25,7 +25,7 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
   scripts) and `body` blocks.
 - **Layout, top to bottom:** the Hub's site nav (`partials/site_nav.html`, the same bar
   as every marketing page: wordmark, Engine, Features, Toolbox, Docs, Community, theme,
-  Sign in or Account, Download), then the Toolbox's sidebar (Discover, Library, Packs,
+  bell, Sign in or Account center, Download), then the Toolbox's sidebar (Discover, Library, Packs,
   Attribution; the page's own panel; Account and Settings) beside the content, then the
   status bar. There is no second top bar. The nav is in the flow and always solid here
   (`#app #site-nav`); its links come from `content.site_nav()` through the
@@ -54,11 +54,14 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
   icons; `toolbox.css` redefines none of them.
 - Rules that would reach Hub pages are scoped to the shell: `#app .input`,
   `#app .textarea`, `#app .grid-bg` (the finer 20 px dots), `#app #content`'s view-transition
-  name. `#content[data-drop]` and `[data-surface]` only match the Toolbox's `<main>`.
+  name. `[data-surface]` only matches the Toolbox's `<main>`.
 - **Colour:** the chrome is monochrome. The four asset types (`--color-texture`, `-hdri`,
   `-model`, `-sound`, in `toolbox.css`'s `@theme`, with on-light values under
   `html[data-scheme="light"]`) mean type and nothing else. Each page's glow
-  (`#content[data-drop="…"]`, three colours each) is the only other colour.
+  (`data-drop` on `#content`, from `active_nav`) is the only other colour; the glow is
+  the Hub's, shared by every page (`styles/ambient.css`,
+  [theme.md](theme.md#the-ambient-glow)). `toolbox.css` keeps only its stage
+  (`.content-stage`) and the showcase surface's stronger glow.
 - Hover styles wait for `html[data-pointer]` (the Hub's hover gate) except the Toolbox's
   own orbit and card hovers, as in the standalone Toolbox.
 

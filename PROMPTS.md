@@ -28,6 +28,63 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-01 — Axcenity Hub: the Toolbox's lava-lamp glow on every page
+
+### Prompts
+
+1. "Ok the toolbox has the coll looking background lava lamp decorator and other themes can
+   you format the appearance of the rest of the pages to match the toolbox pages"
+2. "go ahead and append the session to PROMPTS.md"
+
+### Summary
+
+- **Outcome:** Every Hub page now has the Toolbox's backdrop: the dot grid and the
+  lava-lamp ambient glow, with one colour trio per section. That covers the marketing pages
+  (Home, Download, Credits), the docs, the app shell (projects, forums, showcases, reports,
+  moderation, notifications, account), the entrance and the error pages. Not committed.
+  Tests: 3151 fast passed (4 skipped); the Home, accounts and error browser tests (24)
+  passed. Ruff clean. Checked in a headless browser in dark and light.
+  - The glow's rules moved from `toolbox.css` to a new `styles/ambient.css` (imported once
+    by `source.css`). It holds the Toolbox's seven palettes and ten new Hub ones (`hub`,
+    `docs`, `projects`, `forums`, `showcases`, `reports`, `moderation`, `notifications`,
+    `entrance`, `error`; account pages reuse the Toolbox's `account`). Its selectors are now
+    `[data-drop="…"]` rather than `#content[data-drop="…"]`. `toolbox.css` keeps only
+    `.content-stage` and the showcase surface's stronger glow.
+  - `ambient.js` moved from `static/toolbox/js/` to `static/js/` and loads on every page
+    from `base.html`, after the `head` block so htmx is already there on boosted pages.
+  - The new `{% page_drop %}` tag (`shell_tags.PAGE_DROPS`) picks a palette from the URL
+    namespace; allauth's pages under `/accounts/` get `account`, and anything else `hub`.
+  - The Hub's shells put the layer first inside an `.ambient-host` (`isolation: isolate`,
+    with the layer at `z-index: -1`), so it paints over the grid and under the page without
+    the page's elements needing a z-index. The marketing shell's host wraps `<main>` and the
+    footer, and the footer lost its `bg-app` so the glow shows through it. The app shell's,
+    entrance's and error page's host is their `<main>`. The bars, rails and panels stay
+    opaque and monochrome.
+  - Tests: the glow's tests moved from `tests/toolbox/test_theme.py` and `test_shell.py`
+    into a new `tests/test_ambient.py`, which also checks each palette, that the drop
+    colours appear only on the palette lines and never match an editor, accent or
+    asset-type colour, and that every shell has one layer on a host. Docs: a new "The
+    ambient glow" section in `docs/frontend/theme.md`, and `FRONTEND.md` and
+    `toolbox-app.md` updated.
+- **Deviations:** None asked. The request was read as "match the Toolbox's backdrop": the
+  Toolbox's sidebar layout, page headers with framed icons, faint corner mark and brand
+  signature were not carried over, and were offered as follow-ups. `theme.md` had said the
+  Toolbox's page glows were not part of the Hub; that rule was changed at the user's
+  request.
+- **Sideways:**
+  - The first full run had 12 failures. Most came from the new test's helper, which read
+    the layer's own `<div` instead of its host's opening tag. Three older tests needed new
+    expectations: the entrance's class list, the `ambient.js` path, and `.ambient`'s opacity
+    (now in `ambient.css`). The marketing-shell test hit the network on `/download/`
+    (GitHub's releases API), so `/download/` was dropped from it rather than mocked; it
+    uses the same shell as Home and Credits.
+  - The first screenshot script timed out waiting for `networkidle` on Home, whose film
+    keeps loading; it switched to `domcontentloaded`. Without a theme cookie the headless
+    browser rendered Home in light mode.
+  - At the top of Home the hero film covers the glow, which shows only from the first
+    section below it. Short app-shell pages get only one or two drops, as short Toolbox
+    pages do.
+
 ## 2026-12-01 — Axcenity Hub: Phase 18A/18B, report photos and public projects
 
 ### Prompts

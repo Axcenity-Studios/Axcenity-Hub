@@ -34,11 +34,27 @@
       if (query.addEventListener) query.addEventListener("change", apply);
       window.axScheme = { apply: apply };
     })();
+    // axStyled(fn): run fn once the stylesheet below has loaded (or failed). Scripts that
+    // measure the page start through it: Firefox runs deferred and module scripts without
+    // waiting for stylesheets, and a measurement before the CSS arrives makes it paint the
+    // page unstyled first (a flash of raw HTML).
+    (function () {
+      var waiting = [], styled = false;
+      window.axStyled = function (fn) { if (styled) fn(); else waiting.push(fn); };
+      window.axStyled.done = function () {
+        if (styled) return;
+        styled = true;
+        waiting.splice(0).forEach(function (fn) { fn(); });
+      };
+    })();
   </script>
   {# Versioned URLs (?v=<last change>), so a browser never keeps running an old copy. #}
-  <link rel="stylesheet" href="{% versioned_static 'css/tailwind.css' %}">
+  <link rel="stylesheet" href="{% versioned_static 'css/tailwind.css' %}" onload="axStyled.done()" onerror="axStyled.done()">
   <script src="{% versioned_static 'js/shell.js' %}" defer></script>
   {% block head %}{% endblock %}
+  {# The ambient glow's drops (styles/ambient.css), after the head block so a shell's htmx #}
+  {# is already there: boosted and swapped pages get their drops too.                      #}
+  <script src="{% versioned_static 'js/ambient.js' %}" defer></script>
 </head>
 <body class="bg-app text-fg"{% block body_attrs %}{% endblock %}>
 {% block body %}{% endblock %}

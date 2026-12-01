@@ -2,6 +2,7 @@
 
 import mimetypes
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
@@ -89,7 +90,7 @@ def test_sign_in_links_to_the_sign_in_page_until_signed_in(home, client, django_
     client.force_login(user)
     nav = _nav(client.get("/").content.decode())
     profile = reverse("accounts:profile")
-    assert len(re.findall(rf'<a href="{profile}"[^>]*>Account</a>', nav)) == 2
+    assert len(re.findall(rf'<a href="{profile}"[^>]*>Account center</a>', nav)) == 2
     assert sign_in not in nav
 
 
@@ -311,7 +312,11 @@ def test_every_animation_names_real_keyframes():
 
 def test_the_stylesheet_and_script_carry_a_version(home, tmp_path, settings):
     head = home.split("</head>", 1)[0]
-    assert re.search(r'<link rel="stylesheet" href="/static/css/tailwind\.css(\?v=\d+)?">', head)
+    assert re.search(
+        r'<link rel="stylesheet" href="/static/css/tailwind\.css(\?v=\d+)?"'
+        r' onload="axStyled\.done\(\)" onerror="axStyled\.done\(\)">',
+        head,
+    )
     assert re.search(r'<script src="/static/js/shell\.js\?v=\d+" defer></script>', head)
 
 
@@ -328,3 +333,20 @@ def test_versioned_static_follows_the_file_and_skips_missing_ones(tmp_path, sett
     settings.STATICFILES_DIRS = [folder]
     assert versioned_static("js/probe.js") == "/static/js/probe.js?v=1700000000"
     assert versioned_static("js/missing.js") == "/static/js/missing.js"
+
+
+def test_scripts_that_measure_the_page_wait_for_the_stylesheet(client):
+    """Firefox runs deferred and module scripts without waiting for stylesheets; a script
+    that measures the page before the CSS arrives makes it paint raw HTML first. So the
+    stylesheet signals `axStyled` when it loads, and every start-up measurement waits."""
+    html = client.get("/").content.decode()
+    head = html[: html.index("</head>")]
+    assert head.index("window.axStyled = function") < head.index('rel="stylesheet"')
+    static = Path(settings.BASE_DIR) / "static"
+    for path, start in [
+        ("js/home.js", "(window.axStyled || function (fn) { fn(); })(function () {"),
+        ("js/ambient.js", "window.axStyled(function () { setUp(root); })"),
+        ("js/docs.js", "(window.axStyled || function (fn) { fn(); })(function () {"),
+        ("reel/loops/main.js", "const whenStyled = window.axStyled || ((fn) => fn());"),
+    ]:
+        assert start in (static / path).read_text(), path

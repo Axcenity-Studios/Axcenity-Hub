@@ -231,9 +231,12 @@ def review_context(request, project: Project, *, role, form=None) -> dict:
 def public_context(request, project: Project, *, form=None) -> dict:
     """What a public project's page shows someone outside its team: the project, its
     repository only while public on GitHub, its reviews, and the ways to send its team a
-    bug report or feedback. Never the setup, the webhook, team controls or a GitHub call."""
+    bug report or feedback. Never the setup, the webhook, team controls or a GitHub call.
+    It's a Community page (the app shell's area), where the team's page is the Account
+    Center's."""
     about = f"{reverse('reports:bug_create')}?about={project.slug}"
     return {
+        "app_area": "community",
         "text": strings,
         "project": project,
         "link": public_repository(project),

@@ -1,8 +1,8 @@
-// The ambient glow (base.html's <div class="ambient" data-ambient>): big, loose
-// drops of lava-lamp wax in the page's three drop colours, scattered at random
-// through the whole content area, however long the page is (user requests,
-// 2026-11-05: fluid, random and subtle; then bigger and like water drops; then
-// bigger, looser and faster, like a lava lamp).
+// The ambient glow (<div class="ambient" data-ambient> in every shell: the Toolbox's
+// and the Hub's): big, loose drops of lava-lamp wax in the section's three drop
+// colours, scattered at random through the whole page, however long it is (user
+// requests, 2026-11-05: fluid, random and subtle; then bigger and like water drops;
+// then bigger, looser and faster, like a lava lamp; 2026-12-01: on every page).
 //
 // Every page load rolls a new arrangement. Drops are spread down the page in
 // bands, about one per 650 px, so a long page gets as many as it needs, and a
@@ -11,7 +11,7 @@
 // rising-and-falling path (stretching tall as it travels, squashing wide as it
 // turns, like wax), loose wobble (squash one way, stretch the other), speeds and
 // starting point in its cycle, so no two move alike.
-// The CSS (styles/source.css, "Ambient glow") reads the custom properties set
+// The CSS (styles/ambient.css) reads the custom properties set
 // here and animates transforms only. Reduced motion keeps the arrangement, still.
 (function () {
   var BAND = 650; // px of page per drop, roughly
@@ -118,6 +118,12 @@
     });
   }
 
-  if (window.htmx) htmx.onLoad(setUp);
-  document.addEventListener("DOMContentLoaded", function () { setUp(document); });
+  // Measuring the page waits for the stylesheet (axStyled, base.html), or Firefox flashes
+  // the page unstyled; a boosted swap's styles are already there.
+  function whenStyled(root) {
+    if (window.axStyled) window.axStyled(function () { setUp(root); });
+    else setUp(root);
+  }
+  if (window.htmx) htmx.onLoad(whenStyled);
+  document.addEventListener("DOMContentLoaded", function () { whenStyled(document); });
 })();

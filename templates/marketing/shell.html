@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% load shell_tags %}
 {# The marketing shell: the fixed nav, full-bleed sections, and the four-column footer. #}
 {# Views using it mix in marketing.views.MarketingPageMixin for the nav and footer data. #}
+{# The Toolbox's backdrop runs behind the page and its footer: the grid dots and the     #}
+{# ambient glow in this section's colours (styles/ambient.css).                          #}
 {% block body %}
 <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-sm">Skip to content</a>
 {% include "partials/site_nav.html" %}
+<div class="ambient-host grid-bg" data-drop="{% page_drop %}">
+<div class="ambient" aria-hidden="true" data-ambient></div>
 <main id="content" tabindex="-1">
   {% block content %}{% endblock %}
 </main>
 {% include "partials/site_footer.html" %}
+</div>
 {% endblock %}

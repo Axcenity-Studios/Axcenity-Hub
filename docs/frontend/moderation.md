@@ -26,8 +26,8 @@ pages get it as `text`.
   checkbox; its fields (`[data-warn-fields]`) are hidden until it's ticked
   (`.mod-warn:not(:has(:checked))`), so without `:has()` they simply always show. A
   re-rendered form keeps the toggle ticked and its fields open.
-- **The bell** (`.app-bell`, `templates/app/shell.html`): every signed-in page's bar, before
-  the account menu, links to `/notifications/`; its label says the unread count, which shows
+- **The bell** (`.app-bell`, `templates/partials/site_nav.html`): in the site nav on every
+  page for a signed-in member, links to `/notifications/`; its label says the unread count, which shows
   as `.app-bell-count` when there's one or more.
 - **Actions** are plain forms that post and come back to the page with a message ("Hid the
   post. Warned spammer.", "Restricted spammer until 6 December 2026, 14:05."). Choosing

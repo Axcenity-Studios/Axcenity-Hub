@@ -112,7 +112,7 @@ def test_every_page_has_the_hubs_site_nav_above_the_sidebar(client, name):
 def test_a_member_sees_account_in_the_site_nav(member_client):
     nav = member_client.get(reverse("catalog:library")).content.decode()
     nav = nav.split('id="site-nav"', 1)[1].split("</header>", 1)[0]
-    assert '<a href="/accounts/profile/" class="nav-sign-in">Account</a>' in nav
+    assert '<a href="/accounts/profile/" class="nav-sign-in">Account center</a>' in nav
     assert re.search(r'<a href="/toolbox/" class="nav-link" aria-current="page">Toolbox</a>', nav)
 
 
@@ -207,65 +207,13 @@ def test_ambient_glow_runs_through_the_whole_page(client):
     assert "drop-glow" not in html and "drop-blob" not in html
     source = _source()
     assert ".content-stage { position: relative; flex: 1 0 auto;" in source
-    ambient = re.search(r"\.ambient \{([^}]*)\}", source).group(1)
-    assert "inset: 0;" in ambient and "pointer-events: none;" in ambient
     assert ".drop-glow" not in source and "@keyframes drop-ripple" not in source
-
-
-def test_ambient_drops_are_big_loose_lava_lamp_wax():
-    """Each drop gets its own shape, colours, size, path, wobble, speed and phase from
-    ambient.js, so nothing moves in step; the CSS animates transforms only. The user
-    asked for bigger drops that move like water, then bigger, looser and faster, like
-    a lava lamp (2026-11-05)."""
-    script = (settings.BASE_DIR / "static" / "toolbox" / "js" / "ambient.js").read_text(
-        encoding="utf-8"
-    )
-    assert "Math.random()" in script
-    props = ("--top", "--left", "--size", "--shape", "--from", "--to", "--drift", "--delay")
-    for prop in (*props, "--wobble", "--wa", "--wb", "--hx", "--hy"):
-        assert f'"{prop}"' in script, prop
-    # Big: 620 px up to 1300 px across. One per band of page, more when the page grows.
-    assert "var size = whole(620, Math.max(720, Math.min(1300, width * 0.8)));" in script
-    assert "var BAND = 650;" in script
-    # Faster: 18-34 s to rise or fall, a 5-9 s wobble; and a long way up and down.
-    assert "var drift = whole(18, 34);" in script
-    assert 'between(5, 9).toFixed(1) + "s"' in script
-    assert '"--y" + i, Math.round(signed(180, 480))' in script
-    # Like wax: tall and thin while it travels, wide and squat as it turns.
-    for prop in ("--tall", "--thin", "--squat", "--flat"):
-        assert f'"{prop}"' in script, prop
-    assert "ResizeObserver" in script and "htmx.onLoad(setUp)" in script
-    # Water keeps its volume: as a drop stretches one way it squashes the other.
-    assert '"--wb", (2 - squash)' in script
-    # A drop's body and two shells that follow its wobble a beat behind.
-    assert script.count('layer("ambient-shell")') == 2 and 'layer("ambient-drop")' in script
-    source = _source()
-    blob = re.search(r"\.ambient-blob \{([^}]*)\}", source).group(1)
-    assert "animation: ambient-drift var(--drift)" in blob
-    body = re.search(r"\.ambient-blob > i \{([^}]*)\}", source).group(1)
-    assert (
-        "border-radius: var(--shape);" in body and "animation: ambient-wobble var(--wobble)" in body
-    )
-    drop = re.search(r"\.ambient-drop \{([^}]*)\}", source).group(1)
-    assert "filter: blur(var(--blur));" in drop and "at var(--hx) var(--hy)" in drop
-    assert "animation-delay: calc(var(--delay) - 0.5s);" in source
-    assert "animation-delay: calc(var(--delay) - 1s);" in source
-    drift = source.split("@keyframes ambient-drift {", 1)[1].split("} }", 1)[0]
-    assert (
-        "scale(var(--thin), var(--tall))" in drift and "scale(var(--flat), var(--squat))" in drift
-    )
-    for name in ("ambient-drift", "ambient-wobble"):
-        keyframes = source.split(f"@keyframes {name} {{", 1)[1].split("} }", 1)[0]
-        assert "transform:" in keyframes
-        assert not re.search(r"\b(top|left|width|height|border-radius):", keyframes)
-    reduced = source.split("@media (prefers-reduced-motion: reduce) {", 1)[1].split("\n}", 1)[0]
-    assert ".ambient-blob, .ambient-blob > i { animation: none; }" in reduced
+    # The glow itself (palettes, drops) is the Hub's: tests/test_ambient.py.
+    assert "\n.ambient {" not in source and "[data-drop=" not in source
 
 
 def test_glow_colours_come_only_from_the_page_drop_tokens():
-    script = (settings.BASE_DIR / "static" / "toolbox" / "js" / "ambient.js").read_text(
-        encoding="utf-8"
-    )
+    script = (settings.BASE_DIR / "static" / "js" / "ambient.js").read_text(encoding="utf-8")
     assert '["var(--drop-a)", "var(--drop-b)", "var(--drop-c)"]' in script
     assert not re.search(r"#[0-9A-Fa-f]{3,8}\b", script)
 
@@ -611,7 +559,8 @@ def test_showcase_is_expressive_and_work_is_restrained():
     assert "width: min(46rem, 62%)" in re.search(r"\.hero-mark \{([^}]*)\}", source).group(1)
     assert '#content[data-surface="showcase"] .ambient { opacity: 0.52; }' in source
     # Work: a subtler, slower glow and a smaller mark tucked into the corner.
-    assert "opacity: 0.34;" in re.search(r"\.ambient \{([^}]*)\}", source).group(1)
+    glow = (settings.BASE_DIR / "styles" / "ambient.css").read_text(encoding="utf-8")
+    assert "opacity: 0.34;" in re.search(r"\n\.ambient \{([^}]*)\}", glow).group(1)
     assert (
         '#content[data-surface="work"] .hero-mark { top: -3.5rem; right: -3rem; '
         "width: min(22rem, 30%); opacity: 0.06; }" in source
@@ -841,7 +790,11 @@ def test_scripts_and_the_stylesheet_carry_a_version(client):
     nothing (user report, 2026-11-05). Each URL now changes with its file."""
     html = client.get(reverse("packs:home")).content.decode()
     head = html.split("</head>", 1)[0]
-    assert re.search(r'<link rel="stylesheet" href="/static/css/tailwind\.css\?v=\d+">', head)
+    assert re.search(
+        r'<link rel="stylesheet" href="/static/css/tailwind\.css\?v=\d+"'
+        r' onload="axStyled\.done\(\)" onerror="axStyled\.done\(\)">',
+        head,
+    )
     scripts = re.findall(r'<script src="/static/toolbox/js/([\w-]+\.js)(\?v=\d+)?" defer>', head)
     assert scripts and all(version for _, version in scripts)
 

@@ -874,3 +874,73 @@ slugs; the bug form lists the member's own projects and adds a public one only w
 about it (`?about=`), so the list stays short; the team can report an abusive review of their
 project; a moderated review blocks its author from posting another there; reviews send no
 notifications and the API is unchanged.
+
+---
+
+## Phase 19: Community and the Account Center
+
+**User stories**: 85–90
+
+Requested 2026-12-01: every app page sat in one shell labelled "Account center", so a visitor reading the forums
+was shown an account page. Split in two: the areas (19A) only reorganise existing pages; guides (19B) add a new
+kind of members' content.
+
+---
+
+## Phase 19A: Two areas in the app shell
+
+### What to build
+
+The app shell marks one of two areas in the site nav (Community, and the Account Center only for a signed-in
+member), and shows that area's rail. **Community**: Projects (the public directory and public project pages),
+Forums, Showcases (Guides arrive in 19B); writing pages there (new post, new showcase, a review, reporting content)
+stay in Community. **Account Center**: Your projects and their team pages, Reports, Moderation (moderators), and
+Account: Account settings, Connected accounts, API tokens and Notifications. A page's area comes from its view
+(namespaces and named views listed as data), except a project's page, whose view says which page it rendered. The
+footer's Community column links the directory instead of "soon".
+
+### TDD behaviors
+
+1. Which area a page is in: Community for the public pages and the writing pages beside them, the Account Center
+   for everything else; a project's public page is Community, its team page the Account Center.
+
+### Acceptance criteria
+
+- [x] Community pages mark Community in the site nav and show only Community's rail; a signed-out visitor sees no Account Center link and nothing of the Account Center's rail
+- [x] Account Center pages mark the Account Center and show its rail; Connected accounts and API tokens are rail items of their own, still tabs of Account settings
+- [x] A project's public page is Community; its team page is the Account Center
+- [x] The top bar fits a 360 px phone without horizontal scroll
+- [x] Docs (`docs/frontend/app-shell.md`) describe the two areas
+
+Built 2026-12-01. Decided while building (user review): the app shell's own top bar gave way to
+the site nav, as the Toolbox's had, so every page shares one bar: its Community link marks
+Community, and "Account" became "Account center"; the bell joined the site nav, and Sign out
+moved to the foot of the Account Center's rail. The sign-in pages keep their slim bar. A
+Firefox flash of unstyled HTML on returning to Home was fixed by making start-up layout reads
+wait for the stylesheet (`axStyled`, `docs/frontend/theme.md`).
+
+---
+
+## Phase 19B: Guides
+
+### What to build
+
+A `guides` app at `/guides/` in Community: a list (search, kind (official or community), topic, sorts newest,
+oldest and title, pages), a guide's page, and writing, editing and deleting your own. A guide is a title, a summary,
+a topic from a fixed list and a Markdown body rendered safely (raw HTML off, no images, links only to http(s),
+mailto and the Hub's own paths, Luau highlighted). Staff holding `guides.publish_official` may mark their guide
+official; it shows Axcenity's badge. Guides are moderated content: reportable as `guide`, on the moderation queue,
+hidden and removed ones seen by staff only. Verified, unrestricted members write at most three guides a day.
+
+### TDD behaviors
+
+1. The Markdown boundary: raw HTML, images and unsafe link schemes never reach the page.
+2. Who may write what: only the permission's holders mark a guide official; only its author changes it (others 404); the daily limit.
+
+### Acceptance criteria
+
+- [ ] Guides list, page, write, edit and delete work, with and without JavaScript; the list's parameters are handled safely
+- [ ] Official and community guides are labelled; only the permission marks one official
+- [ ] Rendering refuses raw HTML, images and `javascript:`-style links; Luau is highlighted
+- [ ] Guides are reportable and moderated (hide, remove, restore, dismiss) like showcases; hidden and removed ones are invisible to all but staff
+- [ ] Guides is in Community's rail; docs describe the app (`docs/architecture/guides.md`, `docs/frontend/guides.md`)

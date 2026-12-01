@@ -13,16 +13,33 @@ UNVERIFIED_NOTICE = "Your email address isn't verified yet."
 TWO_FACTOR_ON = "On: an authenticator app"
 TWO_FACTOR_OFF = "Off"
 
-# The app shell's rail: sections of (key, label, URL name, icon), in order. Later phases
-# add items and sections. Every account page is one rail item, "account": its pages are the
-# tabs of Account settings (ACCOUNT_TABS).
+# The app shell frames two areas, each with its own rail, and the site nav marks its link
+# (marketing.content: Community, and "Account center" for a signed-in member): Community (the
+# public pages, and the writing beside them) and the Account Center (everything that needs an
+# account).
+AREA_COMMUNITY, AREA_ACCOUNT = "community", "account"
+# Community's pages: every view of these namespaces, and these views. A project's public page
+# says so itself (its view sets `app_area`); everything else is the Account Center.
+COMMUNITY_NAMESPACES = {"forums", "showcases"}
+COMMUNITY_VIEWS = {
+    "projects:explore",
+    "projects:review",
+    "projects:review_delete",
+    "reports:create",
+}
+
+# The rails: sections of (key, label, URL name, icon), in order. Every Account settings page
+# is the "account" item, except Connected accounts and API tokens, which have their own.
+RAIL_COMMUNITY_HEADING = "Community"
+RAIL_COMMUNITY = [
+    ("explore", "Projects", "projects:explore", "star"),
+    ("forums", "Forums", "forums:list", "chat"),
+    ("showcases", "Showcases", "showcases:list", "image"),
+]
 RAIL_HEADING = "Account"
 RAIL_HUB_HEADING = "Workspace"
 RAIL_HUB = [
-    ("projects", "Projects", "projects:list", "folder"),
-    ("explore", "Explore", "projects:explore", "star"),
-    ("forums", "Forums", "forums:list", "chat"),
-    ("showcases", "Showcases", "showcases:list", "image"),
+    ("projects", "Your projects", "projects:list", "folder"),
     ("reports", "Reports", "reports:bug_list", "flag"),
 ]
 # Moderators only (moderation.services.can_moderate).
@@ -33,7 +50,12 @@ RAIL_MODERATION = [
 ]
 RAIL_ACCOUNT = [
     ("account", "Account settings", "accounts:profile", "user"),
+    ("connections", "Connected accounts", "socialaccount_connections", "link"),
+    ("tokens", "API tokens", "accounts:tokens", "key"),
+    ("notifications", "Notifications", "notifications:list", "bell"),
 ]
+# Account settings' tabs that are rail items of their own.
+RAIL_OWN_TABS = {"connections", "tokens"}
 # Account settings' tabs: (key, label, URL name, icon), in order.
 ACCOUNT_TABS = [
     ("profile", "Profile", "accounts:profile", "user"),
@@ -62,6 +84,8 @@ PAGES = {
     # A member's own standing belongs to no rail item.
     "moderation:standing": "",
     "projects:explore": "explore",
+    "projects:review": "explore",
+    "projects:review_delete": "explore",
 }
 # Every page of these URL namespaces belongs to a rail item.
 RAIL_NAMESPACES = {
@@ -70,14 +94,12 @@ RAIL_NAMESPACES = {
     "showcases": "showcases",
     "reports": "reports",
     "moderation": "moderation",
+    "notifications": "notifications",
 }
 RAIL_LABEL = "Menu"
 SEE_STANDING = "See your standing"
 SIGN_OUT = "Sign out"
 SIGN_IN = "Sign in"
-APP_PLACE = "Account center"
-ACCOUNT_MENU = "Account menu"
-MENU_SETTINGS = "Account settings"
 
 # Account settings' header: who's signed in and the state of their account at a glance.
 SETTINGS_LABEL = "Account settings"

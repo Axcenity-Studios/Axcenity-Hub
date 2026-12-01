@@ -31,3 +31,31 @@ def site_nav_context() -> dict:
     from marketing import content
 
     return content.site_nav()
+
+
+# Each Hub section's ambient glow palette (styles/ambient.css), by URL namespace.
+# allauth's signed-in pages have no namespace and live under /accounts/.
+PAGE_DROPS = {
+    "documentation": "docs",
+    "projects": "projects",
+    "forums": "forums",
+    "showcases": "showcases",
+    "reports": "reports",
+    "moderation": "moderation",
+    "notifications": "notifications",
+    "accounts": "account",
+}
+
+
+@register.simple_tag(takes_context=True)
+def page_drop(context) -> str:
+    """The glow palette for the page being rendered: its section's, else the Hub's."""
+    request = context.get("request")
+    match = getattr(request, "resolver_match", None)
+    if match is None:
+        return "hub"
+    if match.namespace in PAGE_DROPS:
+        return PAGE_DROPS[match.namespace]
+    if not match.namespace and request.path.startswith("/accounts/"):
+        return "account"
+    return "hub"
