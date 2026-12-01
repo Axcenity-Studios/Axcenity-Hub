@@ -127,3 +127,31 @@ STAFF_ONLY = "Only staff can see this."
 # Reporting.
 REPORT = "Report"
 REPORTED = "Reported"
+
+# Attachments: photos and text files on a post (forums.attachments).
+ATTACHMENTS_LABEL = "Photos and files"
+ATTACHMENTS_HELP = (
+    "Optional: up to {count} in all. Photos: PNG, JPEG or WebP up to 5 MB (location and camera "
+    "data are removed). Files: Markdown (.md), Luau or Lua scripts (.luau, .lua) or text "
+    "(.txt) up to 256 KB."
+)
+ATTACHMENTS_TITLE = "Attachments"
+ATTACHMENTS_TOO_MANY = "A post can have {limit} photos and files at most."
+ATTACHMENTS_FULL = (
+    "This post already has {count} of {limit} photos and files: remove some first, or add "
+    "at most {left}."
+)
+ATTACHMENTS_FULL_NONE = "This post already has {limit} photos and files: remove some first."
+REMOVE_LABEL = "Remove"
+REMOVE_HELP = "Ticked ones are deleted when you save."
+REMOVE_ONE = "Remove {name}"
+DOWNLOAD = "Download"
+SHOW_FILE = "Show the file"
+FILE_TRUNCATED = "The first {lines} lines; download it for the rest."
+PHOTO_ALT = "A photo attached to the post: {name}"
+FILE_REFUSED = {
+    "too_big": "“{name}” is over 256 KB: attach a smaller file.",
+    "wrong_type": "“{name}” can't be attached: only photos (PNG, JPEG, WebP) and .md, .luau, .lua or .txt files.",
+    "not_text": "“{name}” isn't plain text (UTF-8): only text files can be attached.",
+    "empty": "“{name}” is empty.",
+}

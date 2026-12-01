@@ -511,6 +511,8 @@ PUBLIC = {
     "projects:webhook",
     # The forums are read by anyone (writing them is members-only).
     "forums:list", "forums:detail", "forums:comment",
+    # A post's photos and files, for anyone who may see the post (hidden ones' 404).
+    "forums:attachment", "forums:attachment_thumb",
     # So are showcases (publishing them is members-only).
     "showcases:list", "showcases:detail",
     # And guides (writing them is members-only).

@@ -13,6 +13,7 @@ from django.urls import reverse
 from accounts.access import EmailNotVerified
 from forums import services, strings
 from forums.models import ForumPost
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery-staple-42"
@@ -487,7 +488,7 @@ def test_forum_pages_sit_in_the_app_shell_under_forums_with_htmx_loaded():
     ]
     for url in urls:
         html = client.get(url).content.decode()
-        current = re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', html, re.S)
+        current = rail_current(html)
         assert current == ["Forums"], url
         assert re.search(r'<script src="/static/django_htmx/htmx-2(\.min)?\.js', html), url
     detail = client.get(post.get_absolute_url()).content.decode()

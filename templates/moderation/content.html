@@ -34,6 +34,7 @@
       <div class="doc-prose gd-prose" data-guide-body>{{ content.rendered_body|safe }}</div>
       {% else %}
       <div class="fm-text">{{ content.body|linebreaks }}</div>
+      {% if kind == "post" %}{% include "forums/partials/attachments.html" with text=forum_text %}{% endif %}
       {% endif %}
       {% if visible %}<div class="app-actions"><a class="btn btn-quiet btn-sm" href="{{ public_url }}" data-public-link>{{ view_public }}</a></div>{% endif %}
     </div>

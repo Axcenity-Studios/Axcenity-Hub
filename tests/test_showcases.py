@@ -25,6 +25,7 @@ from reports.models import Report
 from reports.moderation import Visibility
 from showcases import images, services, strings
 from showcases.models import Like, Showcase, Tag
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "pw-correct-horse-42"
@@ -743,9 +744,6 @@ def test_the_admin_is_read_only(admin_client):
 def test_the_rail_and_the_footer_lead_to_showcases():
     html = Client().get(reverse("showcases:list")).content.decode()
     assert 'class="app-site-nav"' in html
-    rail = html[html.index('id="app-rail"') :]
-    assert re.search(
-        rf'href="{reverse("showcases:list")}" class="app-rail-link" aria-current="page"', rail
-    )
+    assert rail_current(html) == ["Showcases"]
     home = Client().get(reverse("marketing:home")).content.decode()
     assert f'href="{reverse("showcases:list")}"' in home

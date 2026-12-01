@@ -9,9 +9,14 @@
 {% include "partials/site_nav.html" %}
 <div class="ambient-host grid-bg" data-drop="{% page_drop %}">
 <div class="ambient" aria-hidden="true" data-ambient></div>
+{# The Toolbox's faint mark at the top right (below Home's hero, which fills the window). #}
+<div class="hero-atmosphere" aria-hidden="true"><i class="mark hero-mark"></i></div>
 <main id="content" tabindex="-1">
   {% block content %}{% endblock %}
 </main>
 {% include "partials/site_footer.html" %}
 </div>
+{# The Toolbox's scroll ruler, once the window leaves room for it beside the 1400px column. #}
+{% scroll_ruler ruler_class="scroll-ruler-wide" top="content" end="site-footer" %}
+<script src="{% versioned_static 'toolbox/js/scroll-ruler.js' %}" defer></script>
 {% endblock %}

@@ -58,7 +58,7 @@
     {# ---------- Sidebar: one column (the activity bar and the side panel merged) ---------- #}
     {# Collapsed, it's the icon strip (w-14), and each icon shows a .tip tooltip on hover.  #}
     {# Expanded (w-64), each icon sits beside its label, and the page's own panel (Library  #}
-    {# filters, Account rows) follows under its title. Every row is h-11 with gap-1 and    #}
+    {# filters) follows under its title. Every row is h-11 with gap-1 and                #}
     {# pt-1, and the icon keeps the same 3.5rem cell in both states, so nothing jumps.     #}
     {# relative z-20 lifts the tooltips over the content. User request, 2026-11-05.        #}
     <aside id="side-panel" aria-label="Sidebar" class="sidebar relative z-20 shrink-0 flex flex-col bg-app border-r border-line">
@@ -92,10 +92,9 @@
       <div class="side-panel-inner flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div class="w-64">{% block side_panel %}{% endblock %}</div>
       </div>
-      <nav aria-label="Account" class="shrink-0 flex flex-col gap-1 pt-1 pb-2 border-t border-line">
-        <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'account_login' %}{% endif %}"
-           aria-label="Account" class="act act-row" hx-boost="false"
-           {% if active_nav == "account" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="user" size=20 %}</span><span class="act-label" aria-hidden="true">Account</span><span class="tip" aria-hidden="true">Account</span></a>
+      {# The account is the site nav's (Sign in, or Account center at the top right), so the #}
+      {# sidebar's foot keeps only Settings (user request, 2026-12-01).                      #}
+      <nav aria-label="Preferences" class="shrink-0 flex flex-col gap-1 pt-1 pb-2 border-t border-line">
         <a href="{% url 'catalog:settings' %}" aria-label="Settings" class="act act-row"
            {% if active_nav == "settings" %}aria-current="page"{% endif %}><span class="act-icon">{% include "toolbox/partials/icon.html" with name="gear" size=20 %}</span><span class="act-label" aria-hidden="true">Settings</span><span class="tip" aria-hidden="true">Settings</span></a>
       </nav>

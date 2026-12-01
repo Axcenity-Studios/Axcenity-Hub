@@ -122,6 +122,30 @@
     light(null);
   });
 
+  // ---------- The app shell's sidebar (templates/app/shell.html) ----------
+  // As the Toolbox's: the shell's head script sets <html data-panel> before first paint
+  // from the member's saved choice (ax-panel, shared with the Toolbox); the toggle flips
+  // it, saves it and keeps the button's state and tooltip in step. The slide animates
+  // only after the first frame, so a page load never does.
+  var railToggle = document.getElementById("rail-toggle");
+  if (railToggle) {
+    var syncRail = function () {
+      var open = root.dataset.panel !== "collapsed";
+      railToggle.setAttribute("aria-expanded", String(open));
+      var tip = railToggle.querySelector(".tip");
+      if (tip) tip.textContent = open ? railToggle.dataset.collapse : railToggle.dataset.expand;
+    };
+    railToggle.addEventListener("click", function () {
+      root.dataset.panel = root.dataset.panel === "collapsed" ? "open" : "collapsed";
+      try { localStorage.setItem("ax-panel", root.dataset.panel); } catch (e) {}
+      syncRail();
+    });
+    syncRail();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { root.dataset.panelReady = ""; });
+    });
+  }
+
   // ---------- Motifs ----------
   // Line icons with class="motif" (Home's workflow and stat band, /download/'s
   // systems and files) play each time they come into view: data-on starts them

@@ -11,7 +11,7 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
 
 | Template | For | Holds |
 |---|---|---|
-| `app/shell.html` | Community and the Account Center: public projects, forums, showcases, guides; Account settings, your projects, reports, notifications, moderation | The site nav (`partials/site_nav.html` in `.app-site-nav`: sticky and solid, as in the Toolbox), `.app-frame` with the area's `#app-rail` and `<main class="app-main">`, which holds one centred `.app-column` (60rem) |
+| `app/shell.html` | Community and the Account Center: public projects, forums, showcases, guides; Account settings, your projects, reports, notifications, moderation | The site nav (`partials/site_nav.html` in `.app-site-nav`: sticky and solid, as in the Toolbox), `.app-frame` with the area's collapsible sidebar (`#app-rail`) and `<main class="app-main">` (the glow, the faint mark, the scroll ruler: [ruler-and-mark.md](ruler-and-mark.md)), which holds one centred `.app-column` (60rem) |
 | `app/entrance.html` | Sign in, sign up, reset, the two-factor step, re-authentication | A slim `.app-bar` (wordmark, theme switch), not the site nav, and one `.entrance-panel` on the grid backdrop |
 
 ## Two areas
@@ -29,13 +29,23 @@ Every app-shell page is in one of two areas; the site nav marks its link current
 `projects.views.public_context` does (`projects:detail` renders the team's page or the public
 one). `{% app_area %}` gives the page's area to the template.
 
-- **Rail** (`.app-rail`): a `<details>` that's open without JavaScript; an inline script
-  folds it below 1024 px, where its summary ("Menu") is the toggle; there the page, not the
-  folded rail, takes the frame's spare height. Sections come from `{% app_rail %}`
+- **Sidebar** (`<aside id="app-rail" class="app-rail">`): the Toolbox's, collapsible
+  (user request, 2026-12-01). It reuses toolbox.css's classes (`.act`, `.act-row`,
+  `.act-icon`, `.act-label`, `.tip`, `.sidebar-title`, `.panel-toggle`, `.when-open`,
+  `.side-watermark`): open, 16rem, each icon beside its label under its section's heading;
+  collapsed, the 3.5rem icon strip, each icon naming itself in a tooltip. The top row holds the
+  toggle (`#rail-toggle`, `aria-expanded`, its tooltip from `data-collapse`/`data-expand`) and
+  the area's title (`strings.RAIL_TITLES`); Community's one section has no heading of its own.
+  The state is `html[data-panel]`, set before first paint by the shell's head script from
+  `localStorage` `ax-panel` (shared with the Toolbox: collapsing one collapses both), else open
+  (collapsed below 768 px); `static/js/shell.js` toggles and saves it, and turns the slide on
+  only after the first frame. Without JavaScript a phone gets the strip. The window scrolls, so
+  the sidebar sticks under the site nav, as tall as the window. Low in it, the current item's
+  icon is drawn large and faint (`{% rail_watermark rail %}`). Sections come from `{% app_rail %}`
   (`accounts/templatetags/app_shell.py`) for the page's area (above): Community's one
   section, or the Account Center's **Workspace**, **Moderation** (Queue with the queue's
-  length, Log) for moderators only, and **Account** for a signed-in member, ending in
-  **Sign out**, a POST form with its CSRF token (never a link). `page_key` names a
+  length, Log) for moderators only, and **Account** for a signed-in member, then,
+  at its foot, **Sign out**, a POST form with its CSRF token (never a link). `page_key` names a
   view's page from its name (`strings.PAGES`; every `mfa_*` page is two_factor; every page of
   a namespace in `strings.RAIL_NAMESPACES`, such as `projects:*`, `forums:*`, `showcases:*`, `guides:*` or `reports:*`, is its item; `reports:create`,
   reporting content, belongs to none); `rail_key`

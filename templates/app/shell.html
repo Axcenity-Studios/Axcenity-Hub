@@ -1,12 +1,28 @@
 {% extends "base.html" %}
 {% load static app_shell django_htmx moderation_tags shell_tags %}
 {# The app shell: the editor-style frame for Community and the Account Center              #}
-{# (docs/frontend/app-shell.md). The site nav, the area's rail like the editor's Explorer, #}
-{# and the page in 1px panels.                                                            #}
-{# allauth's account pages use it too (templates/allauth/layouts/manage.html).            #}
+{# (docs/frontend/app-shell.md). The site nav; the area's sidebar, collapsible like the    #}
+{# Toolbox's (an icon strip, or icons and labels); the page in 1px panels on the Toolbox's #}
+{# backdrop, with its faint mark at the top right and the scroll ruler down the right edge #}
+{# (user request, 2026-12-01). allauth's account pages use it too                          #}
+{# (templates/allauth/layouts/manage.html).                                                #}
 {% block title %}{% block head_title %}Account{% endblock %}{% endblock %}
-{# htmx 2 (django-htmx ships it as a static file): in-place updates on the members' pages. #}
-{% block head %}{% htmx_script %}{% block app_head %}{% endblock %}{% endblock %}
+{# htmx 2 (django-htmx ships it as a static file): in-place updates on the members' pages.   #}
+{# The sidebar's state is set before first paint, as the Toolbox's is, and shared with it:  #}
+{# the member's saved choice (ax-panel), else open (collapsed on a phone).                  #}
+{% block head %}
+  <script>
+    (function () {
+      var state = null;
+      try { state = localStorage.getItem("ax-panel"); } catch (e) {}
+      if (!state) state = matchMedia("(max-width: 767px)").matches ? "collapsed" : "open";
+      document.documentElement.dataset.panel = state;
+    })();
+  </script>
+  {% htmx_script %}
+  <script src="{% versioned_static 'toolbox/js/scroll-ruler.js' %}" defer></script>
+  {% block app_head %}{% endblock %}
+{% endblock %}
 {% block body %}
 {% account_copy as copy %}
 <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-sm">Skip to content</a>
@@ -18,40 +34,58 @@
   {% include "partials/site_nav.html" with nav_links=nav.nav_links nav_sign_in=nav.nav_sign_in nav_account=nav.nav_account nav_download=nav.nav_download nav_area=area %}
 </div>
 <div class="app-frame">
-  {# Open without JavaScript; the script below folds it on phones (like the docs' sidebar). #}
-  <details id="app-rail" class="app-rail" open>
-    <summary class="app-rail-toggle micro">{{ copy.RAIL_LABEL }}</summary>
+  {# The sidebar, as the Toolbox's: collapsed, the icon strip with a tooltip on each icon;  #}
+  {# open, each icon beside its label under its section's heading. The icon keeps the same #}
+  {# 3.5rem cell in both states, so nothing jumps. static/js/shell.js toggles it.          #}
+  {% app_rail as rail %}
+  <aside id="app-rail" class="app-rail" aria-label="{{ copy.RAIL_LABEL }}">
+    {% rail_watermark rail as watermark %}
+    {% if watermark %}<div class="side-watermark" aria-hidden="true">{% include "partials/icon.html" with name=watermark size=24 %}</div>{% endif %}
+    <div class="app-rail-top">
+      <span class="act-icon"><button type="button" id="rail-toggle" class="act panel-toggle w-10 h-10 grid place-items-center" aria-controls="app-rail" aria-expanded="true" data-collapse="{{ copy.RAIL_COLLAPSE }}" data-expand="{{ copy.RAIL_EXPAND }}">
+        <span class="when-open">{% include "toolbox/partials/icon.html" with name="panel-close" size=20 %}</span>
+        <span class="when-collapsed">{% include "toolbox/partials/icon.html" with name="panel-open" size=20 %}</span>
+        <span class="sr-only">{{ copy.RAIL_TOGGLE }}</span>
+        <span class="tip" aria-hidden="true">{{ copy.RAIL_COLLAPSE }}</span>
+      </button></span>
+      <span class="sidebar-title micro text-fg-secondary">{% for key, title in copy.RAIL_TITLES.items %}{% if key == area %}{{ title }}{% endif %}{% endfor %}</span>
+    </div>
     <nav aria-label="{{ copy.RAIL_LABEL }}" class="app-rail-body">
-      {% app_rail as rail %}
       {% for section in rail %}
-      <p class="app-rail-heading micro">{{ section.heading }}</p>
+      {# Community's one section is the sidebar's title already. #}
+      {% if rail|length > 1 %}<p class="app-rail-heading sidebar-title micro">{{ section.heading }}</p>{% endif %}
       <ul class="app-rail-list">
         {% for item in section.items %}
-        <li><a href="{{ item.href }}" class="app-rail-link"{% if item.current %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=item.icon size=16 %}{{ item.label }}{% if item.count %}<span class="pj-tag micro app-rail-count" data-rail-count>{{ item.count }}</span>{% endif %}</a></li>
+        <li><a href="{{ item.href }}" class="act act-row app-rail-link" data-rail-item="{{ item.key }}"{% if item.current %} aria-current="page"{% endif %}><span class="act-icon">{% include "partials/icon.html" with name=item.icon size=20 %}</span><span class="act-label">{{ item.label }}{% if item.count %}<span class="pj-tag micro app-rail-count" data-rail-count>{{ item.count }}</span>{% endif %}</span><span class="tip" aria-hidden="true">{{ item.label }}{% if item.count %} · {{ item.count }}{% endif %}</span></a></li>
         {% endfor %}
       </ul>
       {% endfor %}
-      {% if area == "account" and user.is_authenticated %}
-      {# Sign out: a POST with its CSRF token, never a link. #}
-      <form method="post" action="{% url 'account_logout' %}" class="app-rail-list">
-        {% csrf_token %}
-        <button type="submit" class="app-rail-link">{% include "partials/icon.html" with name="sign-out" size=16 %}{{ copy.SIGN_OUT }}</button>
-      </form>
-      {% endif %}
     </nav>
-  </details>
-  <script>if (!matchMedia("(min-width: 1024px)").matches) document.getElementById("app-rail").open = false;</script>
-  {# The Toolbox's backdrop behind the page: grid dots and the section's ambient glow. #}
-  <main id="content" tabindex="-1" class="app-main ambient-host grid-bg" data-drop="{% page_drop %}">
+    {% if area == "account" and user.is_authenticated %}
+    {# Sign out, at the sidebar's foot: a POST with its CSRF token, never a link. #}
+    <form method="post" action="{% url 'account_logout' %}" class="app-rail-foot">
+      {% csrf_token %}
+      <button type="submit" class="act act-row app-rail-link"><span class="act-icon">{% include "partials/icon.html" with name="sign-out" size=20 %}</span><span class="act-label">{{ copy.SIGN_OUT }}</span><span class="tip" aria-hidden="true">{{ copy.SIGN_OUT }}</span></button>
+    </form>
+    {% endif %}
+  </aside>
+  {# The Toolbox's backdrop behind the page: grid dots, the section's ambient glow and the  #}
+  {# faint mark at the top right (data-surface="work": the Toolbox's smaller one).          #}
+  <main id="content" tabindex="-1" class="app-main ambient-host grid-bg" data-drop="{% page_drop %}" data-surface="work">
     <div class="ambient" aria-hidden="true" data-ambient></div>
+    <div class="hero-atmosphere" aria-hidden="true"><i class="mark hero-mark"></i></div>
     {# One centred column for every page (and allauth's, which put their parts straight in it). #}
-    <div class="app-column">
+    <div id="page-top" class="app-column">
       {% include "partials/messages.html" %}
       {% standing_notice as standing_banner %}
       {% if standing_banner %}<p class="app-notice mod-notice" data-standing-notice="{{ standing_banner.kind }}">{% include "partials/icon.html" with name="shield" size=16 %}<span>{{ standing_banner.text }} <a class="app-link" href="{{ standing_banner.url }}">{{ copy.SEE_STANDING }}</a></span></p>{% endif %}
       {% block before_content %}{% endblock %}
       {% block content %}{% endblock %}
+      <span id="page-end" class="app-page-end" aria-hidden="true"></span>
     </div>
+    {# The Toolbox's scroll ruler down the right edge, from 80rem: this page's sections (a  #}
+    {# page may list its own in ruler_sections), Top and End by default.                   #}
+    {% scroll_ruler ruler_class="hidden xl:flex" %}
   </main>
 </div>
 {% block extra_body %}{% endblock %}

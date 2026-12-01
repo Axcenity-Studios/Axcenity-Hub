@@ -10,18 +10,38 @@
 // - a click scrolls smoothly to the section (instantly under reduced motion),
 //   moves keyboard focus there and puts its #id in the address bar
 // Delegated and set up again after every swap, like the shell's other scripts.
+// The Hub's own pages use it too (the app shell, the marketing pages and the docs;
+// user request, 2026-12-01): there the window scrolls, not #content, so every
+// measurement goes through view(), which reads whichever one scrolls.
 (function () {
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var MIN_GAP = 28;
   var pending = false;
 
   function ruler() { return document.querySelector("[data-scroll-ruler]"); }
-  function scroller() { return document.getElementById("content"); }
+  // The Toolbox's #content scrolls by itself; anywhere else the window does.
+  function scroller() {
+    var content = document.getElementById("content");
+    if (content && /auto|scroll/.test(getComputedStyle(content).overflowY)) return content;
+    return null;
+  }
+  // Where the scrolling box is: its top in the viewport, how far it has scrolled, its
+  // whole height and its visible height.
+  function view() {
+    var box = scroller();
+    if (box) {
+      return { top: box.getBoundingClientRect().top, scrollTop: box.scrollTop,
+               scrollHeight: box.scrollHeight, clientHeight: box.clientHeight };
+    }
+    var root = document.scrollingElement || document.documentElement;
+    return { top: 0, scrollTop: root.scrollTop, scrollHeight: root.scrollHeight,
+             clientHeight: window.innerHeight };
+  }
 
   function update() {
     pending = false;
-    var nav = ruler(), box = scroller();
-    if (!nav || !box) return;
+    var nav = ruler(), box = view();
+    if (!nav) return;
     var max = box.scrollHeight - box.clientHeight;
     var progress = max > 0 ? Math.min(1, Math.max(0, box.scrollTop / max)) : 0;
     nav.style.setProperty("--ruler-progress", progress.toFixed(4));
@@ -31,7 +51,7 @@
     // An entry whose section isn't on the page (yet) has nowhere to go.
     links.forEach(function (link) { link.parentElement.hidden = present.indexOf(link) === -1; });
     place(nav, box, present);
-    var line = box.getBoundingClientRect().top + box.clientHeight / 3;
+    var line = box.top + box.clientHeight / 3;
     var current = present[0] || null;
     present.forEach(function (link) {
       if (document.getElementById(link.dataset.rulerTarget).getBoundingClientRect().top <= line) current = link;
@@ -49,7 +69,7 @@
     var index = nav.querySelector(".scroll-ruler-index");
     var height = index ? index.clientHeight : 0;
     if (!height || !present.length) return;
-    var top = box.getBoundingClientRect().top - box.scrollTop;
+    var top = box.top - box.scrollTop;
     var spots = present.map(function (link) {
       var target = document.getElementById(link.dataset.rulerTarget);
       var at = (target.getBoundingClientRect().top - top) / Math.max(box.scrollHeight, 1);
@@ -71,9 +91,11 @@
     requestAnimationFrame(update);
   }
 
-  // Scroll events don't bubble, so listen in the capture phase for #content's.
+  // Scroll events don't bubble, so listen in the capture phase for #content's; the
+  // window's arrive with the document as their target.
   document.addEventListener("scroll", function (event) {
-    if (event.target === scroller()) schedule();
+    var box = scroller();
+    if (box ? event.target === box : event.target === document) schedule();
   }, true);
   window.addEventListener("resize", schedule);
 

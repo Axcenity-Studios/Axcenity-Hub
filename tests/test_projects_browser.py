@@ -51,11 +51,15 @@ def fits(page, width: int) -> None:
 
 
 def centred(page) -> None:
-    """The page's column sits centred in the main area (beside the rail on a desktop)."""
+    """The page's column sits centred in the main area (beside the rail on a desktop), inside
+    its padding, which keeps the scroll ruler's gutter on the right from 1280 px."""
     assert page.evaluate(
-        "(() => { const main = document.querySelector('.app-main').getBoundingClientRect();"
+        "(() => { const el = document.querySelector('.app-main'), style = getComputedStyle(el);"
+        "  const main = el.getBoundingClientRect();"
+        "  const left = main.left + parseFloat(style.paddingLeft);"
+        "  const right = main.right - parseFloat(style.paddingRight);"
         "  const col = document.querySelector('.app-column').getBoundingClientRect();"
-        "  return Math.abs((col.left - main.left) - (main.right - col.right)) <= 1; })()"
+        "  return Math.abs((col.left - left) - (right - col.right)) <= 1; })()"
     )
 
 

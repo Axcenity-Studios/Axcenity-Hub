@@ -83,7 +83,13 @@ tokens only, every `:hover` behind the hover gate.
 - The comments: `.fm-comments`, `.fm-comment-list`, `.fm-comment` (its focus ring inset),
   `.fm-comment-text`, `.fm-comments-empty`, `.fm-comment-form`.
 - `.fm-reported`, `.fm-state` (staff's Hidden or Removed tag), `.fm-report-target`.
-- Icons: `star` and `flag` in `partials/icon.html`.
+- Attachments (`forums/partials/attachments.html`, below the post's text, and on the
+  moderator's review of a post): `.fm-attachments`, `.fm-photos` (thumbnails in a grid,
+  4:3, each opening the full size), `.fm-photo`, `.fm-files`, `.fm-file` (name, size and
+  Download), `.fm-file-head`, `.fm-file-name`, `.fm-file-size`, `.fm-file-preview` (a fold
+  with the first lines in the docs' `.doc-code` box, at most 28rem tall). The write page's
+  form and the in-place edit form are multipart (`hx-encoding="multipart/form-data"`).
+- Icons: `star`, `flag` and `file` in `partials/icon.html`.
 
 ## Tests
 

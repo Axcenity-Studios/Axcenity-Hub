@@ -26,17 +26,17 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
 - **Layout, top to bottom:** the Hub's site nav (`partials/site_nav.html`, the same bar
   as every marketing page: wordmark, Engine, Features, Toolbox, Docs, Community, theme,
   bell, Sign in or Account center, Download), then the Toolbox's sidebar (Discover, Library, Packs,
-  Attribution; the page's own panel; Account and Settings) beside the content, then the
+  Attribution; the page's own panel; Settings at its foot) beside the content, then the
   status bar. There is no second top bar. The nav is in the flow and always solid here
   (`#app #site-nav`); its links come from `content.site_nav()` through the
   `site_nav_context` tag, and its Toolbox link is current on every `catalog` and `packs`
   page (`Link.section` takes a tuple). Both bars stay in place on the main page too; its
   cover fills the window beneath the nav (`--cover-offset: 5.5rem`). Signing out is in
-  Account settings (the Hub's app shell).
+  Account settings (the Hub's app shell). The sidebar has no Account row: the account is the
+  site nav's (Sign in, or Account center at the top right).
 - **Navigation is boosted:** links and forms swap `<body>`, so the document and scripts
   stay loaded. `toolbox/js/shell.js` loads a page in full when its versioned assets
-  differ. The site nav (`hx-boost="false"` on its wrapper) and the sidebar's Account row
-  load the Hub's pages whole.
+  differ. The site nav (`hx-boost="false"` on its wrapper) loads the Hub's pages whole.
 - **The theme switch** is the site nav's: it posts to `marketing:theme` with `next`
   without JavaScript, and the Hub's `shell.js` steps it; the Toolbox's `shell.js` only handles the
   Settings page's Appearance chips and re-syncs both after a swap, so a click never steps
@@ -68,6 +68,9 @@ and look, on the Hub's document and theme. Server side (apps, URLs, rules):
 ## Scripts
 
 All load once in the shell's `head`, deferred and versioned (`versioned_static`), and
-listen on the document so boosted swaps keep working. `motion.js` marks
+listen on the document so boosted swaps keep working. `scroll-ruler.js` also serves the Hub's
+own pages, where the window scrolls instead of `#content`
+([ruler-and-mark.md](ruler-and-mark.md)). The Hub's app shell reuses the sidebar's classes and
+its `ax-panel` choice ([app-shell.md](app-shell.md)). `motion.js` marks
 `html[data-busy]` while htmx works (the status bar's mark is the loader) and
 `html[data-swap="fragment"]` for in-place swaps. Under reduced motion nothing moves.

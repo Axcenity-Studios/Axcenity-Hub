@@ -147,6 +147,13 @@ slice builds its key business rules test-first.
 89. As a verified member, I want to write, edit and delete my own guides in Markdown with Luau code blocks, so that I can share how I built something.
 90. As a moderator, I want guides to be reportable and moderated like the rest of members' content, and only staff with permission to publish official ones, so that "Official" stays trustworthy.
 
+### The Toolbox's chrome and forum attachments (added 2026-12-01)
+
+91. As a member, I want the Community and Account Center sidebar to collapse to an icon strip and open again, like the Toolbox's, remembering my choice, so that I can give the page more room.
+92. As a visitor, I want the Toolbox's scroll ruler and its faint Axcenity mark on the Hub's other pages too, so that the whole site feels like one product and I can see where I am on a long page.
+93. As a Toolbox user, I want my account only at the top right of the site nav, not repeated in the Toolbox's sidebar, so that the sidebar is about the Toolbox.
+94. As a forum member, I want to attach photos and text files (Markdown, Luau or Lua scripts, plain text) to my posts, so that I can show a screenshot or share a script instead of pasting it.
+
 ### API and integrations (later slices)
 
 67. As the Axcenity Engine, I want an authenticated REST API for project and asset information, so that the editor can later integrate with the Hub.
@@ -237,6 +244,10 @@ slice builds its key business rules test-first.
 ### Community and the Account Center (added 2026-12-01)
 - The app shell frames two areas, named in its top bar, each with its own rail. **Community** (public): the public projects directory and each public project's page (Phase 18B's page is its about page; no README is fetched), forums, showcases and guides; writing in them still needs a verified account. **Account Center** (members only): Account settings (profile, email, password, two-factor, connected accounts, API tokens), the member's own projects and their team pages, bug reports, notifications and, for moderators, moderation. The bar links both areas; the Account Center's only for a signed-in member.
 - Guides: a title, a one-line summary, a topic from a fixed list and a Markdown body (CommonMark, tables, strikethrough; raw HTML off; images not allowed; links only to http(s), mailto and the Hub's own paths; Luau code highlighted like the docs). **Official** guides are written by staff holding a dedicated permission and badged as Axcenity's; **community** guides are written by verified, unrestricted members, at most three new a day. Both are members' content: authors alone edit or delete their own (others 404), reportable, on the moderation queue, hidden and removed ones seen by staff only.
+
+### The Toolbox's chrome and forum attachments (added 2026-12-01)
+- The app shell's sidebar is the Toolbox's (the same classes and the same saved choice), for both areas. The scroll ruler and the faint mark appear on the app shell, the marketing pages and the docs; the marketing pages' ruler shows only where it leaves their 1400px column clear. The Toolbox's sidebar drops its Account row.
+- A forum post carries at most four attachments. Photos follow the bug reports' rules (checked by their bytes, remade as WebP with no metadata). Files are text only (`.md`, `.markdown`, `.luau`, `.lua`, `.txt`, at most 256 KB, UTF-8), only ever sent as plain-text downloads, with a highlighted preview on the post. All are kept in private storage and sent only to those who may see the post.
 
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.

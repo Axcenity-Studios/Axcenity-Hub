@@ -48,6 +48,8 @@ class HomeView(MarketingPageMixin, TemplateView):
             toolbox=content.HOME_TOOLBOX,
             community=content.HOME_COMMUNITY,
             final=content.HOME_FINAL,
+            # The scroll ruler's index: Home's own sections.
+            ruler_sections=content.HOME_RULER,
         )
         return context
 

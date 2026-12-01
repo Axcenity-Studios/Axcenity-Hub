@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from accounts.templatetags.app_shell import area_of
 from projects.models import Project, ProjectMembership, Role
+from tests.rails import rail, rail_current, rail_labels
 from tests.test_projects_public import make_member, signed_in
 
 COMMUNITY_RAIL = ["Projects", "Forums", "Showcases", "Guides"]
@@ -21,14 +22,6 @@ ACCOUNT_RAIL = [
     "API tokens",
     "Notifications",
 ]
-
-
-def rail_labels(html: str) -> list[str]:
-    start = html.index('id="app-rail"')
-    rail = html[start : html.index("</details>", start)]
-    return re.findall(
-        r'<a [^>]*class="app-rail-link"[^>]*>\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S
-    )
 
 
 def nav(html: str) -> tuple[list[str], list[str]]:
@@ -177,12 +170,8 @@ def test_account_center_pages_show_its_rail_with_their_item_current(name, curren
     assert current_area(html) == ["Account center"]
     assert rail_labels(html) == ACCOUNT_RAIL
     # Sign out, a POST form at the foot of the rail.
-    rail = html[html.index('id="app-rail"') : html.index("</details>", html.index('id="app-rail"'))]
-    assert f'<form method="post" action="{reverse("account_logout")}"' in rail
-    rail = html[html.index('id="app-rail"') :]
-    assert re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S)[:1] == [
-        current
-    ]
+    assert f'<form method="post" action="{reverse("account_logout")}"' in rail(html)
+    assert rail_current(html) == [current]
 
 
 @pytest.mark.django_db

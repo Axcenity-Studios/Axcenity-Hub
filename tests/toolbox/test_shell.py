@@ -240,9 +240,11 @@ def test_activity_bar_entries_in_order(client):
     html = client.get(reverse("packs:home")).content.decode()
     sidebar = html.split('id="side-panel"', 1)[1].split("</aside>", 1)[0]
     labels = re.findall(r'<a [^>]*aria-label="([^"]+)"', sidebar)
-    assert labels == ["Discover", "Library", "Packs", "Attribution", "Account", "Settings"]
-    # Account and Settings sit at the foot, after the page's own panel.
-    assert sidebar.index("side-panel-inner") < sidebar.index('aria-label="Account"')
+    assert labels == ["Discover", "Library", "Packs", "Attribution", "Settings"]
+    # Settings sits at the foot, after the page's own panel. The account is the site nav's
+    # (Sign in, or Account center at the top right), so the sidebar has no Account row.
+    assert sidebar.index("side-panel-inner") < sidebar.index('aria-label="Preferences"')
+    assert 'aria-label="Account"' not in sidebar and "/accounts/" not in sidebar
 
 
 @pytest.mark.parametrize(
@@ -463,7 +465,7 @@ def test_content_has_breathing_room_without_spreading_out(client):
     assert 'mx-auto px-8 lg:px-12 pt-14 pb-12 space-y-8">' in content
 
 
-ICON_LABELS = ["Discover", "Library", "Packs", "Attribution", "Account", "Settings"]
+ICON_LABELS = ["Discover", "Library", "Packs", "Attribution", "Settings"]
 
 
 def test_activity_bar_icons_show_tooltips(client):
@@ -486,16 +488,16 @@ def test_icons_share_one_size_per_bar(member_client):
     # The section's watermark is decoration, sized by CSS, not one of the bar's icons.
     sidebar = re.sub(r'<div class="side-watermark".*?</svg>\s*</div>', "", sidebar, flags=re.S)
     activity = sidebar.split('<div class="side-panel-inner', 1)[0]
-    account = sidebar.split('<nav aria-label="Account"', 1)[1]
+    account = sidebar.split('<nav aria-label="Preferences"', 1)[1]
     assert set(re.findall(r'<svg width="(\d+)"', activity + account)) == {"20"}
     # The page's own panel (Discover's filters) has smaller icons beside its labels.
-    panel = sidebar.split('<div class="side-panel-inner', 1)[1].split('<nav aria-label="Account"')[
-        0
-    ]
+    panel = sidebar.split('<div class="side-panel-inner', 1)[1].split(
+        '<nav aria-label="Preferences"'
+    )[0]
     assert set(re.findall(r'<svg width="(\d+)"', panel)) <= {"13", "14", "16"}
     # Each group of entries starts 4px below its border.
     assert '<div class="flex flex-col gap-1 pt-1">' in sidebar
-    assert '<nav aria-label="Account" class="shrink-0 flex flex-col gap-1 pt-1 ' in sidebar
+    assert '<nav aria-label="Preferences" class="shrink-0 flex flex-col gap-1 pt-1 ' in sidebar
 
 
 def test_current_page_is_marked_in_the_sidebar_and_the_site_nav(member_client):

@@ -1,0 +1,10 @@
+{# The Toolbox's scroll ruler on a Hub page (shell_tags.scroll_ruler): its section index and #}
+{# scale, fixed down the right edge. Each entry is a plain #anchor, so it jumps without      #}
+{# JavaScript; toolbox/js/scroll-ruler.js adds the progress, the section in view and smooth  #}
+{# jumps (docs/frontend/ruler-and-mark.md).                                                  #}
+<nav id="scroll-ruler" class="scroll-ruler {{ ruler_class }}" aria-label="{{ words.label }}" hx-boost="false" data-scroll-ruler>
+  <ol class="scroll-ruler-index">
+    {% for target, label in sections %}{% include "toolbox/partials/ruler_entry.html" %}{% endfor %}
+  </ol>
+  {% include "toolbox/partials/ruler_scale.html" %}
+</nav>

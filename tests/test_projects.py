@@ -1,7 +1,6 @@
 """Projects: creating them under the per-member limit (concurrent requests included), names,
 ownership, and the project pages."""
 
-import re
 import threading
 
 import pytest
@@ -13,6 +12,7 @@ from django.urls import reverse
 from accounts.limits import LimitReached
 from projects import services, strings
 from projects.models import Project
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery-staple-42"
@@ -291,7 +291,7 @@ def test_project_pages_sit_in_the_app_shell_under_projects(client):
     for url in [reverse("projects:list"), reverse("projects:create"), project.get_absolute_url()]:
         html = client.get(url).content.decode()
         assert 'id="app-rail"' in html
-        current = re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', html, re.S)
+        current = rail_current(html)
         assert current == ["Your projects"], url
 
 

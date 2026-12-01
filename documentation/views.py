@@ -141,6 +141,21 @@ class DocsMixin(MarketingPageMixin):
         }
 
 
+def ruler_sections(context: dict) -> list[tuple[str, str]]:
+    """The scroll ruler's index for a docs page: Top, the article's h2 headings (what "On
+    this page" lists first), and End."""
+    from marketing import content
+
+    page = context.get("page")
+    rendered = getattr(page, "rendered", None)
+    headings = [(h.id, h.text) for h in getattr(rendered, "outline", ()) if h.level == 2]
+    return [
+        ("content", content.RULER["top"]),
+        *headings,
+        ("site-footer", content.RULER["end"]),
+    ]
+
+
 class DocsPageView(DocsMixin, TemplateView):
     """One page of the engine docs at /docs/<path>/."""
 
@@ -166,6 +181,7 @@ class DocsPageView(DocsMixin, TemplateView):
         lib = library()
         context.update(self.docs_context(lib, self.page))
         context["breadcrumbs"] = _breadcrumbs(self.page)
+        context["ruler_sections"] = ruler_sections(context)
         if self.page.path == API_README:
             context.update(api_home_context(lib))
         elif api.page_kind(self.page.path):

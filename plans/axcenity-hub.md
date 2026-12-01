@@ -953,3 +953,42 @@ a body's headings move down a level under the title's `h1`; an edit by someone w
 permission makes an official guide a community one; the daily limit applies to staff too;
 `seed_guide_demo` adds 24 community guides (no official ones, since no demo member holds the
 permission).
+
+---
+
+## Phase 19C: The Toolbox's chrome and forum attachments
+
+**User stories**: 91–94
+
+Requested 2026-12-01, after 19B: the Community and Account Center sidebar collapses like the
+Toolbox's; the Toolbox's scroll ruler and faint mark on the Hub's other pages; no Account row
+in the Toolbox's sidebar; photos and text files on forum posts.
+
+### What to build
+
+The app shell's rail becomes the Toolbox's sidebar (both areas): an icon strip with tooltips
+collapsed, icons and labels open, a toggle, the choice saved and shared with the Toolbox, the
+section's icon faint in the open sidebar. The scroll ruler and the faint mark on the app shell,
+the marketing pages and the docs (Home's sections and a docs page's headings on its ruler).
+The Toolbox's sidebar loses its Account row. Forum posts take up to four photos and text files,
+kept privately and sent only to those who may see the post.
+
+### TDD behaviors
+
+None: the chrome reuses the Toolbox's tested pieces, and the attachments reuse the bug
+reports' photo rules and the posts' visibility rule; both get ordinary tests.
+
+### Acceptance criteria
+
+- [x] Community and Account Center pages have the Toolbox's collapsible sidebar; the choice is kept across pages and shared with the Toolbox; a phone gets the icon strip with no sideways scroll
+- [x] The scroll ruler and faint mark show on the app shell, the marketing pages and the docs without covering content; every ruler entry has its target
+- [x] The Toolbox's sidebar has no Account row; the site nav carries the account
+- [x] Forum posts take up to four photos (PNG, JPEG, WebP; remade, no metadata) and text files (.md, .luau, .lua, .txt; ≤ 256 KB; UTF-8), on writing and editing (with remove), with and without JavaScript
+- [x] Attachments are sent only to those who may see the post; text only as a plain-text download; refused uploads name the file and write nothing
+- [x] Docs describe it (`docs/frontend/ruler-and-mark.md`, `docs/frontend/app-shell.md`, `docs/architecture/forums.md`)
+
+Built 2026-12-01. Decided while building: the marketing pages' ruler shows from 99rem, where
+their 1400px column leaves room (the app shell's from 80rem with a gutter); Community's one
+section heading is dropped (it repeated the sidebar's title); attachments are on posts only
+(not comments); a file's preview is its first 200 lines; moderators see a reported post's
+attachments.

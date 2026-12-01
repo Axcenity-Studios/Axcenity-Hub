@@ -21,6 +21,7 @@ from accounts.integrity import CaseDuplicatesFound
 from accounts.models import Profile
 from accounts.views import EmailView
 from tests import gate_urls
+from tests.rails import rail_current, rail_labels
 
 User = get_user_model()
 PASSWORD = "a-Long-pass-7731"
@@ -445,14 +446,9 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         html = client.get(reverse(name)).content.decode()
         assert 'class="app-site-nav"' in html and 'id="app-rail"' in html, name
         assert "Account center" in html  # the bar names the area, not "Hub"
-        rail = html[
-            html.index('id="app-rail"') : html.index("</details>", html.index('id="app-rail"'))
-        ]
         # The Account Center's rail: every account page is Account settings, except
         # Connected accounts and API tokens, which are items of their own.
-        assert re.findall(
-            r'<a [^>]*class="app-rail-link"[^>]*>\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S
-        ) == [
+        assert rail_labels(html) == [
             "Your projects",
             "Reports",
             "Account settings",
@@ -461,9 +457,7 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
             "Notifications",
         ]
         own = current if current in ("Connected accounts", "API tokens") else "Account settings"
-        assert re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', rail, re.S) == [
-            own
-        ], name
+        assert rail_current(html) == [own], name
         # The page itself shows the settings' tabs, with its own tab current.
         tabs = html[
             html.index('class="ac-tabs"') : html.index("</nav>", html.index('class="ac-tabs"'))
@@ -481,11 +475,12 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         ], name
         # Signing out is a POST with a CSRF token, never a link.
         assert re.search(
-            rf'<form method="post" action="{reverse("account_logout")}" class="app-rail-list">\s*<input type="hidden" name="csrfmiddlewaretoken"',
+            rf'<form method="post" action="{reverse("account_logout")}" class="app-rail-foot">\s*<input type="hidden" name="csrfmiddlewaretoken"',
             html,
         )
-        # The rail is open without JavaScript; a script folds it on phones.
-        assert '<details id="app-rail" class="app-rail" open>' in html
+        # The sidebar, collapsible as the Toolbox's: its toggle names what it does.
+        assert '<aside id="app-rail" class="app-rail"' in html
+        assert 'id="rail-toggle"' in html and 'aria-controls="app-rail"' in html
 
 
 @pytest.mark.django_db

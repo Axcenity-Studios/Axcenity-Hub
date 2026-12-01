@@ -99,6 +99,11 @@ RAIL_NAMESPACES = {
     "notifications": "notifications",
 }
 RAIL_LABEL = "Menu"
+# The sidebar's title, per area, and its toggle's words (as the Toolbox's).
+RAIL_TITLES = {AREA_COMMUNITY: "Community", AREA_ACCOUNT: "Account center"}
+RAIL_TOGGLE = "Toggle sidebar"
+RAIL_COLLAPSE = "Collapse sidebar"
+RAIL_EXPAND = "Expand sidebar"
 SEE_STANDING = "See your standing"
 SIGN_OUT = "Sign out"
 SIGN_IN = "Sign in"

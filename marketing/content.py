@@ -876,6 +876,20 @@ HOME_HERO = {
 # The pause button on each animated recreation (screen-reader names; it shows icons).
 LOOP_CONTROLS = {"play": "Play animation", "pause": "Pause animation"}
 
+# ---------- The scroll ruler (the Toolbox's, on the Hub's pages too) ----------
+# Its words: the index's name for screen readers, and the two entries every page has.
+RULER = {"label": "Sections on this page", "top": "Top", "end": "End"}
+# Home's own sections, in order: (the section's id, its entry's label).
+HOME_RULER = [
+    ("hero", "Top"),
+    ("features", "Features"),
+    ("workflow", "Workflow"),
+    ("facts", "Facts"),
+    ("toolbox", "Toolbox"),
+    ("community", "Community"),
+    ("start", "Start"),
+]
+
 HOME_FEATURES = {
     "eyebrow": "Features",
     "title": "One editor, from the first block to the export.",

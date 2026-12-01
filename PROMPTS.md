@@ -28,6 +28,78 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-01 — Axcenity Hub: Phase 19C, the Toolbox's chrome on every page and forum attachments
+
+### Prompts
+
+1. "Ok similar to toolbox lets make the community tab have the collapsible sidebar. For the
+   toolbox itself lets remove the account icon as this is already included on the top right.
+   Next can we include the ruler scroll bar and watermark themes across all pages similarly
+   to the toolbox pages. Please append conversation to PROMPTS.md"
+2. Answers to two questions: the collapsible sidebar for **both areas** (Community and the
+   Account Center), and the ruler and watermark on **the app and marketing pages** (not the
+   sign-in or error pages). Both were the recommended options.
+3. "Also for forums can you make it to where people can add photos or files like
+   markdown/script files onto forum posts" (sent while the first request was being built).
+4. "Continue from where you left off."
+
+### Summary
+
+- **Outcome:** the Community and Account Center sidebar is now the Toolbox's: it collapses to
+  an icon strip with tooltips, remembers the choice (shared with the Toolbox), and shows the
+  section's icon faint low in it. The Toolbox's scroll ruler and faint Axcenity mark are on the
+  app shell, Home, Download, Credits and the docs. The Toolbox's sidebar lost its Account row.
+  Forum posts take up to four photos and text files (.md, .luau, .lua, .txt). Recorded as plan
+  Phase 19C with PRD stories 91–94. Tests: 3348 fast passed (4 skipped), 145 browser passed;
+  ruff clean. Not committed.
+- **Changes:**
+  - `templates/app/shell.html`, `static/js/shell.js`, `accounts/strings.py`,
+    `accounts/templatetags/app_shell.py` (`rail_watermark`), `styles/source.css`: the
+    collapsible sidebar, its pre-paint state and toggle, the mark and the ruler on the app shell.
+  - `templates/marketing/shell.html`, `templates/partials/scroll_ruler.html`,
+    `marketing/templatetags/shell_tags.py` (`scroll_ruler`), `marketing/content.py` (`RULER`,
+    `HOME_RULER`), `marketing/views.py`, `documentation/views.py` (`ruler_sections`),
+    `documentation/library.py` (`scroll-ruler` reserved): the ruler and mark on the marketing
+    pages and the docs.
+  - `static/toolbox/js/scroll-ruler.js`: works when the window scrolls, not only `#content`.
+  - `templates/toolbox/base.html`, `tests/toolbox/test_shell.py`: no Account row.
+  - `forums/attachments.py`, `forums/models.py` (`Attachment`), migration
+    `0003_attachments`, `forums/signals.py`, `forums/apps.py`, `forums/services.py`,
+    `forums/forms.py`, `forums/views.py` (`AttachmentView`, previews), `forums/urls.py`,
+    `forums/strings.py`, `templates/forums/` (form, in-place form, `partials/attachments.html`),
+    `moderation/views.py` and `templates/moderation/content.html` (moderators see them).
+  - Tests: `test_forums_attachments.py`, `test_forums_attachments_browser.py`,
+    `test_hub_chrome.py`, `test_hub_chrome_browser.py` (new); `tests/rails.py` (a shared
+    reader for the sidebar), and the rail, security and centring checks in
+    `test_accounts.py`, `test_accounts_browser.py`, `test_accounts_security.py`,
+    `test_app_areas.py`, `test_forums.py`, `test_guides.py`, `test_moderation.py`,
+    `test_projects.py`, `test_projects_browser.py`, `test_projects_public.py`,
+    `test_reports_bugs.py`, `test_showcases.py`.
+  - Docs: `docs/frontend/ruler-and-mark.md` (new); `app-shell.md`, `toolbox-app.md`,
+    `forums.md` (frontend and architecture), `FRONTEND.md`, `ARCHITECTURE.md`, `TESTING.md`;
+    the plan's Phase 19C and the PRD's stories 91–94.
+- **TDD:** none. The chrome reuses the Toolbox's tested pieces, and attachments reuse the bug
+  reports' photo rules and the posts' visibility rule; both got ordinary tests.
+- **Decisions:** the app shell reuses toolbox.css's sidebar classes rather than copying them,
+  and keeps `#app-rail` and `.app-rail-link` so the tests read it the same way; the marketing
+  pages' ruler appears only from 99rem, where their 1400px column leaves room (the app shell's
+  from 80rem with a 6rem gutter); Community's single section heading was dropped because it
+  repeated the sidebar's title; the Toolbox sidebar's Settings group is now "Preferences".
+  Attachments: posts only, four at most, photos checked by their bytes and remade as WebP;
+  text files stored under a random `.txt` name, sent only as `text/plain` downloads with
+  `nosniff` and a sandboxing CSP; previews show the first 200 lines, Luau highlighted; all in
+  private storage, sent only to those who may see the post.
+- **Deviations:** the forum attachments request arrived while the chrome was being built and
+  was added to the same phase. Nothing recommended was overridden.
+- **Sideways:** the first collapsed-sidebar screenshot showed the current and hovered rows
+  sticking out to ~150px (the list's grid track sized to the labels); fixed with
+  `minmax(0, 1fr)` columns and a browser check. The one-easing theme test caught a copied
+  Toolbox curve. The docs' reserved-id test caught the ruler's new id. A Download page check
+  reached GitHub, so Credits stands for the marketing shell there. The accounts and projects
+  browser tests measured the column's centring against the whole main box, which now includes
+  the ruler's gutter; they measure inside the padding now. The Home loop test that was flaky
+  last session passed this run.
+
 ## 2026-12-01 — Axcenity Hub: Phase 19B/19, Guides
 
 ### Prompts

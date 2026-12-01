@@ -220,6 +220,17 @@ html:not([data-scheme-choice="light"]):not([data-scheme-choice="dark"]) [data-sc
 html[data-scheme-choice="light"] [data-scheme-icon="light"],
 html[data-scheme-choice="dark"] [data-scheme-icon="dark"] { display: grid; }
 
+/* ---------- The Toolbox's mark and scroll ruler on the Hub's pages ----------
+   (user request, 2026-12-01; toolbox.css draws both: .hero-atmosphere, .scroll-ruler.)
+   The faint mark sits behind the content, above the glow; on Home it starts below the
+   hero's film, which fills the window. The marketing pages' content is a 1400px column, so
+   their ruler shows only once the window leaves room beside it (the app shell's from 80rem,
+   with a gutter, as the Toolbox's). */
+.ambient-host > .hero-atmosphere { z-index: -1; }
+.ambient-host:has(> main #hero) > .hero-atmosphere { top: 100svh; }
+.scroll-ruler-wide { display: none; }
+@media (min-width: 99rem) { .scroll-ruler-wide { display: flex; } }
+
 /* ---------- Footer ---------- */
 .footer-link { color: var(--color-fg-secondary); transition: color 0.3s var(--ease-expo); }
 html[data-pointer] .footer-link:hover { color: var(--color-fg-strong); }
@@ -865,31 +876,39 @@ img.app-avatar { outline: 1px solid var(--color-line-strong); outline-offset: -1
 /* The app shell's top: the site nav (partials/site_nav.html), solid and sticky, as in the Toolbox. */
 .app-site-nav { position: sticky; top: 0; z-index: 40; }
 .app-site-nav > #site-nav { position: relative; background: var(--color-app); border-color: var(--color-line); }
-/* On a phone the rail sits above the page, which takes any spare height (not the folded rail). */
-.app-frame { display: grid; grid-template-rows: auto 1fr; min-height: calc(100dvh - 4rem); }
-.app-rail { border-bottom: 1px solid var(--color-line); background: var(--color-panel); }
-.app-rail > summary { list-style: none; }
-.app-rail > summary::-webkit-details-marker { display: none; }
-.app-rail-toggle { display: flex; align-items: center; justify-content: space-between; height: 2.75rem; padding-inline: 1rem;
-  cursor: pointer; color: var(--color-fg-secondary); }
-.app-rail-toggle::after { content: "+"; font-family: var(--font-mono); }
-.app-rail[open] > .app-rail-toggle::after { content: "−"; }
-.app-rail-heading { display: none; padding: 1rem 1rem 0.5rem; color: var(--color-fg-weak); }
-.app-rail-list { display: grid; gap: 1px; padding: 0 0.5rem 0.75rem; list-style: none; }
-.app-rail-link { display: flex; align-items: center; gap: 0.625rem; height: 2.25rem; padding-inline: 0.625rem; border-radius: 0.25rem;
-  font-size: 0.875rem; color: var(--color-fg-secondary); }
-html[data-pointer] .app-rail-link:hover { color: var(--color-fg-strong); background: var(--color-surface); }
-.app-rail-link[aria-current="page"] { color: var(--color-fg-strong); background: var(--color-control-active); }
-/* Sign out, at the foot of the Account Center's rail: a form's button, styled as its links. */
-button.app-rail-link { width: 100%; cursor: pointer; text-align: left; }
-@media (min-width: 64rem) {
-  .app-frame { grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto; }
-  .app-rail { border-bottom: 0; border-right: 1px solid var(--color-line); }
-  .app-rail-toggle { display: none; }
-  .app-rail-heading { display: block; }
-  .app-rail-body { position: sticky; top: 4rem; } }
+/* The sidebar, as the Toolbox's (toolbox.css: .act, .act-row, .act-icon, .act-label, .tip,
+   .sidebar-title, .side-watermark, .when-open; user request, 2026-12-01): 16rem open, the
+   3.5rem icon strip collapsed (html[data-panel], set before first paint and shared with the
+   Toolbox). The window scrolls here, so the sidebar sticks under the site nav and is as tall
+   as the window. Without JavaScript a phone gets the strip (nothing set data-panel). */
+.app-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: calc(100dvh - 4rem); }
+.app-rail { position: sticky; top: 4rem; z-index: 20; align-self: start; display: flex; flex-direction: column;
+  width: 16rem; min-height: calc(100dvh - 4rem); background: var(--color-app); border-right: 1px solid var(--color-line); }
+html[data-panel="collapsed"] .app-rail { width: 3.5rem; }
+@media (max-width: 47.99rem) {
+  html:not([data-panel]) .app-rail { width: 3.5rem; }
+  html:not([data-panel]) .app-rail :is(.act-label, .sidebar-title) { opacity: 0; } }
+html[data-panel-ready] .app-rail { transition: width 0.5s var(--ease-expo); }
+html[data-panel-ready][data-panel="collapsed"] .app-rail { transition-duration: 0.42s; }
+.app-rail-top { display: flex; flex: none; align-items: center; height: 3.5rem; border-bottom: 1px solid var(--color-line); }
+/* One column that never grows to its labels' width, so the strip's rows stay 3.5rem wide. */
+.app-rail-body { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 0.25rem; }
+/* A section's heading; collapsed it fades (as the Toolbox's title) and keeps its height, so
+   the strip's groups stay apart. */
+.app-rail-heading { height: 2rem; padding: 0.875rem 1rem 0; color: var(--color-fg-weak); }
+.app-rail-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; list-style: none; }
+.app-rail-link { width: 100%; }
+.app-rail .act-label { display: flex; align-items: center; gap: 0.5rem; font-size: 14px; }
+/* Sign out, at the foot of the Account Center's sidebar: a form's button, styled as its links. */
+.app-rail-foot { margin-top: auto; padding-block: 0.25rem 0.5rem; border-top: 1px solid var(--color-line); }
+button.app-rail-link { cursor: pointer; text-align: left; }
 .app-main { min-width: 0; padding: 1.5rem 1rem 4rem; }
 @media (min-width: 40rem) { .app-main { padding: 2.5rem 2.5rem 5rem; } }
+/* The scroll ruler sits down the right edge from 80rem (as the Toolbox's content-gutter). */
+@media (min-width: 80rem) { .app-main { padding-right: 6rem; } }
+/* The column sits above the backdrop's mark (.hero-atmosphere); End's target adds no gap. */
+.app-column { position: relative; }
+.app-page-end { display: block; height: 0; margin-top: -1.5rem; }
 /* One centred column for every signed-in page. allauth's own pages (activating two-factor,
    recovery codes) put their parts straight in it; their forms and panels keep a reading measure. */
 .app-column { display: grid; width: 100%; max-width: 60rem; gap: 1.5rem; margin-inline: auto; }
@@ -1220,6 +1239,21 @@ html[data-pointer] .fm-row:hover { background: var(--color-surface); }
 .fm-post-head { display: grid; gap: 0.75rem; }
 .fm-title { overflow-wrap: anywhere; }
 .fm-text { display: grid; gap: 0.875rem; max-width: 46rem; line-height: 1.7; color: var(--color-fg); overflow-wrap: anywhere; }
+/* A post's photos and files (forums/partials/attachments.html). A grid cell: min-width 0, so a
+   long line in a file's preview scrolls in its box instead of widening the post. */
+.fm-attachments { display: grid; gap: 0.875rem; min-width: 0; }
+.fm-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; list-style: none; }
+.fm-photo { display: block; overflow: hidden; border-radius: 0.375rem; box-shadow: inset 0 0 0 1px var(--color-line); }
+.fm-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-inset); }
+.fm-photo:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.fm-files { display: grid; gap: 0.5rem; min-width: 0; list-style: none; }
+.fm-file { display: grid; gap: 0.5rem; min-width: 0; padding: 0.625rem 0.75rem; border-radius: 0.375rem; box-shadow: inset 0 0 0 1px var(--color-line); }
+.fm-file-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: var(--color-fg-secondary); }
+.fm-file-name { min-width: 0; flex: 1; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--color-fg-strong); overflow-wrap: anywhere; }
+.fm-file-size { color: var(--color-fg-weak); }
+.fm-file-preview { display: grid; gap: 0.5rem; min-width: 0; }
+.fm-file-preview > summary { width: fit-content; cursor: pointer; font-size: 0.875rem; }
+.fm-file-preview pre { max-height: 28rem; }
 .fm-post :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .fm-post :is(h1, h2)[tabindex="-1"]:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 2px; }
 .fm-confirm-title { font-size: 1.25rem; }

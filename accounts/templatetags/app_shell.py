@@ -99,6 +99,17 @@ def app_rail(context) -> list[dict]:
     return [{"heading": heading, "items": entries} for heading, entries in sections]
 
 
+@register.simple_tag
+def rail_watermark(rail: list[dict]) -> str:
+    """The icon of `rail`'s current item (`app_rail`'s sections), drawn large and faint low
+    in the open sidebar as the Toolbox's section icon is; "" when the page is none of them."""
+    for section in rail:
+        for item in section["items"]:
+            if item["current"]:
+                return item["icon"]
+    return ""
+
+
 @register.simple_tag(takes_context=True)
 def account_tabs(context) -> list[dict]:
     """Account settings' tabs, the current page's marked."""

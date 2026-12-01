@@ -38,7 +38,7 @@ RESERVED_SLUGS = frozenset({"search"})
 # heading id must never repeat; the landing page adds one `docs-panel-<n>` per section
 # (`Library.reserved_ids`). A test checks this covers every id outside the article.
 PAGE_IDS = frozenset(
-    {"content", "site-nav", "site-footer", "theme-toggle"}
+    {"content", "site-nav", "site-footer", "theme-toggle", "scroll-ruler"}
     | {"docs-nav", "docs-article", "docs-title", "docs-source", "docs-outline"}
     | {"docs-sections", "docs-sections-title", "docs-search", "docs-search-input"}
     # The API home (templates/documentation/api/home.html): its filter and one panel per group.

@@ -1,0 +1,36 @@
+{% load app_shell %}
+{# A post's photos and files (forums.views.attachments_context), each sent by               #}
+{# forums:attachment to those who may see the post. Photos: thumbnails opening the full    #}
+{# size. Files: name, size and Download, with the first lines in a fold (Luau highlighted). #}
+{% if attachments.photos or attachments.files %}
+<section class="fm-attachments" aria-label="{{ text.ATTACHMENTS_TITLE }}" data-attachments>
+  {% if attachments.photos %}
+  <ul class="fm-photos">
+    {% for row in attachments.photos %}
+    <li><a href="{{ row.attachment.get_absolute_url }}" class="fm-photo" data-attachment="{{ row.attachment.pk }}"><img src="{{ row.attachment.thumb_url }}" alt="{{ row.alt }}" loading="lazy" decoding="async"></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if attachments.files %}
+  <ul class="fm-files">
+    {% for row in attachments.files %}
+    <li class="fm-file" data-attachment="{{ row.attachment.pk }}">
+      <div class="fm-file-head">
+        {% include "partials/icon.html" with name="file" size=16 %}
+        <span class="fm-file-name">{{ row.attachment.name }}</span>
+        <span class="fm-file-size micro">{{ row.attachment.size|filesizeformat }}</span>
+        <a class="btn btn-quiet btn-sm" href="{{ row.attachment.get_absolute_url }}" download data-download>{{ text.DOWNLOAD }}</a>
+      </div>
+      {% if row.preview.html %}
+      <details class="fm-file-preview">
+        <summary class="app-link">{{ text.SHOW_FILE }}</summary>
+        <div class="doc-code"{% if row.attachment.language %} data-language="{{ row.attachment.language }}"{% endif %}><pre tabindex="0" aria-label="{{ row.attachment.name }}"><code>{{ row.preview.html|safe }}</code></pre></div>
+        {% if row.preview.cut %}<p class="app-help">{% fill text.FILE_TRUNCATED lines=preview_lines %}</p>{% endif %}
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}

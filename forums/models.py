@@ -17,7 +17,10 @@ from django.db import models
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 
+from reports import photos
 from reports.moderation import ModeratedQuerySet, Visibility
+
+from . import attachments
 
 
 class ForumPostQuerySet(ModeratedQuerySet):
@@ -159,3 +162,52 @@ class Rating(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} rated “{self.post}” {self.score}"
+
+
+class Attachment(models.Model):
+    """A photo or a text file on a forum post (forums.attachments): at most
+    `attachments.PER_POST` on a post. Its files live in private storage and are sent only to
+    those who may see the post (forums.views.AttachmentView); they're deleted with the
+    attachment (forums.signals), and so with its post or its author's account."""
+
+    class Kind(models.TextChoices):
+        IMAGE = "image", "Photo"
+        FILE = "file", "File"
+
+    post = models.ForeignKey(ForumPost, on_delete=models.CASCADE, related_name="attachments")
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    # The member's file name, cleaned (attachments.clean_name): shown, never used as a path.
+    name = models.CharField(max_length=attachments.NAME_MAX)
+    file = models.FileField(storage=photos.private_storage, upload_to=attachments.upload_to)
+    thumb = models.FileField(
+        storage=photos.private_storage, upload_to=attachments.thumb_upload_to, blank=True
+    )
+    size = models.PositiveIntegerField(default=0)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["image", "file"]), name="forums_attachment_kind_valid"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def get_absolute_url(self) -> str:
+        return reverse("forums:attachment", args=[self.post_id, self.pk])
+
+    @property
+    def thumb_url(self) -> str:
+        return reverse("forums:attachment_thumb", args=[self.post_id, self.pk])
+
+    @property
+    def is_image(self) -> bool:
+        return self.kind == self.Kind.IMAGE
+
+    @property
+    def language(self) -> str:
+        """How a text file previews (attachments.text_language); "" for a photo."""
+        return "" if self.is_image else attachments.text_language(self.name)

@@ -1,7 +1,8 @@
 {% extends "app/shell.html" %}
 {% block head_title %}{{ title }}{% endblock %}
 {% block content %}
-{# A new post, or editing one without JavaScript (its page swaps the form in place otherwise). #}
+{# A new post, or editing one without JavaScript (its page swaps the form in place otherwise), #}
+{# with its photos and files (multipart).                                                      #}
 <div class="app-page">
   <header class="app-page-head">
     <h1 class="headline app-title">{{ title }}</h1>
@@ -9,7 +10,7 @@
   </header>
   <section class="app-panel panel" aria-labelledby="post-form-title">
     <h2 id="post-form-title" class="app-heading">{% if post %}{{ post.title }}{% else %}{{ text.CREATE_TITLE }}{% endif %}</h2>
-    <form method="post" class="app-form" novalidate>
+    <form method="post" enctype="multipart/form-data" class="app-form" novalidate>
       {% csrf_token %}
       {% include "partials/form_fields.html" with form=form %}
       <div class="app-actions">

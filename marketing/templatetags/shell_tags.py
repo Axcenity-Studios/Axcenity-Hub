@@ -59,3 +59,18 @@ def page_drop(context) -> str:
     if not match.namespace and request.path.startswith("/accounts/"):
         return "account"
     return "hub"
+
+
+@register.inclusion_tag("partials/scroll_ruler.html", takes_context=True)
+def scroll_ruler(context, ruler_class: str = "", top: str = "page-top", end: str = "page-end"):
+    """The Toolbox's scroll ruler for a Hub page (partials/scroll_ruler.html): the page's
+    sections when its view gives `ruler_sections` ((id, label) pairs), else Top (`top`, the
+    id of the page's first element) and End (`end`, its last). `ruler_class` says from what
+    width it shows."""
+    from marketing import content
+
+    sections = context.get("ruler_sections") or [
+        (top, content.RULER["top"]),
+        (end, content.RULER["end"]),
+    ]
+    return {"ruler_class": ruler_class, "sections": sections, "words": content.RULER}

@@ -12,6 +12,7 @@ from accounts.access import EmailNotVerified
 from projects.models import Project, ProjectMembership, Role
 from reports import bugs
 from reports.models import BugActivity, BugReport, BugStatus
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery-staple-42"
@@ -634,7 +635,6 @@ def test_the_project_page_links_its_reports_for_those_who_handle_them(team):
 
 
 def test_report_pages_sit_in_the_app_shell_under_reports(team):
-    import re
 
     report = make_report(team["viewer"], team["project"])
     client = signed_in(team["viewer"])
@@ -644,7 +644,7 @@ def test_report_pages_sit_in_the_app_shell_under_reports(team):
         report.get_absolute_url(),
     ]:
         html = client.get(url).content.decode()
-        current = re.findall(r'aria-current="page">\s*<svg.*?</svg>\s*([^<]+?)\s*<', html, re.S)
+        current = rail_current(html)
         assert current == ["Reports"], url
 
 

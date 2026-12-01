@@ -54,26 +54,29 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
     page.click("button[type=submit].btn-primary")
     page.wait_for_url("**/accounts/profile/")
 
-    # The rail: a closed disclosure on a phone, an open column on a desktop. Every account
-    # page is its one Account settings item; the page's own tab is current.
-    phone = width < 1024
+    # The sidebar, as the Toolbox's: the icon strip on a phone, open on a desktop. Every
+    # account page is its one Account settings item; the page's own tab is current.
+    phone = width < 768
     current = "Account settings"
-    assert page.evaluate("document.getElementById('app-rail').open") is (not phone)
+    rail_width = "document.getElementById('app-rail').getBoundingClientRect().width"
+    assert page.evaluate(rail_width) == (56 if phone else 256)
+    assert page.get_attribute("#rail-toggle", "aria-expanded") == ("false" if phone else "true")
     assert (
-        page.locator(".app-rail-link[aria-current=page]").inner_text().strip() == current or phone
+        page.locator(".app-rail-link[aria-current=page] .act-label").text_content().strip()
+        == current
     )
-    if phone:
-        page.click(".app-rail-toggle")
-        assert page.locator(".app-rail-link[aria-current=page]").inner_text().strip() == current
-        page.click(".app-rail-toggle")
     assert page.locator(".ac-tab[aria-current=page]").inner_text().strip() == "Profile"
     # The tabs scroll in their own strip on a phone; the page never scrolls sideways.
     assert page.evaluate("document.documentElement.scrollWidth") <= width
-    # The column sits centred in the space beside the rail.
+    # The column sits centred in the space beside the rail (inside the main area's padding,
+    # which keeps the scroll ruler's gutter on the right from 1280 px).
     assert page.evaluate(
-        "(() => { const main = document.querySelector('.app-main').getBoundingClientRect();"
+        "(() => { const el = document.querySelector('.app-main'), style = getComputedStyle(el);"
+        "  const main = el.getBoundingClientRect();"
+        "  const left = main.left + parseFloat(style.paddingLeft);"
+        "  const right = main.right - parseFloat(style.paddingRight);"
         "  const col = document.querySelector('.app-column').getBoundingClientRect();"
-        "  return Math.abs((col.left - main.left) - (main.right - col.right)) <= 1; })()"
+        "  return Math.abs((col.left - left) - (right - col.right)) <= 1; })()"
     )
 
     # A photo: uploaded through the form, remade by the Hub, shown in the bar and header.
@@ -84,14 +87,12 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
     assert page.evaluate(
         "[...document.querySelectorAll('img.app-avatar')].every(img => img.complete && img.naturalWidth === 256)"
     )
-    # Sign out sits at the foot of the Account Center's rail (folded on a phone); the site
-    # nav marks the Account Center; nothing pushes the page sideways.
+    # Sign out sits at the foot of the Account Center's sidebar (an icon in the strip); the
+    # site nav marks the Account Center; nothing pushes the page sideways.
     assert (
         page.locator("#site-nav a[aria-current=page]").first.inner_text() == "Account center"
         or phone
     )
-    if phone:
-        page.click(".app-rail-toggle")
     assert page.get_by_role("button", name="Sign out").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert page.evaluate(
@@ -100,8 +101,6 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
         ".filter(box => box.offsetParent)"
         ".every(box => box.getBoundingClientRect().right <= innerWidth + 0.5)"
     )
-    if phone:
-        page.click(".app-rail-toggle")  # a clear screenshot
     page.screenshot(path=f"screenshots/accounts/profile-{width}-{scheme}.png", full_page=True)
 
     # Every other tab: its own tab current, centred, nothing sideways.
@@ -117,8 +116,6 @@ def test_a_member_signs_in_and_the_app_shell_fits_the_screen(open_home, width, s
             ".every(box => box.getBoundingClientRect().right <= innerWidth + 0.5)"
         )
         page.screenshot(path=f"screenshots/accounts/{name}-{width}-{scheme}.png", full_page=True)
-    if phone:
-        page.click(".app-rail-toggle")
 
     # Signing out returns to Home, signed out: the nav offers Sign in again.
     page.get_by_role("button", name="Sign out").click()

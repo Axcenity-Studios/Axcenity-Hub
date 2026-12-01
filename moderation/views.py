@@ -22,7 +22,8 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from config.listing import ListingMixin, clean_page
-from forums.views import count_words, mark_invalid, person
+from forums import strings as forum_strings
+from forums.views import attachments_context, count_words, mark_invalid, person
 from reports.moderation import Visibility
 
 from . import services, strings
@@ -248,6 +249,8 @@ class ContentMixin(ModeratorRequiredMixin):
             ),
             "visible": content.state == Visibility.VISIBLE,
         }
+        if kind == "post":  # its photos and files, as its page shows them
+            context.update(attachments=attachments_context(content), forum_text=forum_strings)
         form = context["act_form"]
         if act_form is not None:
             mark_invalid(act_form)

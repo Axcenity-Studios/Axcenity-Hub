@@ -24,6 +24,7 @@ its code).
 | [frontend/reports.md](frontend/reports.md) | the bug report pages (the list, sending one, a report's page, handling it, the timeline), the project page's report links, the `.rp-*` classes |
 | [frontend/moderation.md](frontend/moderation.md) | the moderation pages (the queue, reviewing content, a member, the log, a member's own standing), the shell's standing banner, the Moderate links, the `.mod-*` classes |
 | [frontend/lists.md](frontend/lists.md) | a list's controls (search, filters, sort) and pager, shared by every list: the two partials, the swapped part, the address bar and Back, focus and the live region, the `.ls-*` classes |
+| [frontend/ruler-and-mark.md](frontend/ruler-and-mark.md) | the Toolbox's scroll ruler and faint mark on the Hub's pages (the app shell, the marketing pages, the docs): `{% scroll_ruler %}`, its entries, when it shows, the window-scrolling `scroll-ruler.js` |
 | [frontend/app-shell.md](frontend/app-shell.md) | the app shell for signed-in pages, Account settings and its tabs, profile photos, the sign-in entrance, allauth's layouts and elements, `form_fields.html`, the honeypot and Turnstile markup, the `.app-*` classes |
 | [frontend/canvas.md](frontend/canvas.md) | the loops' canvas kit (`static/reel/`): the loop contract, its context, the determinism and seamless-wrap rules, the drawing modules, fidelity to the editor |
 
@@ -60,6 +61,8 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
   block); the animated loops' ES modules (`static/reel/loops/main.js`)
   once, at the end of Home; `static/js/docs.js` on the docs pages;
   `static/js/download.js` on `/download/` (the license dialog);
+  `static/toolbox/js/scroll-ruler.js` on the marketing and app shells too
+  ([ruler-and-mark.md](frontend/ruler-and-mark.md));
   `static/js/projects.js` on a project's page (the copy buttons);
   `static/js/forums.js` on the forum's, showcases' and guides' lists, a post's page and a showcase's
   page (error answers load in full). htmx 2 comes
@@ -78,7 +81,8 @@ pages instead, so preview these at `/errors/<kind>/`. Classes: `.err`, `.err-pan
 - `templates/marketing/shell.html`: a skip link, the fixed
   nav (`partials/site_nav.html`), then `<main id="content">` and the four-column
   footer (`partials/site_footer.html`) together on the Toolbox's backdrop (grid
-  dots and the ambient glow, [theme.md](frontend/theme.md#the-ambient-glow)).
+  dots and the ambient glow, [theme.md](frontend/theme.md#the-ambient-glow)), with the
+  Toolbox's faint mark and scroll ruler ([ruler-and-mark.md](frontend/ruler-and-mark.md)).
 - `templates/toolbox/base.html`: the Toolbox's editor-style shell for its own pages
   ([toolbox-app.md](frontend/toolbox-app.md)), with its own scripts and boosted navigation.
 - `templates/app/shell.html` (signed-in pages) and `templates/app/entrance.html`

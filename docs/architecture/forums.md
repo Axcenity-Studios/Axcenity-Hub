@@ -7,10 +7,12 @@ the posting limits, and the services every write goes through. The pages and the
 
 | Module | Does |
 |---|---|
-| `models.py` | `ForumPost` (author, title ≤ 120, plain-text body ≤ 10,000, `created`, `edited_at`, `state`), newest first; `Comment` (post, author, body ≤ 2,000, `created`, `state`), oldest first; `Rating` (post, user, score 1–5; one per member per post and the score's range are database constraints). Querysets: `authored_by(user)`, `visible_to(user)` and `published()` (from `reports.moderation`), and `ForumPost…with_stats(user)` (`comment_count`, `rating_count`, `rating_average`) |
-| `services.py` | `create_post`, `edit_post`, `delete_post`, `add_comment`, `delete_comment`, `rate_post`, `clear_rating`: the rules below, whichever way a write arrives |
+| `models.py` | `ForumPost` (author, title ≤ 120, plain-text body ≤ 10,000, `created`, `edited_at`, `state`), newest first; `Comment` (post, author, body ≤ 2,000, `created`, `state`), oldest first; `Rating` (post, user, score 1–5; one per member per post and the score's range are database constraints). Querysets: `authored_by(user)`, `visible_to(user)` and `published()` (from `reports.moderation`), and `ForumPost…with_stats(user)` (`comment_count`, `rating_count`, `rating_average`); `Attachment` (post, kind `image` or `file`, the cleaned `name`, `file` and `thumb` in private storage, `size`), oldest first |
+| `attachments.py` | Photos and text files on posts: `prepare` (the checks below), `clean_name`, `text_language`, `PER_POST`, `FILE_MAX_BYTES`, `TEXT_EXTENSIONS` |
+| `signals.py` | A deleted attachment (with its post or account) deletes its files |
+| `services.py` | `create_post` and `edit_post` (with `attachments` and, editing, `remove`), `delete_post`, `add_comment`, `delete_comment`, `rate_post`, `clear_rating`: the rules below, whichever way a write arrives |
 | `listing.py` | `POSTS`: the list's search fields, sorts and filters ([lists.md](lists.md#the-forums-list-forumslistingpy)) |
-| `forms.py` | `PostForm`, `CommentForm`: trimmed, blank refused, lengths in plain words (`strings.py`) |
+| `forms.py` | `PostForm` (with `AttachmentsField`, and Remove boxes when editing a post that has attachments), `CommentForm`: trimmed, blank refused, lengths in plain words (`strings.py`) |
 | `views.py` | Thin views; `PostListView` (`config.listing.ListingMixin`), `AuthorPostMixin` and `AuthorCommentMixin` (the 404s), `PostedPostMixin` (only a published post takes comments and ratings), `HtmxAwareMixin` (redirects and `Vary`) |
 | `management/commands/seed_forum_demo.py` | 45 backdated demo posts with comments and ratings, for trying the list (development only, idempotent) |
 | `admin.py` | Read-only: looking up posts and comments, with their state. Changing others' content, or its state, is moderation's ([moderation.md](moderation.md)) |
@@ -79,6 +81,24 @@ place, or None), then insert, so simultaneous requests can't slip a sixth past
 `LimitReached` with the wait in words ("You can comment again in 42 seconds."); the new-post
 page and the comment form show it as a form error and keep the draft. The services take
 `now=` for tests.
+
+## Attachments
+
+A post may carry photos and text files (user request, 2026-12-01): at most `PER_POST` (4),
+together.
+
+| Rule | Where |
+|---|---|
+| **Photos**: judged by their bytes (PNG, JPEG or WebP, whatever the name), then the bug reports' checks and remaking: ≤ 5 MB, 32 to 8,000 px a side, at most 10:1, stored as the Hub's own WebPs (a display copy ≤ 2,400 px and a thumbnail ≤ 480 px), upright, no metadata | `attachments.prepare` → `reports.photos.check`, `process` |
+| **Files**: a name ending `.md`, `.markdown`, `.luau`, `.lua` or `.txt`; ≤ 256 KB; UTF-8 with no NUL; not empty. Stored as sent, under a random `.txt` name (never the member's) | `attachments.prepare` |
+| Every refusal names the file; nothing is written for a refused post (a form error, the daily limit) | `AttachmentsField`, `services.create_post` |
+| Names are shown, never used as paths: the last part of either kind of path, control and format characters dropped, ≤ 100 characters keeping the extension | `attachments.clean_name` |
+| Four at most: on writing (the form, then the service); on editing, the post's own minus those ticked Remove plus the new, counted under the post's row lock. Removing another post's attachment is ignored | `services._check_count`, `edit_post` |
+| Saved in the post's transaction; if it fails, the files written are deleted. Removals come last, so nothing after them can fail | `services._attach`, `_discard` |
+| Kept in `STORAGES["private"]` (as bug report photos), never under `MEDIA_ROOT` | `photos.private_storage` |
+| Sent by `AttachmentView` (`/forums/<pk>/files/<id>/`, `…/thumb/` for photos) only to those who may see the post: the post through `visible_to`, then the file among its own; a hidden or removed post's files are staff's only; anything else 404. Photos `image/webp` inline; files only as `text/plain; charset=utf-8` downloads (`Content-Disposition: attachment`), with `nosniff`, `Content-Security-Policy: sandbox`, `Cache-Control: private` | `views.AttachmentView` |
+| A text file's preview on the page: its first 200 lines, Luau and Lua highlighted (`documentation.highlight`), everything else escaped | `views.file_preview` |
+| Deleted with the attachment, its post or its author's account | `signals.delete_attachment_files` |
 
 ## Later phases
 

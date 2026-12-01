@@ -23,6 +23,7 @@ from projects import reviews, strings
 from projects.models import Project, ProjectMembership, RepositoryLink, Review, Role
 from reports import bugs
 from reports.models import BugReport, Report
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery-staple-42"
@@ -568,7 +569,7 @@ def test_the_directory_is_in_the_rail_and_on_the_projects_page(team):
     html = signed_in(team["owner"]).get(reverse("projects:list")).content.decode()
     assert "data-explore-link" in html
     html = explore(signed_in(team["owner"])).content.decode()
-    assert f'href="{reverse("projects:explore")}" class="app-rail-link" aria-current="page"' in html
+    assert rail_current(html) == ["Projects"]
 
 
 def test_the_empty_directory(db):

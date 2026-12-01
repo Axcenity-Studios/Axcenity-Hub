@@ -17,10 +17,11 @@ Responses that differ by the `HX-Request` header say so in `Vary`.
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Avg, Count
-from django.http import HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.encoding import escape_uri_path
 from django.views import View
 from django.views.generic import DetailView, FormView, TemplateView
 from django_htmx.http import HttpResponseClientRedirect
@@ -28,13 +29,15 @@ from django_htmx.http import HttpResponseClientRedirect
 from accounts.access import EmailNotVerified, VerifiedEmailRequiredMixin, verify_email_url
 from accounts.limits import LimitReached
 from config.listing import ListingMixin
+from documentation import highlight
 from reports.moderation import Visibility, is_published
 from reports.services import has_reported, reported_ids
 
+from . import attachments as attachment_rules
 from . import services, strings
 from .forms import CommentForm, PostForm
 from .listing import POSTS
-from .models import Comment, ForumPost, Rating
+from .models import Attachment, Comment, ForumPost, Rating
 
 
 def person(user) -> dict:
@@ -83,16 +86,47 @@ def rating_context(request, post: ForumPost) -> dict:
     }
 
 
+def file_preview(attachment: Attachment) -> dict:
+    """A text attachment's first lines for its preview: Luau and Lua highlighted in the
+    editor's colours (documentation.highlight), anything else escaped plain text; and
+    whether it was cut short."""
+    try:
+        with attachment.file.open("rb") as handle:
+            text = handle.read(attachment_rules.FILE_MAX_BYTES).decode("utf-8", "replace")
+    except (FileNotFoundError, OSError):
+        return {"html": "", "cut": False}
+    lines = text.splitlines()
+    shown = "\n".join(lines[: attachment_rules.PREVIEW_LINES])
+    return {
+        "html": highlight.highlight(shown, attachment.language),
+        "cut": len(lines) > attachment_rules.PREVIEW_LINES,
+    }
+
+
+def attachments_context(post: ForumPost) -> dict:
+    """The post's photos and files as its page shows them, in the order they were added."""
+    photos, files = [], []
+    for attachment in post.attachments.all():
+        if attachment.is_image:
+            alt = strings.PHOTO_ALT.format(name=attachment.name)
+            photos.append({"attachment": attachment, "alt": alt})
+        else:
+            files.append({"attachment": attachment, "preview": file_preview(attachment)})
+    return {"photos": photos, "files": files}
+
+
 def post_context(request, post: ForumPost, **extra) -> dict:
-    """What the post's part of the page needs: the post, its author, whether the visitor
-    wrote it (only then are Edit and Delete shown), its rating, and whether they may report
-    it."""
+    """What the post's part of the page needs: the post, its author, its photos and files,
+    whether the visitor wrote it (only then are Edit and Delete shown), its rating, and
+    whether they may report it."""
     user = request.user
     is_author = post.is_author(user)
     can_report = user.is_authenticated and not is_author and is_published(post)
     return {
         "text": strings,
         "post": post,
+        "attachments": attachments_context(post),
+        "preview_lines": attachment_rules.PREVIEW_LINES,
         "author": person(post.author),
         "is_author": is_author,
         "rating": rating_context(request, post),
@@ -274,6 +308,9 @@ class PostCreateView(HtmxAwareMixin, VerifiedEmailRequiredMixin, FormView):
         except LimitReached as error:
             form.add_error(None, str(error))
             return self.form_invalid(form)
+        except ValidationError as error:  # too many attachments
+            form.add_error(None, error)
+            return self.form_invalid(form)
         messages.success(self.request, strings.CREATED)
         return HttpResponseRedirect(post.get_absolute_url())
 
@@ -305,14 +342,15 @@ class PostEditView(HtmxAwareMixin, AuthorPostMixin, VerifiedEmailRequiredMixin, 
         )
 
     def get(self, request, pk):
-        form = PostForm(initial={"title": self.post_object.title, "body": self.post_object.body})
+        post = self.post_object
+        form = PostForm(initial={"title": post.title, "body": post.body}, post=post)
         if request.htmx:
             form.fields["title"].widget.attrs["autofocus"] = True
         return self.render_form(request, form)
 
     def post(self, request, pk):
         post = self.post_object
-        form = PostForm(request.POST)
+        form = PostForm(request.POST, request.FILES, post=post)
         if not form.is_valid():
             mark_invalid(form)
             return self.render_form(request, form)
@@ -320,6 +358,10 @@ class PostEditView(HtmxAwareMixin, AuthorPostMixin, VerifiedEmailRequiredMixin, 
             services.edit_post(request.user, post, **form.cleaned_data)
         except EmailNotVerified:
             return HttpResponseRedirect(verify_email_url())
+        except ValidationError as error:  # too many attachments
+            form.add_error(None, error)
+            mark_invalid(form)
+            return self.render_form(request, form)
         if request.htmx:
             return render(
                 request,
@@ -506,3 +548,38 @@ class RateView(HtmxAwareMixin, PostedPostMixin, VerifiedEmailRequiredMixin, View
         else:
             messages.success(request, status)
         return HttpResponseRedirect(f"{post.get_absolute_url()}#rating")
+
+
+class AttachmentView(View):
+    """GET: one of a post's photos (or, with `thumb`, its thumbnail) or text files, for
+    anyone who may see the post: hidden and removed posts' files are staff's only, as the
+    posts are. Anyone else, or another post's file, gets a 404: the post is found first,
+    then the file among its own. A text file is only ever a plain-text download."""
+
+    http_method_names = ["get", "head"]
+    thumb = False
+
+    def get(self, request, pk, attachment):
+        post = get_object_or_404(ForumPost.objects.visible_to(request.user), pk=pk)
+        found = get_object_or_404(Attachment, pk=attachment, post=post)
+        if self.thumb and not found.is_image:
+            raise Http404
+        field = found.thumb if self.thumb else found.file
+        try:
+            handle = field.open("rb")
+        except FileNotFoundError:
+            raise Http404 from None
+        if found.is_image:
+            response = FileResponse(handle, content_type="image/webp")
+            response["Content-Disposition"] = f'inline; filename="post-{pk}-{found.pk}.webp"'
+        else:
+            response = FileResponse(handle, content_type="text/plain; charset=utf-8")
+            response["Content-Disposition"] = (
+                f"attachment; filename*=UTF-8''{escape_uri_path(found.name)}"
+            )
+        # A post can be hidden at any time, so no shared cache keeps it; nothing in it runs.
+        response["Cache-Control"] = "private, max-age=300"
+        response["Cross-Origin-Resource-Policy"] = "same-origin"
+        response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

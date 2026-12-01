@@ -14,6 +14,12 @@ urlpatterns = [
     path("<int:pk>/delete/", views.PostDeleteView.as_view(), name="delete"),
     path("<int:pk>/comments/", views.CommentCreateView.as_view(), name="comment_create"),
     path("<int:pk>/rate/", views.RateView.as_view(), name="rate"),
+    path("<int:pk>/files/<int:attachment>/", views.AttachmentView.as_view(), name="attachment"),
+    path(
+        "<int:pk>/files/<int:attachment>/thumb/",
+        views.AttachmentView.as_view(thumb=True),
+        name="attachment_thumb",
+    ),
     path("comments/<int:pk>/", views.CommentView.as_view(), name="comment"),
     path("comments/<int:pk>/delete/", views.CommentDeleteView.as_view(), name="comment_delete"),
 ]

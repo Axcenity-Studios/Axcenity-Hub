@@ -16,6 +16,7 @@ from moderation import services
 from moderation.models import AppendOnlyError, ModerationAction
 from reports.models import Report
 from reports.moderation import Visibility
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "correct-horse-battery-staple-42"
@@ -726,7 +727,7 @@ def test_the_rail_shows_moderation_and_the_queues_length_to_moderators_only(scen
     for who in (scene["rita"], make_member("sam", is_staff=True)):
         assert 'href="/moderation/"' not in signed_in(who).get("/projects/").content.decode()
     current = signed_in(scene["moderator"]).get("/moderation/log/").content.decode()
-    assert 'href="/moderation/log/" class="app-rail-link" aria-current="page"' in current
+    assert rail_current(current) == ["Log"]
 
 
 def test_moderators_see_a_moderate_link_on_posts_comments_and_showcases(scene):

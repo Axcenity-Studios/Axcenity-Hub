@@ -20,6 +20,7 @@
       </p>
     </header>
     <div class="fm-text">{{ post.body|linebreaks }}</div>
+    {% include "forums/partials/attachments.html" %}
     {% include "forums/partials/rating.html" %}
     {% if is_author %}
     <div class="app-actions" role="group" aria-label="{{ text.POST_ACTIONS }}">

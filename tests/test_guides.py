@@ -16,6 +16,7 @@ from accounts.limits import LimitReached
 from guides import services
 from guides.models import Guide
 from reports.moderation import Visibility
+from tests.rails import rail_current
 
 User = get_user_model()
 PASSWORD = "pw-correct-horse-42"
@@ -471,7 +472,6 @@ def test_the_admin_is_read_only(admin_client):
 
 def test_the_rail_and_the_footer_lead_to_guides(client):
     html = client.get(reverse("guides:list")).content.decode()
-    rail = html[html.index('id="app-rail"') :]
-    assert f'href="{reverse("guides:list")}" class="app-rail-link" aria-current="page"' in rail
+    assert rail_current(html) == ["Guides"]
     home = client.get(reverse("marketing:home")).content.decode()
     assert f'href="{reverse("guides:list")}"' in home
