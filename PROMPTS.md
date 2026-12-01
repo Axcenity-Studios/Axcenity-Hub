@@ -28,6 +28,75 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-01 — Axcenity Hub: Phase 19B/19, Guides
+
+### Prompts
+
+1. The `/implement` skill, given `axcenity-hub phase 19b`.
+2. "Looks good move to TDD only stopping at red" (approving the brief and the two TDD
+   behaviors; stop only at each RED).
+3. "Looks good move to next red test" (approving the Markdown boundary's RED test).
+4. "Approved make it pass and build the rest of the phase" (approving the who-may-write-what
+   RED test).
+
+### Summary
+
+- **Outcome:** a `guides` app at `/guides/` in Community: a list (search, Kind: official or
+  community, Topic, sorts newest, oldest and title, 20 a page, in place through HTMX and as a
+  plain form), a guide's page with its Markdown body rendered safely, and writing, editing and
+  deleting your own. Official guides need `guides.publish_official` and wear Axcenity's
+  badge. Guides are reportable (`guide`), on the moderation queue, hidden and removed ones
+  staff's only; verified, unrestricted members write three a day. Tests: 3312 fast passed
+  (4 skipped); browser 136 passed, 1 failed (`test_media_browser.py::test_loops_play_only_on_screen_and_pause_with_their_button`,
+  an existing flaky test: it fails 3 of 4 runs without this phase's changes too); ruff clean.
+- **Changes:**
+  - `guides/` (new): `models.py` (`Guide`, `Topic`, the permission), `markdown.py` (the
+    boundary), `services.py` (writes, the Official rule, three a day), `listing.py`,
+    `forms.py`, `views.py`, `urls.py`, `strings.py`, `admin.py` (read-only),
+    `seed_guide_demo`, migration `0001_initial`.
+  - `templates/guides/` (new): list, the list's part, the badge, a guide's page, the form,
+    the delete question.
+  - `config/settings.py`, `config/urls.py`: the app and `/guides/`.
+  - `reports/targets.py`, `moderation/strings.py`: `guide` as a report target and a
+    moderation kind; `templates/moderation/content.html` shows a guide's summary and rendered
+    body; docstrings and the repeat-offender reason in `moderation/`, `reports/` name the newer
+    kinds.
+  - `accounts/strings.py`: `guides` in Community's namespaces and rail; `marketing/content.py`:
+    Guides in the footer's Community column.
+  - `styles/source.css`: the `.gd-*` classes.
+  - Tests: `test_guides_markdown.py`, `test_guides.py`, `test_guides_list.py`,
+    `test_guides_browser.py` (new); `test_accounts_security.py` (public and members-only
+    walks, the CSRF folder list), `test_app_areas.py` (the rail's fourth item, the guide
+    views' area), `test_moderation_restrictions.py` (a guide row).
+  - Docs: `docs/architecture/guides.md`, `docs/frontend/guides.md` (new); rows in
+    `ARCHITECTURE.md`, `FRONTEND.md`, `TESTING.md`; `architecture/lists.md`, `reports.md`,
+    `moderation.md`, `frontend/app-shell.md`, `lists.md`, `moderation.md`; the README's seed
+    list and how to get the permission. The plan's 19B criteria ticked, with a "Built" note.
+- **TDD:** (1) the Markdown boundary: one test over 34 inputs checks every tag and attribute
+  against an allowlist, every link against the safe schemes, `rel` on external links, and that
+  refused content stays readable (23 RED, then green). (2) Who may write what: one test over 14
+  cases (the permission on writing and editing, a forged field, an edit without the permission,
+  the author-only 404s through pages and services, three a day with hidden and removed counting
+  and a rolling window, the page's notice) (12 RED, then green).
+- **Decisions:** slugs like showcases; topics from the docs' Learn section; links kept only for
+  `http(s)://` with a host, `mailto:` and single-slash Hub paths (relative and `#` refused);
+  headings moved down a level; images as "[Image: …]"; an edit without the permission makes an
+  official guide a community one; the limit applies to staff too; the HTML is rendered on
+  view, never stored; the badge uses the site's `.mark` mask so it takes the text colour in
+  both themes; a demo seed of 24 community guides.
+- **Deviations:** none; the brief was approved as written. The user asked to stop only at
+  each RED, so there were no stops after GREEN.
+- **Sideways:** the first RED run had a `KeyError` (the test read `rel` before checking it)
+  instead of an assertion; fixed to `attrs.get`. Two page tests expected `<h2>` for a `##`
+  heading, which the design makes `<h3>`; the expectations were wrong, not the code. Two list
+  tests had bad data ("touched" was also in the default body; the theme switch's return
+  address echoes the URL outside the list). The browser test caught a real bug: the guide body
+  in the post's grid cell widened the panel past the screen with a long Luau line (fixed with
+  `min-width: 0` on `.gd-prose`). A first try at the badge used the white logo PNG with
+  filters; replaced with the existing `.mark` mask. The full browser suite had one failure, a
+  Home loop test reading the loop's state right after clicking Play without waiting; rerun with
+  the footer change taken out, it still failed 3 of 4 times, so it was left for its own fix.
+
 ## 2026-12-01 — Axcenity Hub: the Toolbox's lava-lamp glow on every page
 
 ### Prompts

@@ -4,7 +4,7 @@ Only moderators act (`can_moderate`: an active admin with the `moderation.modera
 permission; superusers have every permission). Every action writes one ModerationAction in
 the same transaction as the change it records, so the log never misses one:
 
-- on content (a post, comment or showcase): hide, remove or restore it (its `state`), or
+- on content (a post, comment, showcase, review or guide): hide, remove or restore it (its `state`), or
   dismiss the reports waiting on it, changing nothing else;
 - on a member's account: warn, restrict (for a while, or until lifted) and lift.
 
@@ -89,13 +89,15 @@ def label_of(content: Model) -> str:
 
 
 def content_model(kind: str) -> type[Model] | None:
-    """The model of a reportable kind (`post`, `comment`, `showcase`), or None."""
+    """The model of a reportable kind (`post`, `comment`, `showcase`, `review`, `guide`), or
+    None."""
     target = TARGETS.get(kind)
     return target.queryset().model if target else None
 
 
 def kind_of_model(model: type[Model] | None) -> str:
-    """The reportable kind (`post`, `comment`, `showcase`) of a model, or ""."""
+    """The reportable kind (`post`, `comment`, `showcase`, `review`, `guide`) of a model, or
+    ""."""
     for kind, target in TARGETS.items():
         if model is not None and target.queryset().model is model:
             return kind

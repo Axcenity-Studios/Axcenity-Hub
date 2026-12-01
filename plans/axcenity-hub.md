@@ -939,8 +939,17 @@ hidden and removed ones seen by staff only. Verified, unrestricted members write
 
 ### Acceptance criteria
 
-- [ ] Guides list, page, write, edit and delete work, with and without JavaScript; the list's parameters are handled safely
-- [ ] Official and community guides are labelled; only the permission marks one official
-- [ ] Rendering refuses raw HTML, images and `javascript:`-style links; Luau is highlighted
-- [ ] Guides are reportable and moderated (hide, remove, restore, dismiss) like showcases; hidden and removed ones are invisible to all but staff
-- [ ] Guides is in Community's rail; docs describe the app (`docs/architecture/guides.md`, `docs/frontend/guides.md`)
+- [x] Guides list, page, write, edit and delete work, with and without JavaScript; the list's parameters are handled safely
+- [x] Official and community guides are labelled; only the permission marks one official
+- [x] Rendering refuses raw HTML, images and `javascript:`-style links; Luau is highlighted
+- [x] Guides are reportable and moderated (hide, remove, restore, dismiss) like showcases; hidden and removed ones are invisible to all but staff
+- [x] Guides is in Community's rail; docs describe the app (`docs/architecture/guides.md`, `docs/frontend/guides.md`)
+
+Built 2026-12-01 (`guides/`, `guides/markdown.py`; rules in `docs/architecture/guides.md`).
+Decided while building: guides are addressed by slug, like showcases; the topics follow the
+docs' Learn section; links keep only `http(s)://`, `mailto:` and single-slash Hub paths
+(relative and `#` links are refused too), and external ones get `rel="nofollow noopener ugc"`;
+a body's headings move down a level under the title's `h1`; an edit by someone without the
+permission makes an official guide a community one; the daily limit applies to staff too;
+`seed_guide_demo` adds 24 community guides (no official ones, since no demo member holds the
+permission).

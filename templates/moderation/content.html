@@ -2,8 +2,9 @@
 {% load app_shell %}
 {% block head_title %}{{ heading }}{% endblock %}
 {% block content %}
-{# Reviewing one post, comment or showcase: the content (whatever its state), its reports, #}
-{# the actions open to it, warning its author, and its history (docs/frontend/moderation.md). #}
+{# Reviewing one post, comment, showcase, review or guide: the content (whatever its state), #}
+{# its reports, the actions open to it, warning its author, and its history                  #}
+{# (docs/frontend/moderation.md). A guide's body is rendered by guides.markdown, as it's shown. #}
 <div class="app-page" data-moderate="{{ kind }}-{{ content.pk }}" data-state="{{ content.state }}">
   <a class="app-link fm-back" href="{% url 'moderation:queue' %}">{{ text.BACK_TO_QUEUE }}</a>
   <header class="app-page-head">
@@ -28,6 +29,9 @@
       {% if kind == "showcase" %}
       {% if content.card %}<img class="mod-image" src="{{ content.card.url }}" alt="{{ content.image_alt }}" width="{{ content.card_width }}" height="{{ content.card_height }}" loading="lazy">{% endif %}
       <div class="fm-text">{{ content.description|linebreaks }}</div>
+      {% elif kind == "guide" %}
+      <p class="app-lede gd-summary" data-guide-summary>{{ content.summary }}</p>
+      <div class="doc-prose gd-prose" data-guide-body>{{ content.rendered_body|safe }}</div>
       {% else %}
       <div class="fm-text">{{ content.body|linebreaks }}</div>
       {% endif %}

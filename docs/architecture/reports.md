@@ -11,7 +11,7 @@ with their handling. The forum's side: [forums.md](forums.md). The bug pages:
 | `models.py` | `Report`: reporter (`SET_NULL`), kind (abuse; feedback is a `BugReport` kind instead), reason, details ≤ 1,000, a generic target (`content_type`, `object_id`), `created`. `BugReport`, `BugStatus`, `TRANSITIONS`, `allows_transition`, `OPEN_STATUSES`, `BugActivity`, `BugPhoto`, and `BugReportQuerySet` (`visible_to`, `managed_by`) |
 | `photos.py` | Report photos: `check` (by the bytes), `process` (WebP display copy and thumbnail), the `private` storage, `PER_POST` and `PER_REPORT` ([below](#photos)) |
 | `signals.py` | A deleted `BugPhoto` deletes its files |
-| `targets.py` | `TARGETS`: what can be reported (`post`, `comment`, `showcase`, `review`), how each is found, and its label |
+| `targets.py` | `TARGETS`: what can be reported (`post`, `comment`, `showcase`, `review`, `guide`), how each is found, and its label |
 | `services.py` | `report_content`, `has_reported`, `reported_ids`, `AlreadyReported` |
 | `bugs.py` | Bug reports: `submit` (the gate, membership, validation, the daily limit), `change_status`, `assign`, `assignable`, `comment`, `can_manage`, `limit_message`, `reportable_projects`, `release_assignments`; `TransitionRefused`, `AssigneeRefused` |
 | `listing.py` | The reports list: `for_member(user, visible)` (search, status, kind, about, assigned, sorts) |
@@ -39,7 +39,7 @@ with their handling. The forum's side: [forums.md](forums.md). The bug pages:
 | Rule | Where |
 |---|---|
 | Members only, verified | `VerifiedEmailRequiredMixin`; `report_content` calls `ensure_can_contribute` |
-| Someone else's published post, comment, showcase or review (of a project that's public); otherwise **404** (an unknown kind, a missing, hidden or own item) | `Target.find`, before sign-in or verification run; `report_content` raises `PermissionDenied` for your own |
+| Someone else's published post, comment, showcase, guide or review (of a project that's public); otherwise **404** (an unknown kind, a missing, hidden or own item) | `Target.find`, before sign-in or verification run; `report_content` raises `PermissionDenied` for your own |
 | Received, then the automatic rules | `report_content` takes the reporter's lock, saves, notifies them it arrived, and runs `moderation.automatic.after_report` in the same transaction ([moderation.md](moderation.md#automatic-rules)) |
 | Once per member per item | The database: a unique constraint on (reporter, content type, object id) for abuse reports (`one_abuse_report_per_member_per_target`). `report_content` saves inside a savepoint and turns the `IntegrityError` into `AlreadyReported`, so simultaneous duplicates give one report and no error page. Feedback (Phase 14) isn't limited |
 | A reason; details required for "Something else" | `ReportForm` |

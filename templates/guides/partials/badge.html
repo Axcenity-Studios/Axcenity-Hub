@@ -1,0 +1,2 @@
+{# A guide's kind: Official (Axcenity's mark) or Community. `guide` is the guide. #}
+{% if guide.official %}<span class="gd-badge gd-badge-official" title="{{ text.OFFICIAL_HINT }}" data-official><i class="mark gd-badge-mark" aria-hidden="true"></i>{{ text.OFFICIAL }}<span class="sr-only">: {{ text.OFFICIAL_HINT }}</span></span>{% else %}<span class="gd-badge" title="{{ text.COMMUNITY_HINT }}" data-community>{% include "partials/icon.html" with name="user" size=12 %}{{ text.COMMUNITY }}<span class="sr-only">: {{ text.COMMUNITY_HINT }}</span></span>{% endif %}

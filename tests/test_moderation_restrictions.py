@@ -18,6 +18,8 @@ from PIL import Image
 from accounts.access import AccountRestricted
 from forums import services as forums
 from forums.models import Comment, ForumPost, Rating
+from guides import services as guides
+from guides.models import Guide
 from moderation import services
 from projects import services as projects
 from projects.models import Project
@@ -77,6 +79,8 @@ def others(db):
 
 # ---------- Every create action is blocked while restricted (TDD) ----------
 
+GUIDE = {"title": "Decals", "summary": "On touch.", "topic": "scripting", "body": "Wire it."}
+
 # Each create action: (by its service, by its page, what it creates).
 ACTIONS = {
     "post": (
@@ -112,6 +116,11 @@ ACTIONS = {
             reverse("showcases:like", args=[o["showcase"].slug]), {"action": "like"}
         ),
         Like.objects.count,
+    ),
+    "guide": (
+        lambda user, o: guides.create_guide(user, **GUIDE),
+        lambda client, o: client.post(reverse("guides:create"), GUIDE),
+        Guide.objects.count,
     ),
     "project": (
         lambda user, o: projects.create_project(user, name=f"Space Game {next(names)}"),
@@ -194,6 +203,7 @@ def test_the_create_pages_send_a_restricted_member_to_their_standing_saying_why(
     for url in (
         "/forums/new/",
         "/showcases/new/",
+        "/guides/new/",
         "/projects/new/",
         "/reports/bugs/new/",
         f"/reports/post/{others['post'].pk}/",

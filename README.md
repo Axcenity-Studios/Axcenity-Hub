@@ -116,6 +116,7 @@ To try the signed-in parts of the Hub without signing up, seed the demo data. Ea
 uv run python manage.py seed_team_demo        # the members below and the project "Demo Space Game"
 uv run python manage.py seed_forum_demo       # 45 forum posts, with comments and ratings
 uv run python manage.py seed_showcase_demo    # 30 showcases, with tags and likes
+uv run python manage.py seed_guide_demo       # 24 community guides, on two pages
 uv run python manage.py seed_report_demo      # 24 bug reports and feedback items
 uv run python manage.py seed_moderation_demo  # abuse reports waiting in the moderation queue
 ```
@@ -130,7 +131,7 @@ Each of these commands creates the demo members if they don't exist yet. Sign in
 | `erin@example.com` | Invited as a Maintainer, not yet answered | Accepting or declining an invitation; until then the project is a 404 for her |
 | `dan@example.com`, `dana@example.com` | In no project | Being invited (both start with "da", to try the invite field's suggestions); sending engine bug reports |
 
-All six can post in the forums, publish showcases, send reports and make API tokens (Account settings → API tokens).
+All six can post in the forums, publish showcases, write guides (three a day), send reports and make API tokens (Account settings → API tokens).
 
 **The Toolbox** (`/toolbox/`, `/toolbox/discover/`, `/toolbox/library/`, `/toolbox/packs/`) has its own demo members, with libraries and packs built offline from a committed snapshot of real assets:
 
@@ -145,6 +146,8 @@ Sign in with the member's email and the password **`toolbox-demo`**. Every email
 | `demo_mira@example.com` | Medieval Village and Golden Hour Skies (public), Castle Siege (private) |
 | `demo_otto@example.com` | Sci-fi Corridor and Desert Outpost (public) |
 | `demo_juno@example.com` | Forest Ambience and Bakery Props (public; the bakery's market sound is non-commercial) |
+
+**Official guides** need the "Can publish official guides" permission, which no demo member has: a superuser holds it, or grant it to a member in the admin (Users → the member → User permissions).
 
 **Moderating** needs an admin, which no seed creates. Make one with `uv run python manage.py createsuperuser`, then sign in to the Hub with that email and password to use the moderation queue at `/moderation/` (the admin is at `/admin/`).
 

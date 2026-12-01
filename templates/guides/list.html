@@ -1,0 +1,30 @@
+{% extends "app/shell.html" %}
+{% load static shell_tags %}
+{% block head_title %}{{ text.TITLE }}{% endblock %}
+{% block app_head %}<script src="{% versioned_static 'js/forums.js' %}" defer></script>{% endblock %}
+{% block content %}
+{# The guides, 20 a page: its controls (search, kind, topic, sort) and the list's part, which #}
+{# htmx swaps in place (docs/frontend/lists.md). Without JavaScript the same form and links    #}
+{# load the page (docs/frontend/guides.md).                                                    #}
+<div class="app-page">
+  <div class="pj-head">
+    <header class="app-page-head">
+      <h1 class="headline app-title">{{ text.TITLE }}</h1>
+      <p class="app-lede">{{ text.LEDE }}</p>
+    </header>
+    <div class="app-actions">
+      {% if user.is_authenticated %}
+      <a class="btn btn-primary btn-sm" href="{% url 'guides:create' %}" data-new-guide>{% include "partials/icon.html" with name="plus" size=14 %}{{ text.NEW_GUIDE }}</a>
+      {% else %}
+      <a class="btn btn-quiet btn-sm" href="{% url 'account_login' %}?next={% url 'guides:create' %}" data-sign-in-to-write>{{ text.SIGN_IN_TO_WRITE }}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Nothing to search without guides. #}
+  {% if not empty %}{% include "partials/list_controls.html" %}{% endif %}
+  {# Announces the count after each in-place change (filled out of band by the list's part). #}
+  <div id="guide-list-status" class="sr-only" role="status" aria-live="polite"></div>
+  {% include "guides/partials/guide_list.html" %}
+</div>
+{% endblock %}

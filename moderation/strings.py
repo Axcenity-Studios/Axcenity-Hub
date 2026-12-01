@@ -25,7 +25,10 @@ WARNED_RECENTLY = "A moderator warned you on {when}."
 # The automatic rules' reasons (moderation.automatic).
 AUTO_MASS_REPORTS = "Automatic: filed {count} reports within an hour."
 AUTO_MANY_REPORTERS = "Automatic: reported by {count} different members within 24 hours."
-AUTO_REPEAT = "Automatic: {count} of their posts, comments or showcases were hidden within 7 days."
+AUTO_REPEAT = (
+    "Automatic: {count} of their posts, comments, showcases, reviews or guides were hidden "
+    "within 7 days."
+)
 
 # What reporters are told (notifications), never whether the author was warned or restricted.
 TOLD = {
@@ -68,7 +71,13 @@ NEXT = "Next"
 PAGES = "Pages"
 
 # Kinds of content, as the pages name them.
-KIND_LABELS = {"post": "Post", "comment": "Comment", "showcase": "Showcase", "review": "Review"}
+KIND_LABELS = {
+    "post": "Post",
+    "comment": "Comment",
+    "showcase": "Showcase",
+    "review": "Review",
+    "guide": "Guide",
+}
 
 # Reviewing content.
 CONTENT_TITLE = "Review this {label}"

@@ -23,6 +23,7 @@ urlpatterns = [
     path("projects/", include("projects.urls")),
     path("forums/", include("forums.urls")),
     path("showcases/", include("showcases.urls")),
+    path("guides/", include("guides.urls")),
     path("reports/", include("reports.urls")),
     path("moderation/", include("moderation.urls")),
     path("notifications/", include("notifications.urls")),

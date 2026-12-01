@@ -1293,6 +1293,24 @@ html[data-pointer] .sc-tag:hover, .sc-tag:focus-visible { color: var(--color-on-
 .sc-liked svg { fill: currentColor; }
 .sc-form-image { display: block; width: min(100%, 20rem); height: auto; border-radius: 0.375rem; box-shadow: inset 0 0 0 1px var(--color-line); }
 
+/* ---------- Guides (/guides/, docs/frontend/guides.md) ----------
+   The forum's rows and panels; a guide's body in the docs' prose (`.doc-prose`, `.doc-code`,
+   `.doc-table`, the Luau colours). The kind reads by weight, never colour: Official is ink
+   with Axcenity's mark, Community an outline. Monochrome tokens only; the accent is never used. */
+.gd-badge { display: inline-flex; flex: none; align-items: center; gap: 0.3rem; padding: 0.15rem 0.45rem; border-radius: 0.2rem;
+  font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-fg-secondary);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.gd-badge-official { color: var(--color-on-ink); background: var(--color-ink); box-shadow: none; }
+/* Axcenity's mark as a mask (`.mark`): it takes the badge's text colour in both themes. */
+.gd-badge-mark { width: 0.75rem; }
+.gd-topic { font-size: 0.8125rem; color: var(--color-fg-secondary); }
+.gd-summary { margin-top: 0.5rem; }
+/* A grid cell: without min-width: 0 a long Luau line or a wide table would widen the panel,
+   instead of scrolling inside its own box. */
+.gd-prose { min-width: 0; margin-top: 1.5rem; }
+.gd-prose > :first-child { margin-top: 0; }
+.app-field textarea.gd-body-field { min-height: 22rem; font-family: var(--font-mono); font-size: 0.8125rem; tab-size: 4; }
+
 /* ---------- Bug reports (/reports/bugs/, docs/frontend/reports.md) ----------
    The forum's rows and panels, a status tag that reads by weight (new in ink, finished ones
    faint), the handling forms laid out in a row, and the report's text sections. Monochrome

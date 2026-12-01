@@ -20,7 +20,7 @@ TWO_FACTOR_OFF = "Off"
 AREA_COMMUNITY, AREA_ACCOUNT = "community", "account"
 # Community's pages: every view of these namespaces, and these views. A project's public page
 # says so itself (its view sets `app_area`); everything else is the Account Center.
-COMMUNITY_NAMESPACES = {"forums", "showcases"}
+COMMUNITY_NAMESPACES = {"forums", "showcases", "guides"}
 COMMUNITY_VIEWS = {
     "projects:explore",
     "projects:review",
@@ -35,6 +35,7 @@ RAIL_COMMUNITY = [
     ("explore", "Projects", "projects:explore", "star"),
     ("forums", "Forums", "forums:list", "chat"),
     ("showcases", "Showcases", "showcases:list", "image"),
+    ("guides", "Guides", "guides:list", "guide"),
 ]
 RAIL_HEADING = "Account"
 RAIL_HUB_HEADING = "Workspace"
@@ -78,7 +79,7 @@ PAGES = {
     "accounts:tokens": "tokens",
     "accounts:token_create": "tokens",
     "accounts:token_rotate": "tokens",
-    # Reporting someone's post, comment or showcase belongs to no rail item.
+    # Reporting someone's post, comment, showcase, review or guide belongs to no rail item.
     "reports:create": "",
     "moderation:log": "moderation_log",
     # A member's own standing belongs to no rail item.
@@ -92,6 +93,7 @@ RAIL_NAMESPACES = {
     "projects": "projects",
     "forums": "forums",
     "showcases": "showcases",
+    "guides": "guides",
     "reports": "reports",
     "moderation": "moderation",
     "notifications": "notifications",

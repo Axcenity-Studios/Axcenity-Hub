@@ -802,6 +802,7 @@ FOOTER_COLUMNS = [
             Link("Forums", url_name="forums:list"),
             Link("Showcases", url_name="showcases:list"),
             Link("Projects", url_name="projects:explore"),
+            Link("Guides", url_name="guides:list"),
         ],
     ),
 ]

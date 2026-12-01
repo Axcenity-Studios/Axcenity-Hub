@@ -12,7 +12,7 @@ from accounts.templatetags.app_shell import area_of
 from projects.models import Project, ProjectMembership, Role
 from tests.test_projects_public import make_member, signed_in
 
-COMMUNITY_RAIL = ["Projects", "Forums", "Showcases"]
+COMMUNITY_RAIL = ["Projects", "Forums", "Showcases", "Guides"]
 ACCOUNT_RAIL = [
     "Your projects",
     "Reports",
@@ -59,6 +59,11 @@ def current_area(html: str) -> list[str]:
         "showcases:list",
         "showcases:create",
         "showcases:like",
+        "guides:list",
+        "guides:detail",
+        "guides:create",
+        "guides:edit",
+        "guides:delete",
         "projects:explore",
         "projects:review",
         "reports:create",
@@ -118,7 +123,9 @@ def test_a_projects_public_page_is_community_and_its_team_page_the_account_cente
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("name", ["forums:list", "showcases:list", "projects:explore"])
+@pytest.mark.parametrize(
+    "name", ["forums:list", "showcases:list", "guides:list", "projects:explore"]
+)
 def test_a_visitor_sees_community_and_nothing_of_the_account_center(name):
     html = Client().get(reverse(name)).content.decode()
     # The same site nav as Home, the docs and the Toolbox, with Community current.
@@ -139,7 +146,9 @@ def test_a_visitor_sees_community_and_nothing_of_the_account_center(name):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("name", ["forums:list", "showcases:list", "projects:explore"])
+@pytest.mark.parametrize(
+    "name", ["forums:list", "showcases:list", "guides:list", "projects:explore"]
+)
 def test_a_member_on_a_community_page_can_go_to_the_account_center(name):
     html = signed_in(make_member()).get(reverse(name)).content.decode()
     assert "Account center" in nav(html)[0]

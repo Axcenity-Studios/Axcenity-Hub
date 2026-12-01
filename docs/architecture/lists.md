@@ -108,6 +108,19 @@ A visitor's page is four queries however many showcases: the tags offered, the c
 page's rows, and their tags (`prefetch_related`). `manage.py seed_showcase_demo` adds 30 demo
 showcases (two pages) by the team demo's members; only alice's newest is within a day.
 
+## The guide list (`guides/listing.py`)
+
+| | Values |
+|---|---|
+| Search | `title`, `summary`, `body` |
+| `sort` | `newest` (default), `oldest`, `title` (A to Z whatever the case: `Lower("title")`) |
+| `kind` | `official`, `community` |
+| `topic` | One of `guides.models.Topic` (a fixed list, so a plain `Filter`) |
+| `page` | 20 a page |
+
+A visitor's page is a fixed number of queries however many guides (`select_related` for the
+author's profile). `manage.py seed_guide_demo` adds 24 demo guides (two pages).
+
 ## The reports list (`reports/listing.py`)
 
 It depends on who's looking, so `for_member(user, visible)` builds its `Listing` per request.
@@ -129,4 +142,4 @@ sender and assignee).
 `tests/test_forums_list.py` (the fallbacks, test-first; search, each filter and sort, ties,
 page boundaries, hidden content, query counts, the HTMX answers, the seed) and
 `tests/test_forums_list_browser.py` (`browser`); `tests/test_showcases_list.py` (the tag
-filter, `OpenFilter`, the showcase list). See [../TESTING.md](../TESTING.md). `tests/test_reports_bugs_list.py` (the reports list).
+filter, `OpenFilter`, the showcase list). See [../TESTING.md](../TESTING.md). `tests/test_reports_bugs_list.py` (the reports list). `tests/test_guides_list.py` (the guide list).

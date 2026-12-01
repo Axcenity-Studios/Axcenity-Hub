@@ -1,7 +1,7 @@
 # Moderation
 
 Read this before touching `moderation/`, the contribution gate's restriction side, or
-anything that changes a post's, comment's, showcase's or review's `state`. The states themselves and
+anything that changes a post's, comment's, showcase's, review's or guide's `state`. The states themselves and
 who sees hidden content: [reports.md](reports.md#moderation-states). The pages:
 [../frontend/moderation.md](../frontend/moderation.md).
 
@@ -63,7 +63,7 @@ hidden post hides its comments with it ([reports.md](reports.md#moderation-state
 
 ## The queue
 
-An item (post, comment or showcase) is **waiting** while it has abuse reports newer than a
+An item (post, comment, showcase, review or guide) is **waiting** while it has abuse reports newer than a
 moderator's last content action on it (`pending_reports`), or any reports if there's none.
 Any moderator's content action, Dismiss included, takes it off; a new report brings it back.
 Automatic actions and warnings don't (an auto-hidden item waits for a moderator to remove or
@@ -110,10 +110,10 @@ one; Lift needs one in force. Moderators can't warn or restrict themselves or an
 
 **What it blocks:** everything the email-verification gate blocks, through the same
 `ensure_can_contribute` ([accounts.md](accounts.md#email-verification-policy)): posting,
-editing, commenting, rating and liking; publishing and editing showcases; creating projects,
+editing, commenting, rating and liking; publishing and editing showcases and guides; creating projects,
 inviting and linking repositories; reviewing projects; reporting content; sending and
 commenting on bug reports.
-Restricted members can still read, delete their own posts, comments and showcases, leave
+Restricted members can still read, delete their own posts, comments, showcases and guides, leave
 projects, accept invitations, and handle reports their role allows. The rate and like pages
 are gated whole, so taking a rating or like back is refused there too (the services never
 gate it).

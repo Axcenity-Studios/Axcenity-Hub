@@ -11,7 +11,7 @@ loads htmx 2 (`{% htmx_script %}`); its pages add scripts in the `app_head` bloc
 
 | Template | For | Holds |
 |---|---|---|
-| `app/shell.html` | Community and the Account Center: public projects, forums, showcases; Account settings, your projects, reports, notifications, moderation | The site nav (`partials/site_nav.html` in `.app-site-nav`: sticky and solid, as in the Toolbox), `.app-frame` with the area's `#app-rail` and `<main class="app-main">`, which holds one centred `.app-column` (60rem) |
+| `app/shell.html` | Community and the Account Center: public projects, forums, showcases, guides; Account settings, your projects, reports, notifications, moderation | The site nav (`partials/site_nav.html` in `.app-site-nav`: sticky and solid, as in the Toolbox), `.app-frame` with the area's `#app-rail` and `<main class="app-main">`, which holds one centred `.app-column` (60rem) |
 | `app/entrance.html` | Sign in, sign up, reset, the two-factor step, re-authentication | A slim `.app-bar` (wordmark, theme switch), not the site nav, and one `.entrance-panel` on the grid backdrop |
 
 ## Two areas
@@ -21,7 +21,7 @@ Every app-shell page is in one of two areas; the site nav marks its link current
 
 | Area | Site nav link | Pages | Rail |
 |---|---|---|---|
-| **Community** (public) | Community | `forums:*`, `showcases:*`, `projects:explore`, a project's public page, and the writing beside them (`projects:review`, `projects:review_delete`, `reports:create`) | Community: Projects (the directory), Forums, Showcases |
+| **Community** (public) | Community | `forums:*`, `showcases:*`, `guides:*`, `projects:explore`, a project's public page, and the writing beside them (`projects:review`, `projects:review_delete`, `reports:create`) | Community: Projects (the directory), Forums, Showcases, Guides |
 | **Account Center** (members) | Account center (signed in only; Sign in otherwise) | Everything else: Account settings, your projects and their team pages, reports, notifications, moderation | Workspace (Your projects, Reports); Moderation (moderators); Account (Account settings, Connected accounts, API tokens, Notifications), then **Sign out** |
 
 `app_shell.area_of(view_name)` decides from `strings.COMMUNITY_NAMESPACES` and
@@ -37,7 +37,7 @@ one). `{% app_area %}` gives the page's area to the template.
   length, Log) for moderators only, and **Account** for a signed-in member, ending in
   **Sign out**, a POST form with its CSRF token (never a link). `page_key` names a
   view's page from its name (`strings.PAGES`; every `mfa_*` page is two_factor; every page of
-  a namespace in `strings.RAIL_NAMESPACES`, such as `projects:*`, `forums:*`, `showcases:*` or `reports:*`, is its item; `reports:create`,
+  a namespace in `strings.RAIL_NAMESPACES`, such as `projects:*`, `forums:*`, `showcases:*`, `guides:*` or `reports:*`, is its item; `reports:create`,
   reporting content, belongs to none); `rail_key`
   makes every account tab the Account settings item, except those in `strings.RAIL_OWN_TABS`
   (Connected accounts, API tokens), and in Community makes a project's page the directory's.

@@ -188,7 +188,7 @@ def test_only_the_repository_webhook_is_csrf_exempt(settings):
     allowed = settings.BASE_DIR / "projects" / "views.py"
     for folder in [
         "accounts", "config", "marketing", "documentation", "projects", "forums", "showcases",
-        "reports",
+        "guides", "reports",
     ]:  # fmt: skip
         for path in (settings.BASE_DIR / folder).rglob("*.py"):
             if path != allowed:
@@ -513,6 +513,8 @@ PUBLIC = {
     "forums:list", "forums:detail", "forums:comment",
     # So are showcases (publishing them is members-only).
     "showcases:list", "showcases:detail",
+    # And guides (writing them is members-only).
+    "guides:list", "guides:detail",
     # The directory of public projects (a project's own page is the team's unless it's public:
     # a visitor is sent to sign in for any other, so projects:detail stays in the walk).
     "projects:explore",
@@ -580,6 +582,9 @@ def test_every_members_only_url_sends_an_anonymous_visitor_to_sign_in(client):
         "forums:comment_create",
         "forums:comment_delete",
         "forums:rate",
+        "guides:create",
+        "guides:edit",
+        "guides:delete",
         "reports:create",
         "reports:bug_list",
         "reports:bug_create",

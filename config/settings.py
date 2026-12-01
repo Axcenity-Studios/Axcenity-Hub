@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "projects",
     "forums",
     "showcases",
+    "guides",
     "reports",
     "moderation",
     "notifications",

@@ -26,8 +26,8 @@ class AlreadyReported(Exception):
 def report_content(
     reporter, target: Model, *, reason: str, details: str = "", now: datetime | None = None
 ) -> Report:
-    """Report `target` (a post, comment or showcase) for abuse as `reporter`, then run the
-    automatic moderation rules (moderation.automatic) in the same transaction.
+    """Report `target` (a post, comment, showcase, review or guide) for abuse as `reporter`,
+    then run the automatic moderation rules (moderation.automatic) in the same transaction.
 
     Raises EmailNotVerified for an unverified member (AccountRestricted for a restricted
     one), PermissionDenied for their own content, AlreadyReported for a second report of the
