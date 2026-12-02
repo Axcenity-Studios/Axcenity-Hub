@@ -151,6 +151,8 @@ Sign in with the member's email and the password **`toolbox-demo`**. Every email
 
 **Moderating** needs an admin, which no seed creates. Make one with `uv run python manage.py createsuperuser`, then sign in to the Hub with that email and password to use the moderation queue at `/moderation/` (the admin is at `/admin/`).
 
+The same superuser manages the site's external keys at `/integrations/` (Account Center → Site → Integrations): Cloudflare Turnstile and the email provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server). It asks for the password again, stores secrets encrypted with `SITE_SECRET_KEYS`, and wins over the environment variables ([docs/architecture/integrations.md](docs/architecture/integrations.md)).
+
 > These accounts are for development only. The seed commands refuse to run unless `DJANGO_DEBUG` is on, and the password is published here on purpose. The demo members get no staff, superuser, group or permission.
 
 For browser tests, install Chromium once:

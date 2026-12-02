@@ -19,6 +19,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/moderation.md](architecture/moderation.md) | moderating: who moderates (the permission), the append-only log, hiding, removing, restoring and dismissing, the queue, warnings, restrictions and what they block, a member's standing |
 | [architecture/api.md](architecture/api.md) | the REST API (`/api/v1/`): its endpoints and fields, token sign-in, hashed tokens and the limit, the fresh check before making one, throttles, pages, adding an endpoint |
 | [architecture/toolbox.md](architecture/toolbox.md) | the Toolbox's apps under `/toolbox/…` (`providers`, `catalog`, `packs`): what lives where, their URLs, Hub accounts, the publishing gate, the fixed export format, download defaults, the demo seed, what 17C adds |
+| [architecture/integrations.md](architecture/integrations.md) | the Integrations page (superusers): Turnstile's and the email provider's keys, `SITE_SECRET_KEYS`, what wins over the environment, the mailer, the fresh re-authentication |
 | [architecture/toolbox-migration.md](architecture/toolbox-migration.md) | moving a Toolbox database into the Hub (`toolbox_import`, `import_toolbox`): the runbook, account matching and collisions, the checks, atomic applies, rollback, the rehearsal |
 
 ## Layout
@@ -39,6 +40,7 @@ index:** the rules below apply everywhere; topic files under
 | `notifications/` | In-app notifications: `Notification` (a member's message, link, read or not), `services.py` (`notify`, `unread_count`, `mark_all_read`), the list, the bell's tag. Reporters hear what happened to their reports ([architecture/moderation.md](architecture/moderation.md#telling-reporters)) |
 | `api/` | The REST API at `/api/v1/` (Django REST Framework): `ApiToken` and `tokens.py` (hashed keys, the limit, `authenticate_key`), `authentication.py`, `reauth.py` (the fresh check before making a token), read-only views over the web pages' querysets ([architecture/api.md](architecture/api.md)) |
 | `providers/`, `catalog/`, `packs/` | The Toolbox, ported: the asset APIs' clients (plain Python), Discover and the library, packs, the gallery, attribution, exports and `seed_toolbox_demo` (development only) ([architecture/toolbox.md](architecture/toolbox.md)) |
+| `integrations/` | The Integrations page (`/integrations/`, superusers): `TurnstileSettings`, `EmailSettings` (secrets encrypted), `mail_providers.py` (the SMTP presets), `config.py` (what's in effect: saved, else the environment's), `mail.py` (the default mailer) ([architecture/integrations.md](architecture/integrations.md)) |
 | `toolbox_import/` | `manage.py import_toolbox`: a Toolbox database into the Hub, read-only at the source, checked, atomic, with `ImportRun`/`ImportedRow` and a provable rollback ([architecture/toolbox-migration.md](architecture/toolbox-migration.md)) |
 | `marketing/legal/` | The engine's `LICENSE` and `NOTICE`, copied in unchanged from `content.LEGAL_COMMIT`, and the generated `engine.json` (its crates) and `hub.json` (the Hub's packages). Only `credits.refresh` writes it (`manage.py refresh_credits`, or a test run when it's stale) |
 | `marketing/media_sources/` | Captures as copied in (never served, never edited): the sources `make_media` reads |
@@ -88,7 +90,10 @@ index:** the rules below apply everywhere; topic files under
   `errors.ErrorPageMiddleware` for an empty 405. They render without context processors (no
   session or database, so a 500 renders even when the database failed), never echo what the
   visitor sent, and show Django's reason only under `DEBUG` ([FRONTEND.md](FRONTEND.md#error-pages)).
-- **Secrets** come from environment variables only, never the database.
+- **Secrets** come from environment variables, never the database, with one exception:
+  the keys a superuser saves on the Integrations page (Turnstile, the email provider),
+  stored encrypted with `SITE_SECRET_KEYS`, never rendered, and read only through
+  `integrations.config` ([architecture/integrations.md](architecture/integrations.md)).
 - **Untrusted input is validated against a fixed set** before use (the
   theme cookie is the first example: only `system`, `light`, `dark`).
 
@@ -165,6 +170,8 @@ index:** the rules below apply everywhere; topic files under
 | `/api/v1/library/`, `/library/<pk>/` | `api:library_list`, `api:library_entry` | The Toolbox's library API (`catalog/api.py`): list (the library page's filters, 12 a page) and save; read, change or remove one of your entries (anyone else's 404) |
 | `/api/v1/packs/`, `/packs/<pk>/`, `/packs/<pk>/export/` | `api:pack_list`, `api:pack_detail`, `api:pack_export` | The Toolbox's pack API (`packs/api.py`), read-only: public packs plus your own, one pack with its items, its manifest |
 | `/notifications/read/` | `notifications:read` | POST: mark all of the member's notifications read |
+| `/integrations/` | `integrations:index` | `IntegrationsView`: superusers only (others 404), after a fresh re-authentication; Turnstile's and the email provider's keys and what's in use, never a saved secret; never cached |
+| `/integrations/turnstile/`, `/email/`, `/email/test/` | `integrations:turnstile`, `integrations:email`, `integrations:email_test` | POST, superusers: save (or remove) the Turnstile keys; save the email provider; send yourself a test email ([architecture/integrations.md](architecture/integrations.md)) |
 | `/errors/<kind>/` | `errors:preview` | A development server's preview of an error page (`400`, `403`, `csrf`, `404`, `405`, `429`, `500`); a 404 when `DEBUG` is off |
 | `/media/<path>` | `media` | `config.media.development_media`: members' uploads (profile photos, showcase images) from `MEDIA_ROOT` on a development server; a 404 when `DEBUG` is off (production's web server serves the folder) |
 | `/theme/` | `marketing:theme` | `ThemeView`: POST only, the no-JavaScript fallback for the theme switch |
@@ -246,14 +253,15 @@ locally, copy it to `.env` (git-ignored) and run `uv run --env-file .env …`.
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | none | Comma-separated `https://` origins whose form posts pass the CSRF check (`HUB_PUBLIC_URL` is added to them) |
 | `DJANGO_BEHIND_PROXY`, `DJANGO_TRUSTED_PROXY_COUNT` | off, `1` | Production behind a TLS proxy: trust `X-Forwarded-Proto` and that many `X-Forwarded-For` hops |
 | `DJANGO_REDIS_URL` | none | Production: Redis as the shared cache (otherwise the database cache) |
-| `DJANGO_EMAIL_BACKEND` | console (dev), SMTP (production) | The default mailer's backend |
+| `DJANGO_EMAIL_BACKEND` | console (dev), SMTP (production) | The environment's mailer: used unless a provider is saved on the Integrations page |
 | `DJANGO_EMAIL_HOST`, `_PORT`, `_HOST_USER`, `_HOST_PASSWORD`, `_USE_TLS` | `localhost`, `587`, none, none, on | Production SMTP |
-| `DJANGO_DEFAULT_FROM_EMAIL` | `Axcenity Hub <noreply@localhost>` | The sender |
+| `DJANGO_DEFAULT_FROM_EMAIL` | `Axcenity Hub <noreply@localhost>` | The sender, unless the Integrations page sets one |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | The GitHub OAuth App for account linking; off unless both and a token key are set |
 | `GITHUB_WEBHOOK_SECRET` | none | The root secret for repository webhooks (each link's secret derives from it); webhooks are off (404) unless set |
 | `HUB_PUBLIC_URL` | none | The Hub's address on the internet (scheme and host only): webhook payload URLs are built on it, its host is allowed, and it's a trusted CSRF origin (behind a tunnel or TLS proxy Django sees http while the browser posts from https); in development, a tunnel's address |
 | `GITHUB_TOKEN_KEYS` | none | Comma-separated Fernet keys for GitHub tokens at rest (first encrypts); required in production when the app is set |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | Cloudflare Turnstile on signup and reset; off unless both are set |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | Cloudflare Turnstile on signup and reset; off unless both are set (or saved on the Integrations page, which wins) |
+| `SITE_SECRET_KEYS` | derived from the secret key (dev), none (production) | Comma-separated Fernet keys for the secrets saved on the Integrations page (first encrypts); production saves none without it |
 | `DJANGO_MEDIA_ROOT` | `media/` in the repo (git-ignored) | Where members' uploads (profile photos, showcase images) are stored; production's web server serves it at `/media/` |
 | `DJANGO_PRIVATE_MEDIA_ROOT` | `private_media/` in the repo (git-ignored) | Bug report photos (`STORAGES["private"]`); never served by the web server, only by the Hub to those who see the report |
 | `AXCENITY_ENGINE_DIR` | `~/Documents/VSCode Projects/Axcenity-Engine` | The engine checkout `sync_engine_docs` and `refresh_credits` read (never at request time) |

@@ -7,6 +7,8 @@ allowed hosts, and turns on HTTPS, HSTS and a shared cache (see
 docs/architecture/accounts.md). Never put a real secret in this file.
 """
 
+import base64
+import hashlib
 import mimetypes
 import os
 import tempfile
@@ -100,6 +102,8 @@ INSTALLED_APPS = [
     "packs",
     # Moving a standalone Toolbox database into the Hub (manage.py import_toolbox).
     "toolbox_import",
+    # Superusers' keys for the external services (Turnstile, the email provider).
+    "integrations",
 ]
 
 MIDDLEWARE = [
@@ -381,34 +385,62 @@ GITHUB_REPOSITORY_REFRESH = timedelta(hours=1)
 
 # Cloudflare Turnstile on sign-up and the reset request (accounts.turnstile): on only when
 # both keys are set. Cloudflare's test keys work on localhost (docs/architecture/accounts.md).
+# Keys a superuser saves on the Integrations page win over these (integrations.config).
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 
+# ---------- Integrations (docs/architecture/integrations.md) ----------
+# Fernet keys, comma-separated, for the secrets a superuser saves on the Integrations page
+# (/integrations/): the first encrypts, every one decrypts (for rotation). Development
+# derives one from SECRET_KEY when unset; production must set its own, or the page can't
+# save secrets (it says so) and the environment's values are used.
+SITE_SECRET_KEYS = env_list("SITE_SECRET_KEYS")
+for _key in SITE_SECRET_KEYS:
+    try:
+        Fernet(_key)
+    except (ValueError, TypeError):
+        raise ImproperlyConfigured(
+            "SITE_SECRET_KEYS holds a value that isn't a Fernet key"
+        ) from None
+if not SITE_SECRET_KEYS and not PRODUCTION:
+    SITE_SECRET_KEYS = [
+        base64.urlsafe_b64encode(
+            hashlib.sha256(f"axcenity-site-secrets:{SECRET_KEY}".encode()).digest()
+        ).decode("ascii")
+    ]
+
 # ---------- Email ----------
-# The console in development: accounts.mail prints each email decoded where runserver
-# runs, its links whole and clickable. Django's test runner swaps every mailer for
-# locmem. Production sends through SMTP, configured from the environment, until a
-# provider (django-anymail) arrives with the domain.
+# Every email goes through integrations.mail.EmailBackend: the provider a superuser saved on
+# the Integrations page (SendGrid, Mailgun, Postmark, Brevo or any SMTP server), else the
+# environment's mailer below ("fallback"). The environment's: the console in development
+# (accounts.mail prints each email decoded where runserver runs, its links whole and
+# clickable); SMTP in production. Django's test runner swaps every mailer for locmem.
 if PRODUCTION:
-    MAILERS = {
-        "default": {
-            "BACKEND": os.environ.get(
-                "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
-            ),
-            "OPTIONS": {
-                "host": os.environ.get("DJANGO_EMAIL_HOST", "localhost"),
-                "port": int(os.environ.get("DJANGO_EMAIL_PORT", "587")),
-                "username": os.environ.get("DJANGO_EMAIL_HOST_USER", ""),
-                "password": os.environ.get("DJANGO_EMAIL_HOST_PASSWORD", ""),
-                "use_tls": env_bool("DJANGO_EMAIL_USE_TLS", True),
-                "timeout": 10,
-            },
-        }
+    ENVIRONMENT_MAILER = {
+        "BACKEND": os.environ.get(
+            "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+        ),
+        "OPTIONS": {
+            "host": os.environ.get("DJANGO_EMAIL_HOST", "localhost"),
+            "port": int(os.environ.get("DJANGO_EMAIL_PORT", "587")),
+            "username": os.environ.get("DJANGO_EMAIL_HOST_USER", ""),
+            "password": os.environ.get("DJANGO_EMAIL_HOST_PASSWORD", ""),
+            "use_tls": env_bool("DJANGO_EMAIL_USE_TLS", True),
+            "timeout": 10,
+        },
     }
 else:
-    MAILERS = {
-        "default": {"BACKEND": os.environ.get("DJANGO_EMAIL_BACKEND", "accounts.mail.EmailBackend")}
+    ENVIRONMENT_MAILER = {
+        "BACKEND": os.environ.get("DJANGO_EMAIL_BACKEND", "accounts.mail.EmailBackend"),
+        "OPTIONS": {},
     }
+MAILERS = {
+    "default": {
+        "BACKEND": "integrations.mail.EmailBackend",
+        "OPTIONS": {"fallback": ENVIRONMENT_MAILER},
+    }
+}
+# The From address when the Integrations page sets none.
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "Axcenity Hub <noreply@localhost>")
 
 STATIC_URL = "static/"

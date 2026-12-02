@@ -24,7 +24,7 @@ def run(args: list[str], **env: str) -> subprocess.CompletedProcess:
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("DJANGO_", "TURNSTILE_", "GITHUB_", "HUB_"))
+        if not k.startswith(("DJANGO_", "TURNSTILE_", "GITHUB_", "HUB_", "SITE_SECRET_"))
     }
     clean["DJANGO_SETTINGS_MODULE"] = "config.settings"
     return subprocess.run(
@@ -43,7 +43,9 @@ def production_settings(**env: str) -> dict:
         "'SECURE_HSTS_INCLUDE_SUBDOMAINS', 'SECURE_HSTS_PRELOAD', 'X_FRAME_OPTIONS', "
         "'SECURE_CONTENT_TYPE_NOSNIFF', 'SECURE_REFERRER_POLICY', 'SECURE_PROXY_SSL_HEADER', "
         "'CSRF_TRUSTED_ORIGINS']} | {'cache': s.CACHES['default']['BACKEND'], "
-        "'mail': s.MAILERS['default']['BACKEND']}))"
+        "'mail': s.MAILERS['default']['BACKEND'], "
+        "'environment_mail': s.MAILERS['default']['OPTIONS']['fallback']['BACKEND'], "
+        "'site_secret_keys': s.SITE_SECRET_KEYS}))"
     )
     result = run(["-c", code], **{**PRODUCTION, **env})
     assert result.returncode == 0, result.stderr
@@ -78,8 +80,12 @@ def test_every_security_setting_is_on_in_production():
         "CSRF_TRUSTED_ORIGINS": [],
         # A cache every process shares, so rate limits hold across workers.
         "cache": "django.core.cache.backends.db.DatabaseCache",
-        # Real email (SMTP from the environment), never the console.
-        "mail": "django.core.mail.backends.smtp.EmailBackend",
+        # The provider saved on the Integrations page, else real email (SMTP from the
+        # environment), never the console.
+        "mail": "integrations.mail.EmailBackend",
+        "environment_mail": "django.core.mail.backends.smtp.EmailBackend",
+        # No key derived from SECRET_KEY: production sets its own, or saves no secrets.
+        "site_secret_keys": [],
     }
 
 
@@ -133,6 +139,17 @@ def test_a_malformed_token_key_is_refused_without_echoing_it():
     result = run(["manage.py", "check"], GITHUB_TOKEN_KEYS=bad)
     assert result.returncode != 0
     assert "GITHUB_TOKEN_KEYS" in result.stderr and bad not in result.stderr
+
+
+def test_a_malformed_site_secret_key_is_refused_without_echoing_it():
+    bad = "not-a-fernet-key-but-a-secret-all-the-same"
+    result = run(["manage.py", "check"], SITE_SECRET_KEYS=bad)
+    assert result.returncode != 0
+    assert "SITE_SECRET_KEYS" in result.stderr and bad not in result.stderr
+    # A real key is kept as given in production (nothing derived).
+    code = "import django; django.setup(); from django.conf import settings as s; print(s.SITE_SECRET_KEYS)"
+    result = run(["-c", code], **{**PRODUCTION, "SITE_SECRET_KEYS": TOKEN_KEY})
+    assert result.stdout.strip() == f"['{TOKEN_KEY}']", result.stderr
 
 
 def test_the_public_url_is_allowed_trusted_for_forms_and_must_be_a_scheme_and_host_only():

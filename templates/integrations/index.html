@@ -1,0 +1,103 @@
+{% extends "app/shell.html" %}
+{% block head_title %}{{ text.TITLE }}{% endblock %}
+{% block content %}
+{# Integrations: superusers manage the external services' keys (docs/architecture/integrations.md). #}
+{# A saved secret is never rendered: its field is a password input that shows nothing, and a     #}
+{# blank one keeps what's saved.                                                                  #}
+<div class="app-page">
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ text.TITLE }}</h1>
+    <p class="app-lede">{{ text.LEDE }}</p>
+  </header>
+  {% if not keys_ready %}<p class="app-notice" role="status" data-keys-missing>{% include "partials/icon.html" with name="alert" size=16 %} {{ text.KEYS_MISSING }}</p>{% endif %}
+
+  <section id="turnstile" class="panel pj-panel" aria-labelledby="turnstile-title" data-integration="turnstile" data-source="{{ turnstile.source|default:'off' }}">
+    <div class="pj-bar">
+      <h2 id="turnstile-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="shield" size=14 %}{{ text.TURNSTILE }}</h2>
+      <span class="pj-tag micro"{% if turnstile.enabled %} data-complete{% endif %}>{% if turnstile.enabled %}{{ text.ON }}{% else %}{{ text.OFF }}{% endif %}</span>
+    </div>
+    <div class="ac-body">
+      <p class="text-fg">{{ text.TURNSTILE_TEXT }}</p>
+      <dl class="pj-facts ac-facts-2">
+        <div><dt class="micro">{{ text.SOURCE }}</dt><dd>{% if turnstile.source == "site" %}{{ text.SOURCE_SITE }}{% elif turnstile.source == "environment" %}{{ text.SOURCE_ENVIRONMENT }}{% else %}{{ text.SOURCE_OFF }}{% endif %}</dd></div>
+        <div><dt class="micro">{{ text.LAST_CHANGED }}</dt><dd>{{ turnstile_changed }}</dd></div>
+      </dl>
+      {% if turnstile_row.secret_unreadable %}<p class="app-notice" role="status" data-unreadable>{{ text.UNREADABLE }}</p>{% endif %}
+    </div>
+    <form method="post" action="{% url 'integrations:turnstile' %}" class="ac-body app-form" novalidate>
+      {% csrf_token %}
+      {% if turnstile_form.non_field_errors %}<div class="app-form-errors" role="alert">{% for error in turnstile_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      {% include "partials/form_field.html" with field=turnstile_form.site_key %}
+      {% include "partials/form_field.html" with field=turnstile_form.secret_key %}
+      {% if turnstile_row.has_secret %}{% include "partials/form_field.html" with field=turnstile_form.remove %}{% endif %}
+      <p class="app-help">{{ text.SECRETS_NOTE }}</p>
+      <p class="app-help [overflow-wrap:anywhere]">{{ text.TURNSTILE_TEST_KEYS }}</p>
+      <div class="app-actions"><button type="submit" class="btn btn-primary">{{ text.TURNSTILE_SAVE }}</button></div>
+    </form>
+  </section>
+
+  <section id="email" class="panel pj-panel" aria-labelledby="email-title" data-integration="email" data-source="{{ email_source }}">
+    <div class="pj-bar">
+      <h2 id="email-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="mail" size=14 %}{{ text.EMAIL }}</h2>
+      <span class="pj-tag micro"{% if email_source == "site" %} data-complete{% endif %}>{% if email_source == "site" %}{{ text.SOURCE_SITE }}{% else %}{{ text.SOURCE_ENVIRONMENT }}{% endif %}</span>
+    </div>
+    <div class="ac-body">
+      <p class="text-fg">{{ text.EMAIL_TEXT }}</p>
+      <dl class="pj-facts ac-facts-2">
+        <div><dt class="micro">{{ text.EMAIL_SENDING }}</dt><dd data-route>{{ email_route }}</dd></div>
+        <div><dt class="micro">{{ text.EMAIL_FROM_IN_USE }}</dt><dd><span class="app-mono">{{ email_from }}</span></dd></div>
+        <div><dt class="micro">{{ text.LAST_CHANGED }}</dt><dd>{{ email_changed }}</dd></div>
+      </dl>
+      {% if email_row.secret_unreadable %}<p class="app-notice" role="status" data-unreadable>{{ text.UNREADABLE }}</p>{% endif %}
+    </div>
+    <form method="post" action="{% url 'integrations:email' %}" class="ac-body app-form" novalidate>
+      {% csrf_token %}
+      {% if email_form.non_field_errors %}<div class="app-form-errors" role="alert">{% for error in email_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      {% include "partials/form_field.html" with field=email_form.provider %}
+      {% include "partials/form_field.html" with field=email_form.secret %}
+      {% if email_row.has_secret %}{% include "partials/form_field.html" with field=email_form.remove_secret %}{% endif %}
+      {% include "partials/form_field.html" with field=email_form.username %}
+      {% include "partials/form_field.html" with field=email_form.from_email %}
+      {% include "partials/form_field.html" with field=email_form.host %}
+      {% include "partials/form_field.html" with field=email_form.port %}
+      {% include "partials/form_field.html" with field=email_form.security %}
+      <p class="app-help">{{ text.SECRETS_NOTE }}</p>
+      <div class="app-actions"><button type="submit" class="btn btn-primary">{{ text.EMAIL_SAVE }}</button></div>
+    </form>
+  </section>
+
+  <section class="panel pj-panel" aria-labelledby="providers-title" data-providers>
+    <div class="pj-bar"><h2 id="providers-title" class="tb-chip tb-chip-current">{{ text.EMAIL_PROVIDERS }}</h2></div>
+    <div class="ac-body">
+      <div class="pj-table-wrap">
+        <table class="pj-table">
+          <thead><tr><th scope="col">{{ text.EMAIL_PROVIDER }}</th><th scope="col">{{ text.EMAIL_PROVIDER_HOST }}</th><th scope="col">{{ text.EMAIL_PROVIDER_LOGIN }}</th><th scope="col">{{ text.EMAIL_PROVIDER_SECRET }}</th></tr></thead>
+          <tbody>
+            {% for provider in providers %}
+            <tr data-provider="{{ provider.key }}">
+              <th scope="row">{{ provider.label }}</th>
+              <td>{% if provider.host %}<span class="app-mono">{{ provider.host }}</span>{% else %}{{ text.EMAIL_PROVIDER_ASKED }}{% endif %}</td>
+              <td>{% if provider.username %}<span class="app-mono">{{ provider.username }}</span>{% elif provider.username_is_secret %}{{ text.EMAIL_PROVIDER_TOKEN }}{% elif provider.key == smtp_key %}{{ text.EMAIL_PROVIDER_OPTIONAL }}{% else %}{{ text.EMAIL_PROVIDER_ASKED }}{% endif %}</td>
+              <td>{{ provider.secret_label }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <ul class="app-help">
+        {% for provider in providers %}<li><strong>{{ provider.label }}:</strong> {{ provider.help }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel pj-panel" aria-labelledby="test-title" data-email-test>
+    <div class="pj-bar"><h2 id="test-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="ping" size=14 %}{{ text.TEST }}</h2></div>
+    <form method="post" action="{% url 'integrations:email_test' %}" class="ac-body app-form">
+      {% csrf_token %}
+      <p class="text-fg">{{ test_text }}</p>
+      <div class="app-actions"><button type="submit" class="btn btn-quiet">{{ text.TEST }}</button></div>
+    </form>
+  </section>
+  <p class="app-help">{{ text.REAUTH_NOTE }}</p>
+</div>
+{% endblock %}

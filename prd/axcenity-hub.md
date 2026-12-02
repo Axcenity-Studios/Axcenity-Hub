@@ -154,6 +154,11 @@ slice builds its key business rules test-first.
 93. As a Toolbox user, I want my account only at the top right of the site nav, not repeated in the Toolbox's sidebar, so that the sidebar is about the Toolbox.
 94. As a forum member, I want to attach photos and text files (Markdown, Luau or Lua scripts, plain text) to my posts, so that I can show a screenshot or share a script instead of pasting it.
 
+### Integrations for superusers (added 2026-12-02)
+
+95. As a superuser, I want to enter the site's Cloudflare Turnstile keys and its email provider's key (SendGrid or another) on a page in the Hub, so that I can set up or change them without editing the server's environment and restarting.
+96. As a superuser, I want those secrets encrypted, never shown again and only changeable after I confirm it's me, plus a test email to check the setup, so that managing them from the browser stays safe.
+
 ### API and integrations (later slices)
 
 67. As the Axcenity Engine, I want an authenticated REST API for project and asset information, so that the editor can later integrate with the Hub.
@@ -248,6 +253,9 @@ slice builds its key business rules test-first.
 ### The Toolbox's chrome and forum attachments (added 2026-12-01)
 - The app shell's sidebar is the Toolbox's (the same classes and the same saved choice), for both areas. The scroll ruler and the faint mark appear on the app shell, the marketing pages and the docs; the marketing pages' ruler shows only where it leaves their 1400px column clear. The Toolbox's sidebar drops its Account row.
 - A forum post carries at most four attachments. Photos follow the bug reports' rules (checked by their bytes, remade as WebP with no metadata). Files are text only (`.md`, `.markdown`, `.luau`, `.lua`, `.txt`, at most 256 KB, UTF-8), only ever sent as plain-text downloads, with a highlighted preview on the post. All are kept in private storage and sent only to those who may see the post.
+
+### Integrations for superusers (added 2026-12-02)
+- `/integrations/` (Account Center → Site → Integrations), active superusers only (others 404), after a fresh re-authentication. Turnstile's keys and the email provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server, all over SMTP) with its From address. Secrets are encrypted with `SITE_SECRET_KEYS` (Fernet; derived from the secret key in development only) and never rendered. What's saved wins over the environment's variables; removing it falls back to them.
 
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.

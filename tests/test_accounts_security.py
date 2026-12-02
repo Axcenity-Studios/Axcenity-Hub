@@ -662,7 +662,7 @@ def test_a_reset_bot_that_fills_the_honeypot_sees_success_and_nothing_is_sent():
     assert mail.outbox == []
 
 
-def test_the_honeypots_are_hidden_from_people(client):
+def test_the_honeypots_are_hidden_from_people(client, db):
     for name in ["account_signup", "account_reset_password"]:
         html = client.get(reverse(name)).content.decode()
         trap = re.search(r'<div class="app-honeypot" aria-hidden="true">(.*?)</div>', html, re.S)
@@ -675,8 +675,9 @@ PASS_SITE, PASS_SECRET = "1x00000000000000000000AA", "1x000000000000000000000000
 
 
 @pytest.fixture
-def turnstile_on(settings):
-    """Cloudflare's published test keys; siteverify itself is always mocked."""
+def turnstile_on(settings, db):
+    """Cloudflare's published test keys, from the environment (nothing saved on the
+    Integrations page); siteverify itself is always mocked."""
     settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY = PASS_SITE, PASS_SECRET
 
 
@@ -717,7 +718,7 @@ def test_verify_refuses_missing_and_oversized_tokens_without_asking(turnstile_on
     assert len(responses.calls) == 0
 
 
-def test_turnstile_is_off_until_both_keys_are_set(client, settings):
+def test_turnstile_is_off_until_both_keys_are_set(client, settings, db):
     assert not turnstile.is_enabled()
     assert "cf-turnstile" not in client.get(reverse("account_signup")).content.decode()
     settings.TURNSTILE_SITE_KEY = PASS_SITE

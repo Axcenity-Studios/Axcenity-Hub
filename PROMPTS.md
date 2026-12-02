@@ -28,6 +28,60 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-02 — Axcenity Hub: Phase 20, Integrations for superusers (Turnstile and email keys)
+
+### Prompts
+
+1. "Ok so for me as a developer I would like to have the ability to manage my external APIs
+   easily such as putting in my own API keys for Turnstyle, Sendgrid or other mailing service
+   etc. Can you make this a feature for any superuser with elevated permission and grant them
+   the ability to change this for the site. Also please append conversation to PROMPTS.md"
+
+### Summary
+
+- **Outcome:** a new Integrations page at `/integrations/` (Account Center → Site →
+  Integrations), for active superusers only (anyone else 404), behind a fresh
+  re-authentication. It holds Cloudflare Turnstile's site and secret keys and the email
+  provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server) with its key and From
+  address, plus a "Send a test email" button. Secrets are Fernet-encrypted under a new
+  `SITE_SECRET_KEYS` variable and never rendered again. Saved values win over the environment
+  variables, and removing them falls back. Recorded as plan Phase 20 with PRD stories 95–96.
+  Tests: 3384 fast passed (4 skipped) and 147 browser passed; ruff clean. Not committed.
+- **Changes:**
+  - `integrations/` (new app): `models.py` (`TurnstileSettings`, `EmailSettings` on an
+    abstract `Integration` with the encrypted secret and who and when), migration
+    `0001_initial`, `mail_providers.py` (SMTP presets), `config.py` (what's in effect),
+    `mail.py` (the default mailer: the saved provider, else the environment's), `forms.py`,
+    `views.py`, `urls.py`, `access.py`, `strings.py`; `templates/integrations/index.html`.
+  - `config/settings.py` (`SITE_SECRET_KEYS`, `ENVIRONMENT_MAILER`, `MAILERS` through
+    `integrations.mail`), `config/urls.py`; `accounts/crypto.py` (takes a key list),
+    `accounts/turnstile.py` (`keys()`, `verify(..., secret=)`), `accounts/forms.py`,
+    `api/reauth.py` (`recent_reauthentication`), `accounts/strings.py` and
+    `accounts/templatetags/app_shell.py` (the Site section in the rail).
+  - Tests: `test_integrations.py`, `test_integrations_browser.py` (new);
+    `test_accounts_security.py` (Turnstile tests now need the database),
+    `test_settings_production.py` (the mailer, no derived key in production, a malformed
+    key refused without echoing it).
+  - Docs: `docs/architecture/integrations.md` (new); `ARCHITECTURE.md` (index, layout, URLs,
+    settings, the Secrets rule's one exception), `architecture/accounts.md`,
+    `frontend/app-shell.md`, `TESTING.md`, `.env.example`, `README.md`; plan Phase 20 and
+    PRD stories 95–96.
+- **TDD:** none. The page reuses the token page's re-authentication and `accounts.crypto`;
+  ordinary tests cover access, precedence, every preset and the mailer.
+- **Deviations:** no questions were asked; the defaults chosen were superusers only (not a
+  new permission), saved values winning over the environment, and every provider reached
+  over SMTP so no SDK or dependency was added. The architecture's rule "secrets come from
+  environment variables only, never the database" was changed on purpose to allow this one
+  encrypted exception. GitHub's OAuth App keys stay environment-only, offered as a follow-up.
+- **Sideways:** making Turnstile read the database broke three existing Turnstile and
+  honeypot tests that ran without database access; they now ask for it. Two new tests first
+  failed because the "environment secret" was Cloudflare's public test key (which the page
+  prints on purpose) and an apostrophe was HTML-escaped. Screenshots then showed two real
+  bugs: the From help text swallowed `<noreply@localhost>` as an HTML tag (now escaped), and
+  Cloudflare's long test keys pushed the Turnstile fields past the panel at 360 px (now
+  wrapped, with a browser check that fails without the fix). Browser tests needed
+  `DJANGO_ALLOW_ASYNC_UNSAFE` like the others.
+
 ## 2026-12-01 — Axcenity Hub: Phase 19C, the Toolbox's chrome on every page and forum attachments
 
 ### Prompts

@@ -49,6 +49,11 @@ RAIL_MODERATION = [
     ("moderation", "Queue", "moderation:queue", "shield"),
     ("moderation_log", "Log", "moderation:log", "history"),
 ]
+# Superusers only (integrations.access.can_manage).
+RAIL_SITE_HEADING = "Site"
+RAIL_SITE = [
+    ("integrations", "Integrations", "integrations:index", "ping"),
+]
 RAIL_ACCOUNT = [
     ("account", "Account settings", "accounts:profile", "user"),
     ("connections", "Connected accounts", "socialaccount_connections", "link"),
@@ -97,6 +102,7 @@ RAIL_NAMESPACES = {
     "reports": "reports",
     "moderation": "moderation",
     "notifications": "notifications",
+    "integrations": "integrations",
 }
 RAIL_LABEL = "Menu"
 # The sidebar's title, per area, and its toggle's words (as the Toolbox's).

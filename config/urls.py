@@ -27,6 +27,7 @@ urlpatterns = [
     path("reports/", include("reports.urls")),
     path("moderation/", include("moderation.urls")),
     path("notifications/", include("notifications.urls")),
+    path("integrations/", include("integrations.urls")),
     path("api/v1/", include("api.urls")),
     # The Toolbox's apps (catalog, packs) under /toolbox/; /toolbox/ itself is marketing's.
     path("toolbox/", include("catalog.urls")),

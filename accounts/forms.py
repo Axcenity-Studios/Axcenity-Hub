@@ -15,7 +15,6 @@ from allauth.account.adapter import get_adapter
 from allauth.core import context
 from allauth.mfa.base import forms as mfa_forms
 from django import forms
-from django.conf import settings
 from django.core.exceptions import ValidationError
 
 from . import avatars, throttle, turnstile
@@ -37,12 +36,13 @@ class TurnstileMixin:
     """Adds Cloudflare Turnstile to a form when it's configured (accounts.turnstile)."""
 
     def turnstile_site_key(self) -> str:
-        return settings.TURNSTILE_SITE_KEY if turnstile.is_enabled() else ""
+        return turnstile.keys().site_key if turnstile.is_enabled() else ""
 
     def check_turnstile(self) -> None:
-        if turnstile.is_enabled():
+        keys = turnstile.keys()
+        if keys.enabled:
             token = self.data.get(turnstile.RESPONSE_FIELD, "")
-            if not turnstile.verify(token, client_ip()):
+            if not turnstile.verify(token, client_ip(), secret=keys.secret_key):
                 raise ValidationError(NOT_A_PERSON, code="turnstile")
 
 

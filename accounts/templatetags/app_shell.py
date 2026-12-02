@@ -80,7 +80,8 @@ def app_rail(context) -> list[dict]:
     """The rail's sections for the page's area, each a heading and its items, each item with
     its URL and whether it's the current page. Community: its one section. The Account
     Center: Workspace; Moderation for moderators, its Queue item with the queue's length as
-    `count`; then Account for a signed-in member."""
+    `count`; Site for superusers (Integrations); then Account for a signed-in member."""
+    from integrations.access import can_manage  # integrations needs accounts
     from moderation.services import can_moderate, waiting_count  # moderation needs accounts
 
     area = current_area(context)
@@ -94,6 +95,8 @@ def app_rail(context) -> list[dict]:
         moderation = items(strings.RAIL_MODERATION, current)
         moderation[0]["count"] = waiting_count()  # the queue's length
         sections.append((strings.RAIL_MODERATION_HEADING, moderation))
+    if can_manage(user):
+        sections.append((strings.RAIL_SITE_HEADING, items(strings.RAIL_SITE, current)))
     if getattr(user, "is_authenticated", False):
         sections.append((strings.RAIL_HEADING, items(strings.RAIL_ACCOUNT, current)))
     return [{"heading": heading, "items": entries} for heading, entries in sections]

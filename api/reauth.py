@@ -31,9 +31,11 @@ def accepted_methods(user) -> frozenset[str]:
     return frozenset({"mfa"}) if is_mfa_enabled(user) else frozenset({"password", "code", "mfa"})
 
 
-def fresh_reauthentication(request: HttpRequest, *, now: float | None = None) -> float | None:
-    """When the member re-authenticated in a way that counts, if that's recent enough and
-    no token has used it yet; otherwise None."""
+def recent_reauthentication(request: HttpRequest, *, now: float | None = None) -> float | None:
+    """When the member last re-authenticated in a way that counts, if that's within
+    allauth's REAUTHENTICATION_TIMEOUT; otherwise None. Signing in doesn't count. The
+    Integrations page uses this as is; a token also needs it unused
+    (`fresh_reauthentication`)."""
     now = time.time() if now is None else now
     accepted = accepted_methods(request.user)
     times = [
@@ -46,7 +48,14 @@ def fresh_reauthentication(request: HttpRequest, *, now: float | None = None) ->
     latest = max(times)
     if now - latest >= app_settings.REAUTHENTICATION_TIMEOUT:
         return None
-    if latest <= request.session.get(USED_SESSION_KEY, 0):
+    return latest
+
+
+def fresh_reauthentication(request: HttpRequest, *, now: float | None = None) -> float | None:
+    """When the member re-authenticated in a way that counts, if that's recent enough and
+    no token has used it yet; otherwise None."""
+    latest = recent_reauthentication(request, now=now)
+    if latest is None or latest <= request.session.get(USED_SESSION_KEY, 0):
         return None
     return latest
 

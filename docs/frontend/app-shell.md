@@ -22,7 +22,7 @@ Every app-shell page is in one of two areas; the site nav marks its link current
 | Area | Site nav link | Pages | Rail |
 |---|---|---|---|
 | **Community** (public) | Community | `forums:*`, `showcases:*`, `guides:*`, `projects:explore`, a project's public page, and the writing beside them (`projects:review`, `projects:review_delete`, `reports:create`) | Community: Projects (the directory), Forums, Showcases, Guides |
-| **Account Center** (members) | Account center (signed in only; Sign in otherwise) | Everything else: Account settings, your projects and their team pages, reports, notifications, moderation | Workspace (Your projects, Reports); Moderation (moderators); Account (Account settings, Connected accounts, API tokens, Notifications), then **Sign out** |
+| **Account Center** (members) | Account center (signed in only; Sign in otherwise) | Everything else: Account settings, your projects and their team pages, reports, notifications, moderation | Workspace (Your projects, Reports); Moderation (moderators); Site (superusers: Integrations); Account (Account settings, Connected accounts, API tokens, Notifications), then **Sign out** |
 
 `app_shell.area_of(view_name)` decides from `strings.COMMUNITY_NAMESPACES` and
 `strings.COMMUNITY_VIEWS`; a view can say so itself with `app_area` in its context, as

@@ -992,3 +992,41 @@ their 1400px column leaves room (the app shell's from 80rem with a gutter); Comm
 section heading is dropped (it repeated the sidebar's title); attachments are on posts only
 (not comments); a file's preview is its first 200 lines; moderators see a reported post's
 attachments.
+
+---
+
+## Phase 20: Integrations for superusers
+
+**User stories**: 95–96
+
+Requested 2026-12-02, after 19C: a superuser manages the site's external API keys
+(Cloudflare Turnstile, SendGrid or another email provider) from the Hub instead of only
+through environment variables.
+
+### What to build
+
+An Integrations page in the Account Center (Site → Integrations), for active superusers only,
+behind a fresh re-authentication. Turnstile's site and secret keys; an email provider (SendGrid,
+Mailgun, Postmark, Brevo or any SMTP server) with its key and a From address; a test email to
+yourself. Secrets are encrypted with `SITE_SECRET_KEYS` and never shown again. Saved values win
+over the environment's, and removing them falls back. The default mailer reads the saved
+provider on each send, so a change applies without a restart.
+
+### TDD behaviors
+
+None: the page reuses the token page's re-authentication and `accounts.crypto`; ordinary tests
+cover access, precedence, every preset and the mailer.
+
+### Acceptance criteria
+
+- [x] Only active superusers reach `/integrations/` (anyone else 404, a visitor signs in), and only after a fresh re-authentication; an expired one never replays a POST
+- [x] Turnstile keys saved there turn it on at once and win over `TURNSTILE_*`; removing them falls back
+- [x] An email provider saved there sends every email (SendGrid, Mailgun, Postmark, Brevo, any SMTP), with its From address; switching back uses the environment's mailer
+- [x] Secrets are encrypted at rest, never rendered, logged or echoed in errors; an unreadable one falls back and the page says so; production without `SITE_SECRET_KEYS` saves none
+- [x] A superuser can send themself a test email and is told how it went
+- [x] Docs describe it (`docs/architecture/integrations.md`, `ARCHITECTURE.md`, `.env.example`)
+
+Built 2026-12-02. Decided while building: every provider is reached over SMTP (no SDK, no new
+dependency); the page itself, not only a save, needs the re-authentication, so a secret is never
+parked in the session; GitHub's OAuth App stays environment-only for now.
+

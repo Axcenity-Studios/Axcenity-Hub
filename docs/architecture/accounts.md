@@ -171,8 +171,9 @@ An unverified address can't enrol (`MFA_ALLOW_UNVERIFIED_EMAIL` off).
 - Honeypots named `website` on signup (allauth's) and the reset request
   (`forms.ResetPasswordForm`): a filled one gets the normal success page and nothing is
   created or sent.
-- **Turnstile** (`turnstile.verify`) on signup and the reset request, only when both
-  `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set. It fails closed (no token, a
+- **Turnstile** (`turnstile.verify`) on signup and the reset request, only when both keys
+  are set: those saved on the Integrations page, else `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` (`turnstile.keys()`, [integrations.md](integrations.md)). It fails closed (no token, a
   refusal, a timeout or a bad reply refuses the form) and is never the only check: the
   honeypot and both rate-limit layers run whatever it says. Cloudflare's test keys
   (site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`) work
@@ -182,7 +183,8 @@ An unverified address can't enrol (`MFA_ALLOW_UNVERIFIED_EMAIL` off).
 
 Production is `DJANGO_DEBUG=false`. Settings then refuse to load without a 50+ character
 `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS`, and turn on the SSL redirect, HSTS (a
-year, subdomains, preload), secure cookies, the shared cache and SMTP email. Always on:
+year, subdomains, preload), secure cookies, the shared cache and SMTP email (unless a
+provider is saved on the Integrations page). Always on:
 `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, COOP same-origin.
 `manage.py check --deploy --fail-level WARNING` passes (tested). Variables:
 [../ARCHITECTURE.md](../ARCHITECTURE.md#settings).
