@@ -1,0 +1,64 @@
+{% extends "app/shell.html" %}
+{% load shell_tags %}
+{% block head_title %}{% if server %}{{ server.name }}{% else %}{{ text.TITLE }}{% endif %}{% endblock %}
+{% block app_head %}{% if server %}<script src="{% versioned_static 'js/servers.js' %}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{# One of the member's game servers: state, usage, power, the live console and the command #}
+{# line (docs/architecture/servers.md). Power and commands are plain forms; js/servers.js #}
+{# adds the live console, live state and usage, and sends commands without a reload.     #}
+<div class="app-page">
+  <p><a class="app-link" href="{% url 'servers:list' %}">{{ text.BACK }}</a></p>
+  {% if not server %}
+  {% include "servers/partials/notice.html" %}
+  {% else %}
+  <div class="pj-head">
+    <header class="app-page-head">
+      <h1 class="headline app-title">{{ server.name }}</h1>
+      {% if server.description %}<p class="app-lede">{{ server.description }}</p>{% endif %}
+    </header>
+  </div>
+
+  <section class="panel pj-panel" aria-labelledby="server-state-title" data-server="{{ server.identifier }}" data-state="{{ server.state }}">
+    <div class="pj-bar">
+      <h2 id="server-state-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="server" size=14 %}{{ server.identifier }}</h2>
+      <span class="pj-tag micro gs-state" data-state="{{ server.state }}" data-live-state{% if server.state == "running" %} data-complete{% endif %}>{{ server.state_label }}</span>
+    </div>
+    <div class="ac-body">
+      <dl class="pj-facts ac-facts-2">
+        <div><dt class="micro">{{ text.ADDRESS }}</dt><dd><span class="app-mono">{{ server.address|default:text.NO_ADDRESS }}</span></dd></div>
+        <div><dt class="micro">{{ text.UPTIME }}</dt><dd data-live-uptime>{{ server.uptime|default:text.UNKNOWN }}</dd></div>
+      </dl>
+      {% include "servers/partials/meters.html" %}
+      {% if server.busy %}<p class="app-notice" role="status" data-busy>{{ text.BUSY }}</p>{% endif %}
+      <div class="app-actions" role="group" aria-label="{{ text.POWER }}" data-power>
+        {% for key, label in signals %}
+        <form method="post" action="{% url 'servers:power' server.identifier %}">
+          {% csrf_token %}<input type="hidden" name="signal" value="{{ key }}">
+          <button type="submit" class="btn {% if key == 'start' %}btn-primary{% else %}btn-quiet{% endif %} btn-sm" data-signal="{{ key }}"{% if server.busy %} disabled{% endif %}>{{ label }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      <p class="app-help">{{ text.POWER_HELP }}</p>
+    </div>
+  </section>
+
+  <section class="panel pj-panel" aria-labelledby="console-title" data-console data-console-url="{% url 'servers:console' server.identifier %}">
+    <div class="pj-bar"><h2 id="console-title" class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="script" size=14 %}{{ text.CONSOLE }}</h2><span class="pj-tag micro" data-console-status hidden></span></div>
+    <div class="ac-body">
+      <pre class="gs-console" tabindex="0" role="log" aria-live="polite" aria-label="{{ text.CONSOLE }}" data-console-log data-connecting="{{ text.CONSOLE_CONNECTING }}"><noscript>{{ text.CONSOLE_NO_SCRIPT }}</noscript></pre>
+      <form method="post" action="{% url 'servers:command' server.identifier %}" class="app-form gs-command" data-command-form novalidate>
+        {% csrf_token %}
+        <div class="app-field">
+          <label for="server-command">{{ text.COMMAND }}</label>
+          <div class="gs-command-row">
+            <input id="server-command" name="command" type="text" maxlength="{{ command_limit }}" autocomplete="off" spellcheck="false" aria-describedby="server-command-help"{% if server.busy %} disabled{% endif %}>
+            <button type="submit" class="btn btn-quiet"{% if server.busy %} disabled{% endif %}>{{ text.COMMAND_SEND }}</button>
+          </div>
+          <p id="server-command-help" class="app-help" data-command-message aria-live="polite">{{ text.COMMAND_HELP }}</p>
+        </div>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -30,7 +30,7 @@ from api import reauth
 from . import config, forms, strings
 from . import mail_providers as providers
 from .access import can_manage
-from .models import EmailSettings, TurnstileSettings
+from .models import EmailSettings, PterodactylSettings, TurnstileSettings
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +79,10 @@ def mail_route(smtp: config.Smtp | None) -> str:
 class IntegrationsView(SuperuserRequiredMixin, TemplateView):
     template_name = "integrations/index.html"
 
-    def get_context_data(self, *, turnstile_form=None, email_form=None, **kwargs):
+    def get_context_data(self, *, turnstile_form=None, email_form=None, panel_form=None, **kwargs):
         context = super().get_context_data(**kwargs)
         turnstile_row, email_row = TurnstileSettings.load(), EmailSettings.load()
+        panel_row = PterodactylSettings.load()
         smtp = config.smtp()
         context.update(
             text=strings,
@@ -99,6 +100,10 @@ class IntegrationsView(SuperuserRequiredMixin, TemplateView):
             providers=providers.PROVIDERS.values(),
             smtp_key=providers.SMTP,
             test_text=strings.TEST_TEXT.format(address=self.request.user.email or "—"),
+            panel=config.pterodactyl(),
+            panel_row=panel_row,
+            panel_changed=changed(panel_row),
+            panel_form=panel_form or forms.PterodactylForm(instance=panel_row),
         )
         return context
 
@@ -119,6 +124,26 @@ class TurnstileView(IntegrationsView):
         )
         messages.success(request, strings.TURNSTILE_REMOVED if removed else strings.TURNSTILE_SAVED)
         return HttpResponseRedirect(page_url("turnstile"))
+
+
+class PterodactylView(IntegrationsView):
+    """POST: save or remove the game-server panel's address and keys."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        form = forms.PterodactylForm(request.POST, instance=PterodactylSettings.load())
+        if not form.is_valid():
+            return self.render_to_response(self.get_context_data(panel_form=form), status=400)
+        form.save(request.user)
+        removed = form.cleaned_data["remove"]
+        logger.info(
+            "Pterodactyl settings %s by user %s", "removed" if removed else "saved", request.user.pk
+        )
+        messages.success(
+            request, strings.PTERODACTYL_REMOVED if removed else strings.PTERODACTYL_SAVED
+        )
+        return HttpResponseRedirect(page_url("pterodactyl"))
 
 
 class EmailView(IntegrationsView):

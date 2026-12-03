@@ -1,0 +1,9 @@
+{# A panel problem, in words (servers.views.problem): off, refused, link_failed or down. #}
+<section class="panel pj-panel" aria-labelledby="servers-notice" data-notice="{{ notice }}">
+  <div class="pj-empty">
+    {% if notice == "off" %}<h2 id="servers-notice" class="app-heading">{{ text.OFF_TITLE }}</h2><p class="app-lede">{{ text.OFF_TEXT }}</p>
+    {% elif notice == "refused" %}<h2 id="servers-notice" class="app-heading">{{ text.DOWN_TITLE }}</h2><p class="app-lede">{{ text.REFUSED_TEXT }}</p>
+    {% elif notice == "link_failed" %}<h2 id="servers-notice" class="app-heading">{{ text.DOWN_TITLE }}</h2><p class="app-lede">{{ text.LINK_FAILED }}</p>
+    {% else %}<h2 id="servers-notice" class="app-heading">{{ text.DOWN_TITLE }}</h2><p class="app-lede">{{ text.DOWN_TEXT }}</p>{% endif %}
+  </div>
+</section>

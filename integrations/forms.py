@@ -20,12 +20,14 @@ from accounts import crypto
 
 from . import mail_providers as providers
 from . import strings
-from .models import EmailSettings, TurnstileSettings
+from .models import EmailSettings, PterodactylSettings, TurnstileSettings
 
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 HOST = re.compile(
     r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$"
 )
+PANEL_KEY = re.compile(r"^[A-Za-z0-9_]+$")
+PANEL_URL = re.compile(r"^https?://[^/?#\s@]+$")
 TURNSTILE_KEY = RegexValidator(r"^[A-Za-z0-9_.-]+$", strings.BAD_KEY)
 
 
@@ -187,6 +189,68 @@ class EmailForm(IntegrationForm):
             row.set_secret("")
         if self.cleaned_data["secret"]:
             row.set_secret(self.cleaned_data["secret"])
+        self.stamp(row, user)
+        row.save()
+        return row
+
+
+class PterodactylForm(IntegrationForm):
+    """The game-server panel: its address and two keys. Saving needs all three (a blank key
+    keeps the saved one); Remove clears them and the environment's apply again."""
+
+    secret_field = "application_key"
+    application_key = SecretField(label=strings.PTERODACTYL_APPLICATION_KEY, max_length=200)
+    client_key = SecretField(label=strings.PTERODACTYL_CLIENT_KEY, max_length=200)
+    remove = forms.BooleanField(required=False, label=strings.PTERODACTYL_REMOVE)
+
+    class Meta:
+        model = PterodactylSettings
+        fields = ["panel_url"]
+        labels = {"panel_url": strings.PTERODACTYL_URL}
+        help_texts = {"panel_url": strings.PTERODACTYL_URL_HELP}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["panel_url"].widget.attrs.update(autocomplete="off", spellcheck="false")
+
+    def clean_panel_url(self) -> str:
+        url = self.cleaned_data["panel_url"].strip().rstrip("/")
+        if url and not PANEL_URL.match(url):
+            raise ValidationError(strings.PTERODACTYL_BAD_URL)
+        return url
+
+    def _check_key(self, name: str, prefix: str, message: str) -> None:
+        value = self.cleaned_data.get(name, "")
+        if value and (not value.startswith(prefix) or not PANEL_KEY.match(value)):
+            self.add_error(name, message)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("client_key") and not keys_ready():
+            raise ValidationError(strings.KEYS_MISSING, code="keys_missing")
+        if data.get("remove"):
+            return data
+        self._check_key("application_key", "ptla_", strings.PTERODACTYL_BAD_APPLICATION)
+        self._check_key("client_key", "ptlc_", strings.PTERODACTYL_BAD_CLIENT)
+        if not data.get("panel_url") and "panel_url" not in self.errors:
+            self.add_error("panel_url", strings.PTERODACTYL_NEED_URL)
+        if not data.get("application_key") and not self.instance.read_secret():
+            self.add_error("application_key", strings.PTERODACTYL_NEED_APPLICATION)
+        if not data.get("client_key") and not self.instance.read_client_key():
+            self.add_error("client_key", strings.PTERODACTYL_NEED_CLIENT)
+        return data
+
+    def save(self, user) -> PterodactylSettings:
+        row = super().save(commit=False)
+        if self.cleaned_data["remove"]:
+            row.panel_url = ""
+            row.set_secret("")
+            row.set_client_key("")
+        else:
+            if self.cleaned_data["application_key"]:
+                row.set_secret(self.cleaned_data["application_key"])
+            if self.cleaned_data["client_key"]:
+                row.set_client_key(self.cleaned_data["client_key"])
         self.stamp(row, user)
         row.save()
         return row

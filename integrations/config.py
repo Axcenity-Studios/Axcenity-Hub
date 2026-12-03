@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from django.conf import settings
 
 from . import mail_providers as providers
-from .models import EmailSettings, TurnstileSettings
+from .models import EmailSettings, PterodactylSettings, TurnstileSettings
 
 SITE = "site"
 ENVIRONMENT = "environment"
@@ -96,3 +96,33 @@ def smtp() -> Smtp | None:
 def from_email() -> str:
     """The From address: the saved one, else DEFAULT_FROM_EMAIL."""
     return EmailSettings.load().from_email or settings.DEFAULT_FROM_EMAIL
+
+
+@dataclass(frozen=True)
+class Pterodactyl:
+    """The game-server panel in effect ("" fields when it's off) and where it came from."""
+
+    url: str
+    application_key: str
+    client_key: str
+    source: str
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url and self.application_key and self.client_key)
+
+    def __repr__(self) -> str:  # never a key, even in a traceback's locals
+        return f"Pterodactyl({self.url!r}, {self.source!r})"
+
+
+def pterodactyl() -> Pterodactyl:
+    """The saved panel when its address and both keys are saved and readable, else the
+    environment's (`PTERODACTYL_*`)."""
+    saved = PterodactylSettings.load()
+    application, client = saved.read_secret(), saved.read_client_key()
+    if saved.panel_url and application and client:
+        return Pterodactyl(saved.panel_url.rstrip("/"), application, client, SITE)
+    url = settings.PTERODACTYL_URL
+    application, client = settings.PTERODACTYL_APPLICATION_KEY, settings.PTERODACTYL_CLIENT_KEY
+    complete = bool(url and application and client)
+    return Pterodactyl(url, application, client, ENVIRONMENT if complete else "")

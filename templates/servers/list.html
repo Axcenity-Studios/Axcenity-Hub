@@ -1,0 +1,36 @@
+{% extends "app/shell.html" %}
+{% block head_title %}{{ text.TITLE }}{% endblock %}
+{% block content %}
+{# The member's game servers on the panel, as cards (docs/architecture/servers.md). #}
+<div class="app-page">
+  <header class="app-page-head">
+    <h1 class="headline app-title">{{ text.TITLE }}</h1>
+    <p class="app-lede">{{ text.LEDE }}</p>
+  </header>
+  {% if notice %}
+  {% include "servers/partials/notice.html" %}
+  {% elif cards %}
+  <p class="micro text-fg-weak" data-server-count="{{ cards|length }}">{{ count_text }}</p>
+  <ul class="pj-cards">
+    {% for server in cards %}
+    <li class="panel pj-panel pj-card" data-server="{{ server.identifier }}" data-state="{{ server.state }}">
+      <div class="pj-bar">
+        <span class="tb-chip tb-chip-current">{% include "partials/icon.html" with name="server" size=14 %}{{ server.identifier }}</span>
+        <span class="pj-tag micro gs-state" data-state="{{ server.state }}"{% if server.state == "running" %} data-complete{% endif %}>{{ server.state_label }}</span>
+      </div>
+      <div class="pj-card-body">
+        <h2 class="pj-card-title"><a href="{% url 'servers:detail' server.identifier %}">{{ server.name }}</a></h2>
+        {% if server.description %}<p class="pj-card-text">{{ server.description }}</p>{% endif %}
+        <p class="text-sm text-fg-secondary"><span class="micro">{{ text.ADDRESS }}</span> <span class="app-mono">{{ server.address|default:text.NO_ADDRESS }}</span>{% if server.uptime %} · {{ text.UPTIME }} {{ server.uptime }}{% endif %}</p>
+        {% include "servers/partials/meters.html" %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <section class="panel pj-panel" aria-labelledby="servers-empty" data-empty>
+    <div class="pj-empty"><h2 id="servers-empty" class="app-heading">{{ text.EMPTY_TITLE }}</h2><p class="app-lede">{{ text.EMPTY_TEXT }}</p></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

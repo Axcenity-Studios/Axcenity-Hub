@@ -1,0 +1,11 @@
+{# A server's usage: CPU, memory and disk, each with a bar when it has a limit. #}
+<dl class="gs-meters" data-meters>
+  {% for meter in server.meters %}
+  <div data-meter="{{ forloop.counter0 }}" data-level="{{ meter.level }}">
+    <dt class="micro">{{ meter.label }}</dt>
+    <dd><span><span class="app-mono" data-meter-used>{{ meter.used }}</span> / <span data-meter-limit>{{ meter.limit }}</span></span>
+      {% if meter.percent is not None %}<span class="gs-bar" aria-hidden="true"><span style="width: {{ meter.percent }}%"></span></span>{% endif %}
+    </dd>
+  </div>
+  {% endfor %}
+</dl>

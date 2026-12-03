@@ -104,6 +104,7 @@ INSTALLED_APPS = [
     "toolbox_import",
     # Superusers' keys for the external services (Turnstile, the email provider).
     "integrations",
+    "servers",
 ]
 
 MIDDLEWARE = [
@@ -388,6 +389,14 @@ GITHUB_REPOSITORY_REFRESH = timedelta(hours=1)
 # Keys a superuser saves on the Integrations page win over these (integrations.config).
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+
+# ---------- Game servers (docs/architecture/servers.md) ----------
+# The Pterodactyl panel the Hub drives headless: its address, an administrator's Application
+# API key (ptla_…) and that administrator's Client API key (ptlc_…). Game servers are off
+# unless all three are set, here or on the Integrations page (which wins).
+PTERODACTYL_URL = os.environ.get("PTERODACTYL_URL", "").strip().rstrip("/")
+PTERODACTYL_APPLICATION_KEY = os.environ.get("PTERODACTYL_APPLICATION_KEY", "")
+PTERODACTYL_CLIENT_KEY = os.environ.get("PTERODACTYL_CLIENT_KEY", "")
 
 # ---------- Integrations (docs/architecture/integrations.md) ----------
 # Fernet keys, comma-separated, for the secrets a superuser saves on the Integrations page

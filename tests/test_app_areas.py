@@ -17,6 +17,7 @@ COMMUNITY_RAIL = ["Projects", "Forums", "Showcases", "Guides"]
 ACCOUNT_RAIL = [
     "Your projects",
     "Reports",
+    "Game servers",
     "Account settings",
     "Connected accounts",
     "API tokens",
@@ -180,7 +181,7 @@ def test_moderation_sits_in_the_account_center_for_moderators_only():
     moderator.user_permissions.add(Permission.objects.get(codename="moderate"))
     html = signed_in(moderator).get(reverse("moderation:queue")).content.decode()
     assert current_area(html) == ["Account center"]
-    assert rail_labels(html)[2:4] == ["Queue", "Log"]
+    assert rail_labels(html)[3:5] == ["Queue", "Log"]
     community = signed_in(moderator).get(reverse("forums:list")).content.decode()
     assert reverse("moderation:queue") not in community.split('id="app-rail"', 1)[1]
 

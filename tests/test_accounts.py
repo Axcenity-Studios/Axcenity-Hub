@@ -451,6 +451,7 @@ def test_the_app_shell_frames_account_pages_as_tabs_of_account_settings(client):
         assert rail_labels(html) == [
             "Your projects",
             "Reports",
+            "Game servers",
             "Account settings",
             "Connected accounts",
             "API tokens",
