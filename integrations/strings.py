@@ -2,7 +2,8 @@
 
 TITLE = "Integrations"
 LEDE = (
-    "Keys for the services the Hub calls: Cloudflare Turnstile and the email provider. "
+    "Keys for the services the Hub calls: Cloudflare Turnstile, the email provider and the "
+    "game-server panel. "
     "What you save here applies at once and wins over the server's environment variables; "
     "remove it to go back to them. Superusers only."
 )
@@ -109,3 +110,27 @@ TEST_BODY = (
 
 BAD_CHARACTERS = "This can't contain line breaks or control characters."
 BAD_KEY = "Letters, digits and - _ . only."
+
+PTERODACTYL = "Game-server panel"
+PTERODACTYL_TEXT = (
+    "The Pterodactyl panel behind Game servers. The Hub drives it through its API: members "
+    "never sign in to the panel. Both keys come from a panel administrator: the Application "
+    "API key (Admin → Application API, read and write on every resource) and that "
+    "administrator's own Client API key (Account → API Credentials). The panel's Wings must "
+    "list this site's address in allowed_origins for the console to connect."
+)
+PTERODACTYL_URL = "Panel address"
+PTERODACTYL_URL_HELP = "The panel's own address, such as https://panel.example.com."
+PTERODACTYL_APPLICATION_KEY = "Application API key"
+PTERODACTYL_CLIENT_KEY = "Client API key"
+PTERODACTYL_REMOVE = "Remove the saved panel and use the server's"
+PTERODACTYL_SAVE = "Save panel settings"
+PTERODACTYL_SAVED = "Panel settings saved."
+PTERODACTYL_REMOVED = "Saved panel settings removed: the server's apply."
+PTERODACTYL_NEED_URL = "Enter the panel's address, or tick Remove."
+PTERODACTYL_BAD_URL = "Enter the panel's address only: http(s)://host[:port], no path."
+PTERODACTYL_NEED_APPLICATION = "Enter the Application API key (it starts ptla_)."
+PTERODACTYL_NEED_CLIENT = "Enter the Client API key (it starts ptlc_)."
+PTERODACTYL_BAD_APPLICATION = "An Application API key starts ptla_."
+PTERODACTYL_BAD_CLIENT = "A Client API key starts ptlc_."
+PTERODACTYL_ADDRESS = "Panel"

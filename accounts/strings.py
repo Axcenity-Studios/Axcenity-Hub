@@ -42,6 +42,7 @@ RAIL_HUB_HEADING = "Workspace"
 RAIL_HUB = [
     ("projects", "Your projects", "projects:list", "folder"),
     ("reports", "Reports", "reports:bug_list", "flag"),
+    ("servers", "Game servers", "servers:list", "server"),
 ]
 # Moderators only (moderation.services.can_moderate).
 RAIL_MODERATION_HEADING = "Moderation"
@@ -103,6 +104,7 @@ RAIL_NAMESPACES = {
     "moderation": "moderation",
     "notifications": "notifications",
     "integrations": "integrations",
+    "servers": "servers",
 }
 RAIL_LABEL = "Menu"
 # The sidebar's title, per area, and its toggle's words (as the Toolbox's).

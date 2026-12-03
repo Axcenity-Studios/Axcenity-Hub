@@ -159,6 +159,12 @@ slice builds its key business rules test-first.
 95. As a superuser, I want to enter the site's Cloudflare Turnstile keys and its email provider's key (SendGrid or another) on a page in the Hub, so that I can set up or change them without editing the server's environment and restarting.
 96. As a superuser, I want those secrets encrypted, never shown again and only changeable after I confirm it's me, plus a test email to check the setup, so that managing them from the browser stays safe.
 
+### Game servers (added 2026-12-03)
+
+97. As a member, I want to see my Axcenity game servers in the Hub, with whether each is running, its address and how much CPU, memory and disk it uses, so that I don't need a separate panel account.
+98. As a member, I want to start, restart and stop my server, watch its console live and type commands into it from the Hub, so that I can run my game's server where I already work.
+99. As a superuser, I want to connect the site's game-server panel with its keys on the Integrations page, so that game servers work without editing the server's environment.
+
 ### API and integrations (later slices)
 
 67. As the Axcenity Engine, I want an authenticated REST API for project and asset information, so that the editor can later integrate with the Hub.
@@ -256,6 +262,9 @@ slice builds its key business rules test-first.
 
 ### Integrations for superusers (added 2026-12-02)
 - `/integrations/` (Account Center → Site → Integrations), active superusers only (others 404), after a fresh re-authentication. Turnstile's keys and the email provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server, all over SMTP) with its From address. Secrets are encrypted with `SITE_SECRET_KEYS` (Fernet; derived from the secret key in development only) and never rendered. What's saved wins over the environment's variables; removing it falls back to them.
+
+### Game servers (added 2026-12-03)
+- The servers run on a Pterodactyl panel (MIT) and its Wings nodes, driven headless: the Hub calls the panel's Application API (users, who owns what) and Client API (state, usage, power, commands, the console's token) with two keys of one panel administrator, set on the Integrations page or in `PTERODACTYL_*`. Members never see the panel or a key. Each member gets a panel user (external id `hub-<pk>`, a random password nobody is told), made on their first visit, or an existing one with their email adopted (never an administrator's). The Hub checks ownership with the panel on every request; anyone else's server is a 404. The console's socket goes from the browser straight to Wings, which must allow the Hub's origin. Servers are made on the panel, not in the Hub.
 
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.

@@ -151,7 +151,9 @@ Sign in with the member's email and the password **`toolbox-demo`**. Every email
 
 **Moderating** needs an admin, which no seed creates. Make one with `uv run python manage.py createsuperuser`, then sign in to the Hub with that email and password to use the moderation queue at `/moderation/` (the admin is at `/admin/`).
 
-The same superuser manages the site's external keys at `/integrations/` (Account Center → Site → Integrations): Cloudflare Turnstile and the email provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server). It asks for the password again, stores secrets encrypted with `SITE_SECRET_KEYS`, and wins over the environment variables ([docs/architecture/integrations.md](docs/architecture/integrations.md)).
+The same superuser manages the site's external keys at `/integrations/` (Account Center → Site → Integrations): Cloudflare Turnstile, the email provider (SendGrid, Mailgun, Postmark, Brevo or any SMTP server) and the game-server panel. It asks for the password again, stores secrets encrypted with `SITE_SECRET_KEYS`, and wins over the environment variables ([docs/architecture/integrations.md](docs/architecture/integrations.md)).
+
+**Game servers** (`/servers/`, Account Center → Workspace → Game servers) need a [Pterodactyl](https://pterodactyl.io) panel: its address and a panel administrator's Application and Client API keys on the Integrations page (or in `PTERODACTYL_*`), and this site's address in its Wings' `allowed_origins` for the live console. A member's panel account is made the first time they open the page; servers are made on the panel for that account ([docs/architecture/servers.md](docs/architecture/servers.md)).
 
 > These accounts are for development only. The seed commands refuse to run unless `DJANGO_DEBUG` is on, and the password is published here on purpose. The demo members get no staff, superuser, group or permission.
 

@@ -1030,3 +1030,42 @@ Built 2026-12-02. Decided while building: every provider is reached over SMTP (n
 dependency); the page itself, not only a save, needs the re-authentication, so a secret is never
 parked in the session; GitHub's OAuth App stays environment-only for now.
 
+## Phase 21: Game servers through a headless Pterodactyl panel
+
+**User stories**: 97–99
+
+Requested 2026-12-03, after 20: the Axcenity game servers (the engine's `axcenity-server`
+egg) run on a Pterodactyl panel, and members use them from the Hub with their Hub account
+instead of the panel's own pages.
+
+### What to build
+
+Game servers in the Account Center (Workspace → Game servers), for members with a verified
+email address. Each member's servers on the panel as cards, a server's page with power, the
+live console and a command line, and the panel's address and keys on the Integrations page.
+The Hub calls the panel's API with one administrator's keys and checks ownership itself.
+
+### TDD behaviors
+
+1. A member reaches only the servers the panel says they own: anyone else's is a 404 on
+   every URL, and the Client API is never called for it.
+2. A member's panel account is made once (external id `hub-<pk>`), adopted by email but never
+   an administrator's, and kept in step with the member.
+3. Every panel failure (not configured, refused keys, timeouts, 5xx, bad bodies) is a notice,
+   never an error page or a key.
+
+### Acceptance criteria
+
+- [x] `/servers/` lists the member's servers with state, address, uptime and usage; links their panel account on first visit
+- [x] A server's page sends power signals and commands, and shows the live console through Wings (a fresh token on expiry); it all works as plain forms without JavaScript, except the live console
+- [x] Anyone else's server, or an identifier that isn't the panel's form, is a 404 on every URL with no Client API call
+- [x] The panel's address and both keys can be saved (encrypted, never shown) on the Integrations page, winning over `PTERODACTYL_*`; removing them falls back
+- [x] Every panel failure shows a notice and no key; a server's environment is never shown
+- [x] Docs describe it (`docs/architecture/servers.md`, `integrations.md`, `ARCHITECTURE.md`, `TESTING.md`, `.env.example`)
+
+Built 2026-12-03 and tried against a real Pterodactyl 1.15.3 panel and Wings 1.13.6 running
+the engine's egg: linking, the list, the live console, a command and a restart. Decided while
+building: one administrator Client key with the Hub's own ownership check (Pterodactyl's API
+can't make Client keys for other users); servers are made on the panel; Wings needs the Hub's
+origin in `allowed_origins`.
+

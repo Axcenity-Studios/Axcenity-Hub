@@ -103,3 +103,44 @@ class EmailSettings(Integration):
 
     def __str__(self) -> str:
         return "Email settings"
+
+
+class PterodactylSettings(Integration):
+    """The game-server panel (Pterodactyl), driven headless by the Hub (`servers`): its
+    address and two keys. The inherited secret is the Application API key (an admin's
+    `ptla_…`: creates panel users, lists each member's servers); the client secret is the
+    Client API key of a panel administrator (`ptlc_…`: power, console and usage for any
+    server, which the Hub only uses after checking the member owns it)."""
+
+    panel_url = models.URLField(max_length=200, blank=True)
+    client_ciphertext = models.TextField(blank=True, default="")
+
+    class Meta:
+        verbose_name = "Pterodactyl settings"
+        verbose_name_plural = "Pterodactyl settings"
+
+    def __str__(self) -> str:
+        return "Pterodactyl settings"
+
+    @property
+    def has_client_key(self) -> bool:
+        return bool(self.client_ciphertext)
+
+    def read_client_key(self) -> str:
+        """The stored Client API key, or "" (none, or unreadable with the configured keys)."""
+        if not self.client_ciphertext:
+            return ""
+        try:
+            return crypto.decrypt(self.client_ciphertext, settings.SITE_SECRET_KEYS)
+        except (crypto.Unreadable, crypto.KeyMissing):
+            return ""
+
+    @property
+    def secret_unreadable(self) -> bool:
+        """Either stored key can't be read with the configured keys."""
+        unreadable_client = self.has_client_key and not self.read_client_key()
+        return (self.has_secret and not self.read_secret()) or unreadable_client
+
+    def set_client_key(self, plain: str) -> None:
+        """Store the Client API key encrypted ("" removes it)."""
+        self.client_ciphertext = crypto.encrypt(plain, settings.SITE_SECRET_KEYS) if plain else ""

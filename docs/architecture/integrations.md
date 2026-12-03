@@ -2,18 +2,19 @@
 
 Read this before touching `integrations/`, Turnstile's keys or the mailer. Superusers
 manage the keys of the services the Hub calls, at `/integrations/` (the Account Center's
-**Site → Integrations**): Cloudflare Turnstile and the email provider.
+**Site → Integrations**): Cloudflare Turnstile, the email provider and the game-server
+panel ([servers.md](servers.md)).
 
 ## What lives where
 
 | File | Holds |
 |---|---|
-| `models.py` | `TurnstileSettings`, `EmailSettings`: one row each (pk 1), on the abstract `Integration` (the encrypted secret, `updated_by`, `updated_at`). `load()` returns the row or a blank unsaved one |
+| `models.py` | `TurnstileSettings`, `EmailSettings`, `PterodactylSettings` (a second secret, the Client API key, in `client_ciphertext`): one row each (pk 1), on the abstract `Integration` (the encrypted secret, `updated_by`, `updated_at`). `load()` returns the row or a blank unsaved one |
 | `mail_providers.py` | The email presets (SendGrid, Mailgun, Postmark, Brevo, any SMTP server): host, port, security, a fixed username or a token one, the secret's name, help |
-| `config.py` | What's in effect: `turnstile()`, `smtp()`, `from_email()` |
+| `config.py` | What's in effect: `turnstile()`, `smtp()`, `from_email()`, `pterodactyl()` |
 | `mail.py` | `EmailBackend`, `MAILERS["default"]`'s backend: the saved provider over SMTP, else the environment's mailer |
-| `forms.py` | `TurnstileForm`, `EmailForm`: validation, encryption, who and when |
-| `views.py`, `urls.py` | The page and its three POSTs; `access.py` has `can_manage` |
+| `forms.py` | `TurnstileForm`, `EmailForm`, `PterodactylForm`: validation, encryption, who and when |
+| `views.py`, `urls.py` | The page and its four POSTs; `access.py` has `can_manage` |
 
 ## Who
 
@@ -56,6 +57,11 @@ cache to go stale.
   host), else the fallback. A connection field left blank takes the preset's value, and
   one that's entered wins (Mailgun's EU host, port 465 with SSL). Postmark's token is both
   the username and the password; SendGrid's username is `apikey`.
+- **Game-server panel:** the saved address and both keys (`ptla_…` and `ptlc_…`, each
+  checked for its prefix) when all three are saved and readable, else `PTERODACTYL_URL`,
+  `PTERODACTYL_APPLICATION_KEY` and `PTERODACTYL_CLIENT_KEY`, else off. The address is an
+  origin only (no path). `servers.panel` is the one reader. `Pterodactyl.__repr__` leaves
+  out the keys.
 - **From:** messages from `DEFAULT_FROM_EMAIL` go out from the saved From address instead.
   An explicit sender is left alone.
 
