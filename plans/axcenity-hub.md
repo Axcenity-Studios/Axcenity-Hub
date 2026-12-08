@@ -1069,3 +1069,31 @@ building: one administrator Client key with the Hub's own ownership check (Ptero
 can't make Client keys for other users); servers are made on the panel; Wings needs the Hub's
 origin in `allowed_origins`.
 
+## Phase 22: Hosting on a VPS
+
+**User stories**: none new (the maintainer's)
+
+Requested 2026-12-08: Paul has an OVH VPS for the Hub and the game servers.
+
+### What to build
+
+Scripts that set up one Ubuntu 24.04 VPS in order (base and firewall, certificates,
+Pterodactyl's panel, Wings, the Axcenity egg and the Hub's keys, the Hub), plus updating and
+backing up, and the runbook around them. `STATIC_ROOT` for `collectstatic`.
+
+### TDD behaviors
+
+None: shell scripts, checked by a test of what they write and a dry run.
+
+### Acceptance criteria
+
+- [x] `deploy/vps/` sets up the Hub at its own HTTPS name under gunicorn and nginx, with production settings written once (fresh secrets) and `check --deploy` passing
+- [x] The panel and Wings come up on HTTPS with the game ports, the egg and the Hub's keys, and Wings allows the Hub's origin
+- [x] Updating the Hub and backing up everything that can't be made again are one script each
+- [x] `docs/hosting.md` is the runbook: DNS, order, checks, a member's first server, moving from the test box, upkeep, security, troubleshooting
+- [ ] Run end to end on the VPS (Paul, with the runbook)
+
+Written 2026-12-08. `60-hub.sh` was dry-run in a clean Ubuntu 24.04 container and
+`50-axcenity-egg.sh` against the LAN test panel; the rest follows commands already used on
+that box.
+

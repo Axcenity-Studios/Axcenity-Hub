@@ -1,0 +1,33 @@
+# The Axcenity Hub: Django under gunicorn, behind nginx (docs/hosting.md). Installed by
+# deploy/vps/60-hub.sh. Settings come from /etc/axcenity-hub/hub.env (root:hub, 640).
+[Unit]
+Description=Axcenity Hub (gunicorn)
+After=network.target
+
+[Service]
+User=hub
+Group=hub
+WorkingDirectory=${HUB_HOME}/app
+EnvironmentFile=/etc/axcenity-hub/hub.env
+Environment=UV_CACHE_DIR=${HUB_HOME}/.cache/uv
+RuntimeDirectory=axcenity-hub
+RuntimeDirectoryMode=0755
+# Public uploads must be readable by nginx; private_media and the database are kept to
+# the hub user by their folders' modes (60-hub.sh).
+UMask=0022
+# gunicorn runs from uv's environment for the Hub (no dev tools); it isn't one of the Hub's
+# own dependencies, so a development checkout stays as it is.
+ExecStart=${HUB_HOME}/.local/bin/uv run --frozen --no-dev --with gunicorn==27.0.1 \
+    gunicorn config.wsgi:application --bind unix:${HUB_SOCKET} --workers 3 --timeout 60 \
+    --access-logfile - --forwarded-allow-ips="*"
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=${HUB_HOME}
+
+[Install]
+WantedBy=multi-user.target

@@ -234,3 +234,4 @@ screenshots/
 
 # Bug report photos: PRIVATE_MEDIA_ROOT in development
 /private_media/
+/staticfiles/

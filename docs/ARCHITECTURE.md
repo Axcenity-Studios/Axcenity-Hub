@@ -20,6 +20,7 @@ index:** the rules below apply everywhere; topic files under
 | [architecture/api.md](architecture/api.md) | the REST API (`/api/v1/`): its endpoints and fields, token sign-in, hashed tokens and the limit, the fresh check before making one, throttles, pages, adding an endpoint |
 | [architecture/toolbox.md](architecture/toolbox.md) | the Toolbox's apps under `/toolbox/…` (`providers`, `catalog`, `packs`): what lives where, their URLs, Hub accounts, the publishing gate, the fixed export format, download defaults, the demo seed, what 17C adds |
 | [architecture/integrations.md](architecture/integrations.md) | the Integrations page (superusers): Turnstile's, the email provider's and the game-server panel's keys, `SITE_SECRET_KEYS`, what wins over the environment, the mailer, the fresh re-authentication |
+| [hosting.md](hosting.md) | putting the Hub and the game-server panel on one VPS: `deploy/vps/` (base, certificates, Pterodactyl and Wings, the egg and the Hub's keys, the Hub under gunicorn and nginx, updates, backups), the runbook and its checks |
 | [architecture/servers.md](architecture/servers.md) | game servers: the Pterodactyl panel driven headless, its two administrator keys, members' panel accounts (linking, adopting, keeping in step), ownership on every request, the live console through Wings and its `allowed_origins`, failures as notices |
 | [architecture/toolbox-migration.md](architecture/toolbox-migration.md) | moving a Toolbox database into the Hub (`toolbox_import`, `import_toolbox`): the runbook, account matching and collisions, the checks, atomic applies, rollback, the rehearsal |
 
@@ -269,7 +270,9 @@ locally, copy it to `.env` (git-ignored) and run `uv run --env-file .env …`.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | Cloudflare Turnstile on signup and reset; off unless both are set (or saved on the Integrations page, which wins) |
 | `SITE_SECRET_KEYS` | derived from the secret key (dev), none (production) | Comma-separated Fernet keys for the secrets saved on the Integrations page (first encrypts); production saves none without it |
 | `DJANGO_MEDIA_ROOT` | `media/` in the repo (git-ignored) | Where members' uploads (profile photos, showcase images) are stored; production's web server serves it at `/media/` |
+| `DJANGO_STATIC_ROOT` | `staticfiles/` in the repo (git-ignored) | Where `collectstatic` gathers the static files; production's web server serves it at `/static/` ([hosting.md](hosting.md)) |
 | `DJANGO_PRIVATE_MEDIA_ROOT` | `private_media/` in the repo (git-ignored) | Bug report photos (`STORAGES["private"]`); never served by the web server, only by the Hub to those who see the report |
+| `PTERODACTYL_URL`, `PTERODACTYL_APPLICATION_KEY`, `PTERODACTYL_CLIENT_KEY` | none | The game-server panel and a panel administrator's two keys; Game servers are off unless all three are set (or saved on the Integrations page, which wins) ([architecture/servers.md](architecture/servers.md)) |
 | `AXCENITY_ENGINE_DIR` | `~/Documents/VSCode Projects/Axcenity-Engine` | The engine checkout `sync_engine_docs` and `refresh_credits` read (never at request time) |
 
 `DOCS_SNAPSHOT_DIR` is `documentation/content/`; its `images/` are served

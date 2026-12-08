@@ -155,6 +155,8 @@ The same superuser manages the site's external keys at `/integrations/` (Account
 
 **Game servers** (`/servers/`, Account Center → Workspace → Game servers) need a [Pterodactyl](https://pterodactyl.io) panel: its address and a panel administrator's Application and Client API keys on the Integrations page (or in `PTERODACTYL_*`), and this site's address in its Wings' `allowed_origins` for the live console. A member's panel account is made the first time they open the page; servers are made on the panel for that account ([docs/architecture/servers.md](docs/architecture/servers.md)).
 
+**Hosting:** the Hub and the game-server panel run on one Ubuntu 24.04 VPS, set up by the scripts in `deploy/vps/` in order ([docs/hosting.md](docs/hosting.md)).
+
 > These accounts are for development only. The seed commands refuse to run unless `DJANGO_DEBUG` is on, and the password is published here on purpose. The demo members get no staff, superuser, group or permission.
 
 For browser tests, install Chromium once:
