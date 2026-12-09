@@ -5,9 +5,9 @@
 need PUBLIC_IP GAME_PORT_FIRST GAME_PORT_LAST
 
 . /etc/os-release
-if [ "$ID" != "ubuntu" ] || [ "$VERSION_ID" != "24.04" ]; then
-    echo "These scripts are written for Ubuntu 24.04 (this is $PRETTY_NAME)." >&2
-    echo "Pterodactyl supports 22.04 and 24.04; 24.04 has its PHP 8.3 built in." >&2
+if [ "$ID" != "ubuntu" ] || { [ "$VERSION_ID" != "24.04" ] && [ "$VERSION_ID" != "26.04" ]; }; then
+    echo "These scripts are written for Ubuntu 24.04 or 26.04 (this is $PRETTY_NAME)." >&2
+    echo "On 26.04 the panel step takes PHP 8.3 from packages.sury.org." >&2
     exit 1
 fi
 

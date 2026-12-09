@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Step 3: Pterodactyl's panel at https://PANEL_DOMAIN, following its install guide for
-# Ubuntu 24.04: PHP 8.3, MariaDB, Redis, Composer, the queue worker and the scheduler.
+# Ubuntu 24.04 or 26.04: PHP 8.3, MariaDB, Redis, Composer, the queue worker and the scheduler.
 # Makes the first administrator with a random password in /root/pterodactyl-admin.txt.
 # Run once; to update the panel later, follow Pterodactyl's own update guide.
 . "$(dirname "$0")/lib.sh"
@@ -14,6 +14,24 @@ fi
 if [ ! -f "/etc/letsencrypt/live/$PANEL_DOMAIN/fullchain.pem" ]; then
     echo "No certificate for $PANEL_DOMAIN yet: run 20-certificates.sh first." >&2
     exit 1
+fi
+
+. /etc/os-release
+if [ "$VERSION_ID" != "24.04" ] && [ ! -f /etc/apt/sources.list.d/php.sources ]; then
+    # Pterodactyl needs PHP 8.2 or 8.3; Ubuntu 26.04 ships 8.5. Sury's repository builds 8.3
+    # for it (the LAN test box runs this way).
+    say "PHP 8.3 from packages.sury.org (Ubuntu $VERSION_ID ships a newer PHP)"
+    curl -fsSL https://packages.sury.org/debsuryorg-archive-keyring.deb -o /tmp/debsuryorg.deb
+    dpkg -i /tmp/debsuryorg.deb
+    rm -f /tmp/debsuryorg.deb
+    cat > /etc/apt/sources.list.d/php.sources <<SRC
+Types: deb
+URIs: https://packages.sury.org/php/
+Suites: $VERSION_CODENAME
+Components: main
+Signed-By: /usr/share/keyrings/debsuryorg-archive-keyring.gpg
+SRC
+    apt-get update -q
 fi
 
 say "PHP 8.3, MariaDB and Redis"

@@ -1,6 +1,6 @@
 # Hosting: the Hub and the game-server panel on one VPS
 
-Read this before putting the Hub on a server or changing `deploy/vps/`. One Ubuntu 24.04
+Read this before putting the Hub on a server or changing `deploy/vps/`. One Ubuntu 24.04 or 26.04
 VPS runs all of it. The scripts in `deploy/vps/` do the work in order; this page is the
 runbook around them.
 
@@ -17,9 +17,10 @@ Members only ever see the Hub. The panel is the admins' tool, and the Hub drives
 
 ## Before you start
 
-1. **The VPS:** Ubuntu **24.04** (on OVH, reinstall it with that image). Pterodactyl supports
-   22.04 and 24.04, and 24.04 ships the PHP 8.3 it needs. Give it about 2 GiB for the Hub,
-   the panel and the system, plus whatever the game servers use.
+1. **The VPS:** Ubuntu **24.04** or **26.04**. Pterodactyl needs PHP 8.2 or 8.3: 24.04 ships
+   8.3, and on 26.04 (which ships 8.5) `30-pterodactyl-panel.sh` adds packages.sury.org for
+   8.3, as on the LAN test box. Give it about 2 GiB for the Hub, the panel and the system,
+   plus whatever the game servers use.
 2. **SSH:** sign in with a key. Then turn off password sign-in
    (`PasswordAuthentication no` in `/etc/ssh/sshd_config`, then `systemctl restart ssh`).
    Keep a second session open while you do it.
