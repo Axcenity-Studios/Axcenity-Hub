@@ -53,6 +53,7 @@ invent their contents.
 | add or change media, captures, the hero's film or the loops | `docs/frontend/media.md` |
 | work on the Toolbox's apps (`providers`, `catalog`, `packs`) | `docs/architecture/toolbox.md`, then `docs/frontend/toolbox-app.md` for its templates and styles |
 | move Toolbox data into the Hub (`toolbox_import`) | `docs/architecture/toolbox-migration.md` |
+| deploy, or change `deploy/vps/` | `docs/hosting.md` |
 | write or change tests | `docs/TESTING.md` |
 
 ## Keeping docs lean

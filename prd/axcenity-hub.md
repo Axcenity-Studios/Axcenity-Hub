@@ -266,6 +266,9 @@ slice builds its key business rules test-first.
 ### Game servers (added 2026-12-03)
 - The servers run on a Pterodactyl panel (MIT) and its Wings nodes, driven headless: the Hub calls the panel's Application API (users, who owns what) and Client API (state, usage, power, commands, the console's token) with two keys of one panel administrator, set on the Integrations page or in `PTERODACTYL_*`. Members never see the panel or a key. Each member gets a panel user (external id `hub-<pk>`, a random password nobody is told), made on their first visit, or an existing one with their email adopted (never an administrator's). The Hub checks ownership with the panel on every request; anyone else's server is a 404. The console's socket goes from the browser straight to Wings, which must allow the Hub's origin. Servers are made on the panel, not in the Hub.
 
+### Hosting (added 2026-12-08)
+- One Ubuntu 24.04 VPS (OVH) runs the Hub (gunicorn behind nginx, SQLite, the database cache), Pterodactyl's panel and Wings, each on its own HTTPS name. `deploy/vps/` sets it up in order and `docs/hosting.md` is the runbook. This settles "the production hosting target" from the open questions.
+
 ### Testing
 - pytest and pytest-django. Every test runs offline; an autouse guard blocks network access and external HTTP is mocked with the responses library.
 - First slice: tests that pages return 200, every nav and content link resolves, every referenced media file exists, the theme and colour rules hold (ported theme tests), and the reduced-motion and no-JavaScript fallback markup is present.

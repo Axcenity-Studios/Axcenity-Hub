@@ -453,6 +453,9 @@ MAILERS = {
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "Axcenity Hub <noreply@localhost>")
 
 STATIC_URL = "static/"
+# Where `manage.py collectstatic` gathers every static file for the web server to serve at
+# /static/ in production (docs/hosting.md). Development serves them from the apps instead.
+STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles"))
 
 # Members' uploads (profile photos, accounts.avatars). The development server serves them
 # (config/urls.py); in production the web server serves MEDIA_ROOT at /media/.
