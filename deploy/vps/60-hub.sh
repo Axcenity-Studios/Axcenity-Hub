@@ -108,10 +108,23 @@ usermod -a -G hub www-data  # to reach gunicorn's socket
 render nginx-hub.conf /etc/nginx/sites-available/axcenity-hub.conf
 ln -sf /etc/nginx/sites-available/axcenity-hub.conf /etc/nginx/sites-enabled/axcenity-hub.conf
 rm -f /etc/nginx/sites-enabled/default
+# Behind Cloudflare's proxy, nginx and the Hub see Cloudflare's address unless nginx takes the
+# visitor's from CF-Connecting-IP. It trusts that header only from Cloudflare's own ranges, so
+# it changes nothing for a name that isn't proxied.
+{
+    echo "# Visitor addresses behind Cloudflare (https://www.cloudflare.com/ips/). By 60-hub.sh."
+    for list in ips-v4 ips-v6; do
+        curl -fsS "https://www.cloudflare.com/$list" | grep -v '^$' | sed 's/^/set_real_ip_from /; s/$/;/'
+    done
+    echo "real_ip_header CF-Connecting-IP;"
+} > /etc/nginx/conf.d/cloudflare-real-ip.conf
 nginx -t
 systemctl restart nginx
 sleep 3
-curl -fsS -o /dev/null -w "https://$HUB_DOMAIN/ answered %{http_code}\n" "https://$HUB_DOMAIN/"
+# Ask this box's nginx directly: through Cloudflare, a request from a data centre can be
+# challenged (403) by Cloudflare's bot protection.
+curl -fsS -o /dev/null --resolve "$HUB_DOMAIN:443:127.0.0.1" \
+    -w "https://$HUB_DOMAIN/ answered %{http_code}\n" "https://$HUB_DOMAIN/"
 
 cat <<DONE
 

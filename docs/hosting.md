@@ -57,18 +57,29 @@ Then run each step and read what it prints before the next one:
 | `sudo ./40-wings.sh` | Wings on HTTPS at `NODE_DOMAIN:8080`, the node, the game ports as allocations, the Hub's origin in `allowed_origins` | It prints the node's system information; the node shows a green heart in the panel |
 | `sudo ./50-axcenity-egg.sh` | The Axcenity nest and egg (from the engine's `main`), the Hub's two API keys (`/root/pterodactyl-hub-keys.txt`) | Nest "Axcenity" with its egg |
 | `sudo ./60-hub.sh` | The `hub` user, uv, the code at `HUB_REF`, `/etc/axcenity-hub/hub.env` (fresh secrets and the panel's keys), packages, the stylesheet, migrations, the cache table, static files, `check --deploy`, gunicorn under systemd, nginx | It ends with `https://HUB_DOMAIN/ answered 200` |
+| `sudo ./65-local-mail.sh` (optional) | Postfix on 127.0.0.1 with DKIM signing; the Hub and the panel send through it. Skip it if you'll use a provider | It prints the DKIM, SPF and reverse DNS records to add |
 
 Then:
 
 1. `sudo ./manage.sh createsuperuser` makes your Hub superuser.
-2. Sign in to the Hub, open **Integrations** and set the **email provider**. Sign-ups and
-   password resets need it, and there's no mail server on the VPS.
+2. Email: sign-ups and password resets need it. Either set a provider on the Hub's
+   **Integrations** page, or run `65-local-mail.sh` and add the DNS records it prints (mail
+   from a new VPS address may land in spam at first). A provider saved on Integrations wins
+   over the local Postfix.
 3. Sign in to the panel with `/root/pterodactyl-admin.txt` and change the password under
    Account → Update Password. Then delete that file. Copy the `APP_KEY=` line of
    `/var/www/pterodactyl/.env` somewhere safe off the VPS: the panel's encrypted data needs
    it.
 4. Delete `/root/pterodactyl-hub-keys.txt` too. Its keys now live in `hub.env`, and you can
    move them to the Integrations page.
+
+## Behind Cloudflare
+
+The Hub's name can sit behind Cloudflare's proxy (orange cloud); set SSL/TLS to **Full
+(strict)**. `60-hub.sh` makes nginx take the visitor's address from `CF-Connecting-IP`, trusted
+only from Cloudflare's ranges, so sign-in rate limits and logs see real visitors. The node's
+name must be **DNS only** (grey cloud): Cloudflare doesn't carry ports 8080 and 2022, and
+players connect to the IP directly. The panel's name is simplest DNS only too.
 
 ## A game server for a member
 

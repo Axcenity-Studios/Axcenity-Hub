@@ -22,6 +22,8 @@ if [ -f /var/www/pterodactyl/.env ]; then
     cp /var/www/pterodactyl/.env "$WORK/panel.env"
 fi
 [ -f /etc/pterodactyl/config.yml ] && cp /etc/pterodactyl/config.yml "$WORK/wings-config.yml"
+# The DKIM key (65-local-mail.sh): a new one would mean a new DNS record.
+[ -d /etc/opendkim/keys ] && tar -C /etc/opendkim -cf "$WORK/opendkim-keys.tar" keys
 
 tar -C "$WORK" -czf "$OUT/$STAMP.tar.gz" .
 chmod 600 "$OUT/$STAMP.tar.gz"
